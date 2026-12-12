@@ -78,7 +78,6 @@ struct TranscriptView: View {
                 timestamp(cue.startTime)
                     .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 Text(cue.text.replacingOccurrences(of: "\n", with: " "))
-                    .fontWeight(isActive ? .semibold : .regular)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
