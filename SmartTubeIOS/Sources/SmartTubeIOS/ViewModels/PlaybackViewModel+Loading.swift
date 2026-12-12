@@ -13,7 +13,8 @@ private let playerLog = CrashlyticsLogger(category: "Player")
 
 extension PlaybackViewModel {
 
-    public func load(video: Video) {
+    public func load(video: Video, startTime: TimeInterval? = nil) {
+        requestedStartTime = startTime
         playerLog.notice(
             "[load] load() called — id=\(video.id) currentVideo=\(self.currentVideo?.id ?? "nil") isLoading=\(self.isLoading) player.item=\(self.player.currentItem != nil)"
         )
@@ -753,7 +754,11 @@ extension PlaybackViewModel {
 
             // Restore saved watch position (mirrors VideoStateController)
             let savedState = await VideoStateStore.shared.state(for: video.id)
-            if let pos = savedState?.position, pos > 5 {
+            if let start = requestedStartTime, start > 0 {
+                savedPositionToRestore = start
+                requestedStartTime = nil
+                playerLog.notice("Starting at requested position \(Int(start))s for \(video.id)")
+            } else if let pos = savedState?.position, pos > 5 {
                 savedPositionToRestore = pos
                 playerLog.notice("Restoring position \(Int(pos))s for \(video.id)")
             }

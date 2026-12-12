@@ -70,6 +70,8 @@ final class TOSPlayerViewModel: NSObject {
     // MARK: - Public state
 
     var playerState: YTPlayerState = .unstarted
+    /// Short message shown by `ToastModifier` over the TOS player.
+    var noticeMessage: String?
     var currentTime: Double = 0
     var duration: Double = 0
     var isReady: Bool = false

@@ -362,6 +362,7 @@ public struct TOSPlayerView: View {
                 .accessibilityIdentifier("tosPlayer.stateLabel")
                 .accessibilityHidden(false)
             }
+            .toast(message: Binding(get: { vm.noticeMessage }, set: { vm.noticeMessage = $0 }))
             .onAppear {
                 vm.updateSettings(store.settings)
                 // #51/#78: without this, WatchtimeTracker's pings carry no auth

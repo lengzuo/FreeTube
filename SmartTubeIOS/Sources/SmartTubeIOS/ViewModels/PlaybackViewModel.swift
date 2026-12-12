@@ -132,9 +132,13 @@ public final class PlaybackViewModel {
     /// The last stream URL handed to AVPlayer (primary or fallback). Stamped onto
     /// Crashlytics non-fatal reports so the exact URL that failed is visible.
     var lastAttemptedStreamURL: URL?
+    /// Called when this view model gives up on a video before any item became ready,
+    /// so the router can reopen the video in the TOS player (ADR-0010).
+    public var onLoadFailure: ((Video, AVPlayerLoadFailure) -> Void)?
     public var error: Error? {
         didSet {
             guard let error else { return }
+            reportLoadFailureIfNothingPlayed()
             let nsError = error as NSError
             // Transient connectivity errors are expected in poor-network conditions and are
             // not actionable via Crashlytics. Logging them caused a spike in non-fatal events
@@ -343,6 +347,9 @@ public final class PlaybackViewModel {
     public static let sleepTimerOptions: [Int] = [15, 30, 45, 60]
     /// Position to seek to once the AVPlayerItem is ready.
     var savedPositionToRestore: TimeInterval? = nil
+    /// Start position asked for by the caller of `load(video:startTime:)`. It wins over
+    /// the position stored in watch history.
+    var requestedStartTime: TimeInterval?
     /// Manages watch-history state: position saving, playback-started ping,
     /// and watchtime segment reporting. See WatchtimeTracker.
     var tracker: WatchtimeTracker
