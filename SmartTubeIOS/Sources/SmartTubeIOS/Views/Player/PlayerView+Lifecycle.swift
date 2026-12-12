@@ -91,8 +91,8 @@ extension PlayerView {
                 )
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
-                // Audio-only mode: overlay the thumbnail over the (hidden) player layer.
-                // The AVPlayerLayer stays in the hierarchy so PiP attachment is undisturbed.
+                // Audio-only mode: the layer has no player (PlayerStateStore.syncLayerLink),
+                // so the thumbnail covers the empty layer.
                 if vm.isAudioOnlyMode {
                     audioOnlyThumbnailOverlay
                 }
@@ -784,8 +784,13 @@ extension PlayerView {
             let pip = AVPictureInPictureController(playerLayer: playerLayer)
             pip?.canStartPictureInPictureAutomaticallyFromInline = true
             let delegate = PiPDelegate(
-                onActiveChange: { active in isPiPActive = active },
-                onDidStart: { vm.updateNowPlayingInfo() }
+                onActiveChange: { active in
+                    isPiPActive = active
+                    playerState.isPiPActive = active
+                },
+                onDidStart: { vm.updateNowPlayingInfo() },
+                onWillStart: { playerState.isPiPActive = true },
+                onFailedToStart: { playerState.isPiPActive = false }
             )
             pip?.delegate = delegate
             pipDelegate = delegate

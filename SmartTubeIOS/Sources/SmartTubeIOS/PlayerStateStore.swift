@@ -98,14 +98,69 @@ public final class PlayerStateStore {
     /// between full-screen and mini-player containers via UIView.addSubview.
     let playerHostView: PersistentPlayerHostView
 
+    // MARK: - Layer link
+    //
+    // This store is the only writer of `playerHostView.playerLayer.player`. The layer
+    // has the player only while video is visible: not in audio-only mode, and not in
+    // the background unless Picture in Picture shows it. Detaching the layer in the
+    // background is Apple's pattern for audio that keeps playing from a video item.
+
+    /// True from the moment PiP will start until it stops.
+    var isPiPActive = false {
+        didSet { syncLayerLink() }
+    }
+    private(set) var isInBackground = false
+
+    var layerShouldShowVideo: Bool {
+        !vm.isAudioOnlyMode && (!isInBackground || isPiPActive)
+    }
+
     // MARK: - Init
 
     public init(api: InnerTubeAPI) {
         let vm = PlaybackViewModel(api: api)
         self.vm = vm
-        let hostView = PersistentPlayerHostView()
-        hostView.playerLayer.player = vm.player
-        self.playerHostView = hostView
+        self.playerHostView = PersistentPlayerHostView()
+        syncLayerLink()
+        observeAudioOnlyMode()
+        observeAppLifecycle()
+    }
+
+    func syncLayerLink() {
+        let player = layerShouldShowVideo ? vm.player : nil
+        guard playerHostView.playerLayer.player !== player else { return }
+        playerHostView.playerLayer.player = player
+        storeLog.notice(
+            "[layerLink] player \(player == nil ? "detached" : "attached", privacy: .public) — background=\(self.isInBackground) pip=\(self.isPiPActive) audioOnly=\(self.vm.isAudioOnlyMode) rate=\(self.vm.player.rate) time=\(String(format: "%.1f", self.vm.player.currentTime().seconds), privacy: .public)s"
+        )
+    }
+
+    private func observeAudioOnlyMode() {
+        withObservationTracking {
+            _ = vm.isAudioOnlyMode
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.syncLayerLink()
+                self?.observeAudioOnlyMode()
+            }
+        }
+    }
+
+    private func observeAppLifecycle() {
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
+                guard let self else { return }
+                self.isInBackground = true
+                self.syncLayerLink()
+            }
+        }
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.willEnterForegroundNotification) {
+                guard let self else { return }
+                self.isInBackground = false
+                self.syncLayerLink()
+            }
+        }
     }
 
     // MARK: - Actions
