@@ -60,6 +60,8 @@ extension PlaybackViewModel {
         // Expected: <0.1s in-app → ~0.5s reported (XCTest polling overhead only).
         if let parked = parkedVideoId,
             parked == video.id,
+            startTime == nil,
+            audioOnlyItemActive == isAudioOnlyMode,
             let parkedItem = player.currentItem,
             parkedItem.status == .readyToPlay
         {
@@ -151,6 +153,7 @@ extension PlaybackViewModel {
         duration = 0
         error = nil
         playerInfo = nil
+        audioOnlyItemActive = false
         controlsVisible = false
         controlsTimer?.cancel()
         seekDebounceTask?.cancel()
@@ -627,6 +630,18 @@ extension PlaybackViewModel {
             // Fetch player info using the iOS client (unauthenticated).
             // If YouTube returns UNPLAYABLE/LOGIN_REQUIRED and the user is signed in,
             // automatically retry with the authenticated TV client before showing an error.
+            if isAudioOnlyMode {
+                guard await loadAudioOnlyFirst(video: video, cached: cached) else {
+                    isLoading = false
+                    reportLoadFailure(.noAudioStream, for: video)
+                    return
+                }
+                startAudioOnlySession(
+                    video: video, cached: cached, cachedTrackingURLs: cachedTrackingURLs,
+                    authTrackingTask: authTrackingTask)
+                return
+            }
+
             let info: PlayerInfo
             if let cachedInfo = cached.playerInfo {
                 playerLog.notice(
@@ -1067,10 +1082,6 @@ extension PlaybackViewModel {
                     }
                 }
             }
-
-            // Audio-only mode: if enabled, replace the HLS item with an audio-only asset.
-            // Falls back to HLS (already in player) on any failure. No-op when disabled.
-            await loadAudioOnlyItemIfEnabled()
 
             #if canImport(UIKit)
             // Re-register lock screen commands before starting playback.

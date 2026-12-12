@@ -41,13 +41,15 @@ public final class PlayerRouter {
         lastAPI = api
         if avPlayerFallbackVideoId != video.id { avPlayerFallbackVideoId = nil }
         let engine = PlayerEngine.choose(engineInputs(for: video))
-        routerLog.notice("[router] open id=\(video.id, privacy: .public) engine=\(String(describing: engine), privacy: .public)")
+        routerLog.notice(
+            "[router] open id=\(video.id, privacy: .public) engine=\(String(describing: engine), privacy: .public)")
         switch engine {
         case .tos:
             if playerState.presentation != .hidden { playerState.stop() }
             tosState.play(video: video, api: api, incognito: incognito)
         case .avPlayer:
             if tosState.presentation != .hidden { tosState.stop() }
+            playerState.vm.updateSettings(settingsStore.settings)
             playerState.play(video: video, startTime: startTime)
         }
     }
@@ -80,7 +82,8 @@ public final class PlayerRouter {
         avPlayerFallbackVideoId = video.id
         open(video: video, api: api)
         if failure == .noAudioStream {
-            tosState.vm?.noticeMessage = String(localized: "Audio only is not available for this video", bundle: .module)
+            tosState.vm?.noticeMessage = String(
+                localized: "Audio only is not available for this video", bundle: .module)
         }
     }
 }

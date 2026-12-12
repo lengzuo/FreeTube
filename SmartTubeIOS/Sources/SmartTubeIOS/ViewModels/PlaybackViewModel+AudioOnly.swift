@@ -2,99 +2,167 @@ import AVFoundation
 import SmartTubeIOSCore
 import os
 
+#if canImport(UIKit)
+import UIKit
+#endif
+
 private let audioOnlyLog = CrashlyticsLogger(category: "AudioOnly")
 
 // MARK: - Audio-Only Playback Mode
+//
+// In audio-only mode the adaptive audio stream is the first and only AVPlayerItem:
+// no HLS video item is loaded, and PlayerStateStore keeps the AVPlayerLayer empty.
+// When no audio stream plays, the view model reports `.noAudioStream` and the
+// router reopens the video in TOS (ADR-0010).
 
 extension PlaybackViewModel {
 
-    /// Toggles audio-only mode on the **currently playing video** immediately.
-    /// - Turning ON: overlay appears immediately; attempts to swap to an audio-only
-    ///   stream in the background. If the swap fails, the overlay stays visible with
-    ///   HLS audio playing underneath — the setting is NOT reverted.
-    /// - Turning OFF: overlay hides; reloads HLS only if an audio-only stream was
-    ///   successfully loaded (tracked by `audioOnlyItemActive`).
+    private struct AudioSource {
+        let label: String
+        let userAgent: String
+        let resolve: () async throws -> (info: PlayerInfo, audioURL: URL?)
+    }
+
+    /// Switches the current video between audio-only and video, and reloads it at the
+    /// current position on the item that fits the new mode.
     /// The caller is responsible for persisting `store.settings.audioOnlyMode`.
     @MainActor
     func toggleAudioOnlyLive() {
-        let savedTime = currentTime
         isAudioOnlyMode.toggle()
         settings.audioOnlyMode = isAudioOnlyMode
         toastMessage =
             isAudioOnlyMode
             ? String(localized: "Audio-Only Mode", bundle: .module)
             : String(localized: "Video Mode", bundle: .module)
-
-        if isAudioOnlyMode {
-            // Overlay shows immediately via isAudioOnlyMode = true.
-            // Attempt stream swap in background; failure does NOT revert the overlay.
-            Task { [weak self] in
-                guard let self else { return }
-                await self.loadAudioOnlyItemIfEnabled(seekTo: savedTime, liveToggle: true)
-            }
-        } else {
-            // Only reload HLS if we actually swapped to an audio-only stream;
-            // otherwise HLS is already playing and no reload is needed.
-            if audioOnlyItemActive {
-                audioOnlyItemActive = false
-                Task { [weak self] in
-                    guard let self else { return }
-                    // Restore the user's quality preference (fixes W6: passing nil dropped the preference).
-                    await self.reloadHLSItem(seekTo: savedTime, quality: settings.preferredQuality)
-                }
-            }
-        }
+        guard let video = currentVideo else { return }
+        let position = currentTime
+        audioOnlyLog.notice(
+            "[audioOnly] live toggle → audioOnly=\(self.isAudioOnlyMode) — reloading \(video.id) at \(Int(position))s")
+        load(video: video, startTime: position > 0 ? position : nil)
     }
 
-    /// Entry point called from `loadAsync()` only when `isAudioOnlyMode == true`
-    /// and `playerInfo` is already populated by the normal fetch.
-    ///
-    /// The existing HLS item is already loaded when this runs. If every audio-only
-    /// attempt fails the HLS item remains active — the user gets video silently.
-    /// - Parameter liveToggle: When `true` (called from `toggleAudioOnlyLive`), audio
-    ///   load failures do NOT revert `isAudioOnlyMode` — the overlay stays visible with
-    ///   HLS audio playing underneath. When `false` (new video load), failures silently
-    ///   fall back to HLS and reset the flag.
-    func loadAudioOnlyItemIfEnabled(seekTo seekTime: TimeInterval = 0, liveToggle: Bool = false) async {
-        guard isAudioOnlyMode else { return }
+    /// Loads the adaptive audio stream of `video` as the only item. Returns `false`
+    /// when no client returns an audio stream that AVPlayer accepts.
+    func loadAudioOnlyFirst(video: Video, cached: CachedVideoData) async -> Bool {
+        let start = await audioOnlyStartTime(for: video)
+        for source in audioSources(for: video, cached: cached) {
+            guard currentVideo?.id == video.id, !Task.isCancelled else { return true }
+            let resolved: (info: PlayerInfo, audioURL: URL?)
+            do {
+                resolved = try await source.resolve()
+            } catch {
+                audioOnlyLog.notice("[audioOnly] \(source.label) request failed: \(error)")
+                continue
+            }
+            let info = resolved.info
+            guard !info.video.isLive, let url = resolved.audioURL else {
+                audioOnlyLog.notice("[audioOnly] \(source.label) has no audio-only stream")
+                continue
+            }
+            guard currentVideo?.id == video.id else { return true }
+            playerInfo = info
+            duration = info.video.duration ?? 0
+            availableCaptions = info.captionTracks
+            autoApplyCaptionPreference(tracks: info.captionTracks)
+            if await tryLoadAudioURL(url, userAgent: source.userAgent, for: video, seekTo: start) {
+                audioOnlyLog.notice(
+                    "[audioOnly] loaded audio-only item first via \(source.label) — no HLS video item for \(video.id)")
+                return true
+            }
+        }
+        return false
+    }
+
+    func startAudioOnlySession(
+        video: Video,
+        cached: CachedVideoData,
+        cachedTrackingURLs: PlaybackTrackingURLs?,
+        authTrackingTask: Task<PlaybackTrackingURLs?, Never>?
+    ) {
+        #if canImport(UIKit)
+        setupRemoteCommandCenter()
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            audioOnlyLog.error("[audioOnly] AVAudioSession setActive(true) failed: \(error.localizedDescription)")
+        }
+        UIApplication.shared.isIdleTimerDisabled = true
+        updateNowPlayingInfo()
+        #endif
         guard let info = playerInfo else { return }
-
-        // Live streams have no adaptive audio-only URL. Leave HLS path untouched.
-        guard !info.video.isLive else {
-            audioOnlyLog.notice("Audio-only: skipped for live stream id=\(info.video.id)")
-            return
+        phase2Task = Task(priority: .utility) { [weak self] in
+            await self?.loadAsyncPhase2(
+                video: video,
+                cached: cached,
+                info: info,
+                cachedTrackingURLs: cachedTrackingURLs,
+                authTrackingTask: authTrackingTask,
+                sponsorCached: false
+            )
         }
-
-        // Attempt 1: iOS client URL (already in memory, zero extra network cost).
-        if let url = info.bestAdaptiveAudioURL {
-            let success = await tryLoadAudioURL(
-                url, userAgent: InnerTubeClients.iOS.userAgent, seekTo: seekTime, liveToggle: liveToggle)
-            if success { return }
-            audioOnlyLog.notice("Audio-only: iOS client URL failed, retrying with android_vr")
-        }
-
-        // Attempt 2: android_vr client — no PO Token required for unauthenticated users.
-        await retryAudioOnlyWithAndroidVR(videoId: info.video.id, seekTo: seekTime, liveToggle: liveToggle)
     }
 
-    /// Builds an `AVURLAsset` for the given audio URL, checks playability, and replaces
-    /// the current player item. Returns `true` on success.
+    private func audioSources(for video: Video, cached: CachedVideoData) -> [AudioSource] {
+        let api = self.api
+        let videoId = video.id
+        return [
+            AudioSource(label: "visionOS HLS audio playlist", userAgent: InnerTubeClients.VisionOS.userAgent) {
+                let info = try await api.fetchPlayerInfoVisionOS(videoId: videoId)
+                guard let manifestURL = info.hlsURL else { return (info, nil) }
+                let audioURL = await Self.audioPlaylistURL(
+                    manifestURL: manifestURL, userAgent: InnerTubeClients.VisionOS.userAgent)
+                return (info, audioURL)
+            },
+            AudioSource(label: "iOS adaptive", userAgent: InnerTubeClients.iOS.userAgent) {
+                let info: PlayerInfo
+                if let cachedInfo = cached.playerInfo {
+                    info = cachedInfo
+                } else {
+                    info = try await api.fetchPlayerInfo(videoId: videoId)
+                }
+                return (info, info.bestAdaptiveAudioURL)
+            },
+            AudioSource(label: "android_vr adaptive", userAgent: InnerTubeClients.AndroidVR.userAgent) {
+                let info = try await api.fetchPlayerInfoAndroidVR(videoId: videoId)
+                return (info, info.bestAdaptiveAudioURL)
+            },
+        ]
+    }
+
+    private static func audioPlaylistURL(manifestURL: URL, userAgent: String) async -> URL? {
+        var request = URLRequest(url: manifestURL)
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+            let text = String(data: data, encoding: .utf8)
+        else { return nil }
+        return parseHLSBestAudioPlaylistURL(from: text, baseURL: manifestURL)
+    }
+
+    private func audioOnlyStartTime(for video: Video) async -> TimeInterval {
+        if let start = requestedStartTime, start > 0 {
+            requestedStartTime = nil
+            return start
+        }
+        let saved = await VideoStateStore.shared.state(for: video.id)?.position ?? 0
+        return saved > 5 ? saved : 0
+    }
+
+    /// Builds an `AVURLAsset` for the audio URL, checks playability, and makes it the
+    /// current item. Returns `true` once the item is installed.
     private func tryLoadAudioURL(
-        _ url: URL, userAgent: String, seekTo seekTime: TimeInterval = 0, liveToggle: Bool = false
+        _ url: URL, userAgent: String, for video: Video, seekTo seekTime: TimeInterval
     ) async -> Bool {
         let opts: [String: Any] = [
             "AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": userAgent]
         ]
         let asset = AVURLAsset(url: url, options: opts)
         guard (try? await asset.load(.isPlayable)) == true else { return false }
+        guard currentVideo?.id == video.id, !Task.isCancelled else { return true }
 
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .spectral
 
-        // Set up an item observer before replacing the current item, matching the
-        // pattern used by every other load path. Without this the audio item's
-        // .failed status is never observed, causing silent playback stalls.
-        // BUG-009 fix: replace the current item BEFORE setting up the observer.
+        // BUG-009: replace the current item BEFORE setting up the observer.
         audioOnlyItemActive = true
         player.replaceCurrentItem(with: item)
         itemObserverTask?.cancel()
@@ -104,24 +172,18 @@ extension PlaybackViewModel {
                 switch status {
                 case .readyToPlay:
                     audioOnlyLog.notice(
-                        "[benchmark] readyToPlay — audio-only — videoId=\(self.currentVideo?.id ?? "nil") title=\(self.currentVideo?.title ?? "nil")"
-                    )
+                        "[benchmark] readyToPlay — audio-only — videoId=\(video.id) title=\(video.title)")
                     audioOnlyLog.notice("✅ Audio-only AVPlayerItem readyToPlay")
                     if seekTime > 0 { self.seek(to: seekTime) }
                     self.player.rate = Float(self.settings.playbackSpeed)
                     self.isPlaying = true
                     self.loadAudioTracks(from: item)
-                    // Dismiss the spinner — audio item is buffered and playing.
                     self.isLoading = false
                 case .failed:
                     let err = item.error.map { "\($0)" } ?? "nil"
                     audioOnlyLog.error("❌ Audio-only AVPlayerItem failed: \(err)")
                     self.audioOnlyItemActive = false
-                    // BUG-008 fix: only reset isAudioOnlyMode when this is NOT a live toggle.
-                    // On liveToggle, the overlay stays visible with HLS audio underneath.
-                    if !liveToggle {
-                        self.isAudioOnlyMode = false
-                    }
+                    self.reportLoadFailure(.noAudioStream, for: video)
                     self.error = item.error
                 case .unknown:
                     audioOnlyLog.notice("Audio-only: AVPlayerItem status unknown (loading)")
@@ -131,10 +193,7 @@ extension PlaybackViewModel {
             }
         }
 
-        // BUG-010 fix: restart endObserverTask so autoplay-to-next works in audio-only mode.
-        // The main loadAsync sets up endObserverTask for the HLS AVPlayerItem; when we replace
-        // that item with an audio-only AVPlayerItem, the old observer watches the wrong object
-        // and didPlayToEndTimeNotification is never delivered.
+        // BUG-010: observe the end of this item so autoplay-to-next works.
         endObserverTask?.cancel()
         endObserverTask = Task { [weak self] in
             let notifications = NotificationCenter.default.notifications(
@@ -149,35 +208,5 @@ extension PlaybackViewModel {
 
         audioOnlyLog.notice("Audio-only: loaded \(url.absoluteString.prefix(80))")
         return true
-    }
-
-    /// Fetches player info with the android_vr client and retries loading the audio URL.
-    /// Falls back to the existing HLS item (already in player) on any failure.
-    private func retryAudioOnlyWithAndroidVR(
-        videoId: String, seekTo seekTime: TimeInterval = 0, liveToggle: Bool = false
-    ) async {
-        do {
-            let vrInfo = try await api.fetchPlayerInfoAndroidVR(videoId: videoId)
-            if let url = vrInfo.bestAdaptiveAudioURL {
-                let success = await tryLoadAudioURL(
-                    url, userAgent: InnerTubeClients.AndroidVR.userAgent, seekTo: seekTime, liveToggle: liveToggle)
-                if success { return }
-            }
-        } catch {
-            audioOnlyLog.error("Audio-only: android_vr fetch failed: \(error)")
-        }
-
-        // Both attempts failed.
-        audioOnlyItemActive = false
-        if liveToggle {
-            // Live toggle: keep overlay showing with HLS audio underneath.
-            // Don't reset isAudioOnlyMode — the user's preference stays.
-            audioOnlyLog.notice("Audio-only: all attempts failed (live toggle) — overlay stays, HLS audio continues")
-            toastMessage = "Audio-only stream unavailable — showing thumbnail"
-        } else {
-            // New video load: silently fall back to HLS video.
-            audioOnlyLog.notice("Audio-only: all attempts failed, falling back to HLS")
-            isAudioOnlyMode = false
-        }
     }
 }

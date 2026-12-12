@@ -62,6 +62,7 @@ public struct TOSPlayerView: View {
     /// below and passes the unwrapped vm to all helper view-builders, so
     /// there is no force-unwrap anywhere in this file.
     @Environment(TOSPlayerStateStore.self) private var tosState
+    @Environment(PlayerRouter.self) private var playerRouter
     #endif
 
     /// Drives `commentsOverlay` (see moreButton's Comments row). Plain view state —
@@ -797,6 +798,15 @@ public struct TOSPlayerView: View {
                 }
             }
             .accessibilityIdentifier("tosPlayer.moreMenu.loopRow")
+
+            #if os(iOS)
+            Button {
+                playerRouter.reopenCurrentTOSVideoAsAudioOnly(api: vm.api)
+            } label: {
+                Label("Audio only", systemImage: AppSymbol.audioOnly)
+            }
+            .accessibilityIdentifier(AccessibilityID.TOSPlayer.audioOnlyRow)
+            #endif
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 14, weight: .semibold))
