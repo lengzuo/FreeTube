@@ -184,6 +184,48 @@ final class TOSPlayerIOSUITests: XCTestCase {
 
     // MARK: - Tests
 
+    /// ADR-0010: the TOS More menu offers "Audio only", which turns the setting on and
+    /// reopens the current video on AVPlayer, where the audio-only cover shows.
+    /// Identifiers mirror AccessibilityID.TOSPlayer.audioOnlyRow; the UI-test target
+    /// cannot import the app module.
+    func testTOSMoreMenuAudioOnlyRowReopensVideoAsAudioOnly() throws {
+        launchApp()
+        guard let cards = waitForVideoCards() else {
+            throw XCTSkip("No video cards found — network unavailable or home feed empty")
+        }
+        guard let card = firstNonShortCard(from: cards) else {
+            throw XCTSkip("No non-short video card found in first 20 cards")
+        }
+        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+        guard openTOSPlayer(from: card) != nil else {
+            throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
+        }
+        guard XCTWaiter().wait(for: [playingNote], timeout: 20) == .completed else {
+            throw XCTSkip("playing notification never fired — IFrame embed failed to load")
+        }
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let moreButton = app.descendants(matching: .any).matching(identifier: "tosPlayer.moreButton").firstMatch
+        XCTAssertTrue(moreButton.waitForExistence(timeout: 10), "TOS More button must appear with the controls")
+        moreButton.tap()
+
+        let audioOnlyRow = app.buttons["tosPlayer.moreMenu.audioOnlyRow"]
+        XCTAssertTrue(audioOnlyRow.waitForExistence(timeout: 10), "TOS More menu must offer the Audio only row")
+        attachScreenshot(named: "tos-more-menu-audio-only-row")
+        audioOnlyRow.tap()
+
+        let cover = app.descendants(matching: .any).matching(identifier: "player.audioOnlyOverlay").firstMatch
+        XCTAssertTrue(cover.waitForExistence(timeout: 30), "Audio only must reopen the video with the audio-only cover")
+        attachScreenshot(named: "avplayer-audio-only-cover-after-tos-row")
+    }
+
+    private func attachScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testLoadingCoverIsBlackInLightAndDarkAppearance() throws {
         for style in ["Light", "Dark"] {
             launchApp(extraArguments: ["-AppleInterfaceStyle", style])

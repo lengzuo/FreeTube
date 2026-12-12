@@ -58,8 +58,11 @@ public final class SettingsStore {
         if ProcessInfo.processInfo.arguments.contains("--uitesting-hide-shorts") {
             self.settings.hideShorts = true
         }
+        // Background playback routes videos to AVPlayer (PlayerEngine), so suites that
+        // exercise the TOS player turn it off to keep TOS as the chosen engine.
         if ProcessInfo.processInfo.arguments.contains("--uitesting-enable-tos-player-on-ios") {
             self.useTOSPlayerOnIOS = true
+            self.settings.backgroundPlaybackEnabled = false
         }
         // useTOSPlayerOnIOS is true by default on iOS, so suites that exercise the
         // AVPlayer-based pipeline (quality picker, captions, SponsorBlock, mini player,
