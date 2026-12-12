@@ -775,26 +775,7 @@ extension PlayerView {
         // to ever become true. Creating it at view-appear time (before any item
         // is loaded) means it stays permanently inert.
         .onChange(of: vm.isPlaying) { _, playing in
-            let pipUITestingOverride = ProcessInfo.processInfo.arguments.contains("--uitesting-enable-pip")
-            guard playing, pipController == nil,
-                playerLayer.player != nil,
-                store.settings.pipEnabled,
-                pipUITestingOverride || AVPictureInPictureController.isPictureInPictureSupported()
-            else { return }
-            let pip = AVPictureInPictureController(playerLayer: playerLayer)
-            pip?.canStartPictureInPictureAutomaticallyFromInline = true
-            let delegate = PiPDelegate(
-                onActiveChange: { active in
-                    isPiPActive = active
-                    playerState.isPiPActive = active
-                },
-                onDidStart: { vm.updateNowPlayingInfo() },
-                onWillStart: { playerState.isPiPActive = true },
-                onFailedToStart: { playerState.isPiPActive = false }
-            )
-            pip?.delegate = delegate
-            pipDelegate = delegate
-            pipController = pip
+            if playing { createPiPControllerIfPossible() }
         }
         // When PiP ends (user returns to app), release the stale controller so the
         // next background exit creates a fresh one attached to the current playerLayer.

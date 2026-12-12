@@ -148,14 +148,17 @@ public final class PlayerStateStore {
 
     private func observeAppLifecycle() {
         Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification)
+            {
                 guard let self else { return }
                 self.isInBackground = true
                 self.syncLayerLink()
             }
         }
         Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: UIApplication.willEnterForegroundNotification) {
+            for await _ in NotificationCenter.default.notifications(
+                named: UIApplication.willEnterForegroundNotification)
+            {
                 guard let self else { return }
                 self.isInBackground = false
                 self.syncLayerLink()
