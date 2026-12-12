@@ -299,6 +299,10 @@ struct MainTabView: View {
                 if tosState.vm?.playerError == .signInRequired {
                     rootLog.notice("[RootView] TOS sign-in required for videoId=\(video.id) — opening the standard player")
                     tosState.markFallback(videoId: video.id)
+                    guard playerRouter.engine(for: video) == .avPlayer else {
+                        rootLog.notice("[RootView] AVPlayer already failed for \(video.id) — keeping the TOS error")
+                        return
+                    }
                     playerRouter.open(video: video, api: api)
                     return
                 }

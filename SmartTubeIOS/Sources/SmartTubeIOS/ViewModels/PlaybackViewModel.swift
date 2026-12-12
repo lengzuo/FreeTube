@@ -201,6 +201,8 @@ public final class PlaybackViewModel {
     public var isAudioOnlyMode: Bool = false
     /// `true` when an actual audio-only AVPlayerItem (not HLS) is the current item.
     var audioOnlyItemActive: Bool = false
+    /// True once an item of the current load reached `.readyToPlay`; `load` resets it.
+    var didBecomeReady = false
 
     // MARK: - Captions (forwarded to CaptionsManager)
     // MARK: - Audio tracks (forwarded to AudioTrackManager)

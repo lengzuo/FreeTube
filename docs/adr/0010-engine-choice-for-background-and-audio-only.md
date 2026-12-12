@@ -14,25 +14,25 @@ ADR-0007 forbids a handoff during playback, so the app needs a rule for which en
 ## Decision
 
 `PlayerEngine.choose` (SmartTubeIOSCore) picks `.tos` or `.avPlayer` once, when
-`PlayerRouter.open` runs. AVPlayer plays when `backgroundPlaybackEnabled` or `audioOnlyMode` is
-on, or when TOS hit a fatal embed error for the video. TOS plays otherwise, and also when
-AVPlayer could not resolve any playable stream (or, in audio-only mode, any audio stream)
-before playback started; the router then reopens the video in TOS. The AVPlayer mark wins over
-the TOS mark, so a video cannot bounce between engines. `backgroundPlaybackEnabled` defaults to
-true (settings version 2 turns it on once for older stores).
+`PlayerRouter.open` runs. AVPlayer plays when `backgroundPlaybackEnabled` (default true) or
+`audioOnlyMode` is on, or when TOS hit a fatal embed error. Otherwise TOS plays. The router
+reopens a video in TOS when AVPlayer fails, or has no ready item within
+`PlaybackTuning.avPlayerStartBudget` (10 s), before any item of that load became ready. It
+marks the video for the session (`AVPlayerFallbackMarks`); the AVPlayer mark wins over the TOS
+mark, so a video cannot bounce. Audio-only with no audio-only stream plays the normal item with
+the layer empty and a toast.
 
-This is not the handoff ADR-0007 forbids. The engine never changes while a video plays: the
-load-time fallback runs only when no AVPlayer item ever became ready. ADR-0006's "TOS is the
-default on iOS" is now conditional: TOS is the default only while both settings are off.
+This is not the handoff ADR-0007 forbids: once an item of a load is ready (`didBecomeReady`),
+no failure of that load reaches the router. ADR-0006's "TOS is the default on iOS" is now
+conditional: TOS is the default only while both settings are off.
 
 ## Consequences
 
-- Good: background audio and audio-only work on iOS with the existing AVPlayer code;
-  `PlayerStateStore` detaches the layer in the background and in audio-only mode.
-- Good: a video that AVPlayer cannot start opens in TOS, at the cost of the time spent trying.
-- Bad: with the default on, most iOS playback moves back to the AVPlayer pipeline and its
-  stream-resolution risks (ADR-0006 context). The iOS client now often answers SABR-only, so
-  the visionOS client runs first in `exhaustiveRetry` on every platform.
+- Good: background audio and audio-only work; `PlayerStateStore` detaches the layer.
+- Good: a video that AVPlayer cannot start opens in TOS within 10 s, once per session.
+- Bad: most iOS playback is back on AVPlayer and its stream risks (ADR-0006); visionOS now
+  runs first in `exhaustiveRetry`, because the iOS client often answers SABR-only.
+- Bad: a load slower than 10 s, or one that fails in the background, goes to TOS.
 
 ## Alternatives considered
 
