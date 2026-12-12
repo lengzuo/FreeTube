@@ -431,7 +431,7 @@ struct PlayerControlsOverlay: View {
         }
         .background(
             LinearGradient(
-                colors: [.black.opacity(0.6), .clear, .clear, .black.opacity(0.6)],
+                gradient: isCompact ? Self.compactScrim : Self.fullScrim,
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -823,6 +823,20 @@ extension PlayerView {
         .padding()
         .accessibilityIdentifier(isIPBlock ? "player.ipBlockBanner" : "player.errorBanner")
     }
+}
+
+// MARK: - Control scrims
+
+extension PlayerControlsOverlay {
+    static let fullScrim = Gradient(colors: [.black.opacity(0.6), .clear, .clear, .black.opacity(0.6)])
+
+    static let compactScrim = Gradient(stops: [
+        .init(color: .black.opacity(0.8), location: 0),
+        .init(color: .black.opacity(0.6), location: 0.45),
+        .init(color: .clear, location: 0.6),
+        .init(color: .clear, location: 0.7),
+        .init(color: .black.opacity(0.6), location: 1),
+    ])
 }
 
 #if !os(tvOS)
