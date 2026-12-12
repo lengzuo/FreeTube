@@ -20,14 +20,7 @@ extension PlaybackViewModel {
     /// Call this after `availableCaptions` is populated on video load.
     /// Does nothing when `preferredCaptionLanguage` is nil (captions stay off).
     func autoApplyCaptionPreference(tracks: [CaptionTrack]) {
-        guard let code = settings.preferredCaptionLanguage, !code.isEmpty, !tracks.isEmpty else {
-            return
-        }
-        // Exact match first, then BCP-47 prefix match (e.g. "en" matches "en-US").
-        let base = code.components(separatedBy: "-").first ?? code
-        if let match = tracks.first(where: { $0.languageCode == code })
-            ?? tracks.first(where: { $0.languageCode.hasPrefix(base) })
-        {
+        if let match = tracks.match(language: settings.preferredCaptionLanguage) {
             captionsManager.selectCaption(match, currentTime: currentTime)
         }
         // No match: leave captions off rather than forcing a wrong language.
