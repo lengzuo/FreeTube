@@ -40,7 +40,7 @@ public final class SettingsStore {
         if let data = UserDefaults.standard.data(forKey: Self.key),
             let decoded = try? JSONDecoder().decode(AppSettings.self, from: data)
         {
-            self.settings = decoded
+            self.settings = decoded.migrated()
         } else {
             self.settings = AppSettings()
         }
