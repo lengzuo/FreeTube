@@ -152,6 +152,7 @@ enum AppSymbol {
     static let download = "arrow.down.to.line"
     static let watchLater = "clock.badge"
     static let audioOnly = "waveform.circle"
+    static let transcript = "text.alignleft"
 
     // MARK: - Status / info
     static let warning = "exclamationmark.triangle.fill"

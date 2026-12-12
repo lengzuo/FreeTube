@@ -21,6 +21,9 @@ struct PlayerControlsOverlay: View {
     let video: Video
     let controlScale: CGFloat
     @Binding var showMoreMenu: Bool
+    #if !os(tvOS)
+    @Binding var showTranscript: Bool
+    #endif
     @Binding var channelDestination: ChannelDestination?
 
     #if os(iOS)
@@ -43,6 +46,12 @@ struct PlayerControlsOverlay: View {
     #endif
     @Environment(SettingsStore.self) var store
     @Environment(\.dismiss) var dismiss
+    var isCompact = false
+
+    private var compactSpacerMinimum: CGFloat? {
+        isCompact ? 0 : nil
+    }
+
     var body: some View {
         VStack {
             // Top bar: back + title
@@ -188,10 +197,10 @@ struct PlayerControlsOverlay: View {
             #if os(tvOS)
             .padding(.top, 0)
             #else
-            .padding(.top, max(safeAreaInsets.top, 20))
+            .padding(.top, isCompact ? 0 : max(safeAreaInsets.top, 20))
             #endif
 
-            Spacer()
+            Spacer(minLength: compactSpacerMinimum)
 
             // Centre: rewind / play-pause / forward
             HStack(spacing: 40) {
@@ -220,12 +229,12 @@ struct PlayerControlsOverlay: View {
             .disabled(vm.isLoading)
             .opacity(vm.isLoading ? 0.3 : 1)
 
-            Spacer()
+            Spacer(minLength: compactSpacerMinimum)
 
             // Bottom: progress bar + prev/next
-            VStack(spacing: 8) {
+            VStack(spacing: isCompact ? 0 : 8) {
                 // Current chapter title — shown whenever chapters are available
-                if let chapter = vm.currentChapter {
+                if !isCompact, let chapter = vm.currentChapter {
                     Text(chapter.title)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.white.opacity(0.9))
@@ -236,7 +245,9 @@ struct PlayerControlsOverlay: View {
                 }
                 progressBar
                 #if !os(tvOS)
-                quickAccessButtonRow
+                if !isCompact {
+                    quickAccessButtonRow
+                }
                 #endif
                 HStack {
                     // Previous video button
@@ -416,7 +427,7 @@ struct PlayerControlsOverlay: View {
                 .padding(.horizontal, 20)
                 #endif
             }
-            .padding(.bottom, 20)
+            .padding(.bottom, isCompact ? 4 : 20)
         }
         .background(
             LinearGradient(
@@ -824,6 +835,12 @@ extension PlayerControlsOverlay {
 
     @ViewBuilder var quickAccessButtonRow: some View {
         HStack(spacing: 8) {
+            quickAccessButton(
+                systemImage: AppSymbol.transcript,
+                label: "Transcript",
+                accessibilityId: AccessibilityID.Transcript.button
+            ) { showTranscript.toggle() }
+
             quickAccessButton(
                 systemImage: "speedometer",
                 label: speedLabel,
