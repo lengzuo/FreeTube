@@ -158,7 +158,7 @@ public final class PlaybackViewModel {
             // APIError.ipBlocked is handled with a dedicated non-fatal in the loading path
             // (vpn_ip_block=true) — skip double-logging here.
             if let apiError = error as? APIError {
-                if case .unavailable = apiError { return }
+                if apiError.isUnplayableResponse { return }
                 if case .ipBlocked = apiError { return }
             }
             playerLog.recordNonFatal(

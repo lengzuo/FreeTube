@@ -651,7 +651,7 @@ extension PlaybackViewModel {
                         // this is a user-side network condition, not an app bug.
                         playerLog.error("⚠️ iOS client detected IP block — reason: \(reason)")
                         throw error
-                    } else if case APIError.unavailable = error, hasAuthToken {
+                    } else if (error as? APIError)?.isUnplayableResponse == true, hasAuthToken {
                         playerLog.notice("⚠️ iOS client returned unavailable — retrying with authenticated TV client")
                         do {
                             var tvInfo = try await api.fetchPlayerInfoAuthenticated(videoId: video.id)
@@ -671,8 +671,7 @@ extension PlaybackViewModel {
                             }
                             info = tvInfo
                         } catch {
-                            if case APIError.unavailable = error {
-                                // TV client also returned unavailable / cipher-protected formats.
+                            if (error as? APIError)?.isUnplayableResponse == true {
                                 // Fall through to the Android client as a last resort.
                                 playerLog.notice("⚠️ TV client also unavailable — retrying with Android client")
                                 info = try await api.fetchPlayerInfoAndroid(videoId: video.id)
@@ -1147,6 +1146,8 @@ extension PlaybackViewModel {
                     shouldRetryWithFallback = hasAuthToken
                 case .httpError(403):
                     shouldRetryWithFallback = hasAuthToken
+                case .noDirectStreamURLs:
+                    shouldRetryWithFallback = true
                 default:
                     shouldRetryWithFallback = false
                 }

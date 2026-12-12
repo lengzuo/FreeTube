@@ -249,6 +249,18 @@ public enum APIError: LocalizedError {
     /// before it can be played. Unlike `unavailable`, retrying with the same credentials
     /// will not succeed — the user must authenticate first.
     case signInRequired
+    /// Thrown when the `/player` response has `streamingData` but no HLS manifest and no
+    /// format with a direct URL, e.g. a SABR-only answer (`serverAbrStreamingUrl`) that
+    /// AVPlayer cannot play. Another InnerTube client can still return playable streams.
+    case noDirectStreamURLs
+
+    /// True for server answers that say this client cannot play the video.
+    public var isUnplayableResponse: Bool {
+        switch self {
+        case .unavailable, .noDirectStreamURLs: true
+        default: false
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -262,6 +274,8 @@ public enum APIError: LocalizedError {
                 "YouTube is temporarily blocking this network. Disable your VPN, try a different VPN server, or wait a few minutes and retry."
         case .signInRequired:
             return "This video is age-restricted or requires sign in to watch."
+        case .noDirectStreamURLs:
+            return "This client returned no stream that AVPlayer can play."
         }
     }
 }
