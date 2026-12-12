@@ -99,6 +99,10 @@ public final class PlayerRouter {
             "[router] AVPlayer could not start \(video.id, privacy: .public) (\(String(describing: failure), privacy: .public)) — reopening in TOS"
         )
         open(video: video, api: api)
+        if settingsStore.settings.audioOnlyMode {
+            tosState.vm?.noticeMessage = String(
+                localized: "Audio only is not available for this video", bundle: .module)
+        }
     }
 }
 #endif  // os(iOS)

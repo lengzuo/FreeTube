@@ -128,10 +128,11 @@ public final class PlayerStateStore {
 
     func syncLayerLink() {
         let player = layerShouldShowVideo ? vm.player : nil
-        guard playerHostView.playerLayer.player !== player else { return }
-        playerHostView.playerLayer.player = player
+        let changed = playerHostView.playerLayer.player !== player
+        if changed { playerHostView.playerLayer.player = player }
+        let link = player == nil ? "detached" : "attached"
         storeLog.notice(
-            "[layerLink] player \(player == nil ? "detached" : "attached", privacy: .public) — background=\(self.isInBackground) pip=\(self.isPiPActive) audioOnly=\(self.vm.isAudioOnlyMode) rate=\(self.vm.player.rate) time=\(String(format: "%.1f", self.vm.player.currentTime().seconds), privacy: .public)s"
+            "[layerLink] player \(link, privacy: .public)\(changed ? "" : " (unchanged)", privacy: .public) — background=\(self.isInBackground) pip=\(self.isPiPActive) audioOnly=\(self.vm.isAudioOnlyMode) rate=\(self.vm.player.rate) time=\(String(format: "%.1f", self.vm.player.currentTime().seconds), privacy: .public)s"
         )
     }
 
