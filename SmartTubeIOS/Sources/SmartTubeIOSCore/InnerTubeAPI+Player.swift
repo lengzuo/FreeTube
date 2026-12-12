@@ -623,6 +623,12 @@ extension InnerTubeAPI {
 
     // MARK: - Private player helpers
 
+    /// `isLiveContent` stays true after a stream ends, so only `isLive` marks a stream
+    /// that is live now.
+    static func isLiveNow(_ videoDetails: [String: Any]?) -> Bool {
+        videoDetails?["isLive"] as? Bool ?? false
+    }
+
     private func parsePlayerInfo(from json: [String: Any], videoId: String) throws -> PlayerInfo {
         let videoDetails = json["videoDetails"] as? [String: Any]
         let title = videoDetails?["title"] as? String ?? ""
@@ -630,7 +636,7 @@ extension InnerTubeAPI {
         let description = videoDetails?["shortDescription"] as? String
         let durationStr = videoDetails?["lengthSeconds"] as? String
         let duration = durationStr.flatMap { Double($0) }
-        let isLive = videoDetails?["isLiveContent"] as? Bool ?? false
+        let isLive = Self.isLiveNow(videoDetails)
         let viewCount = (videoDetails?["viewCount"] as? String).flatMap { Int($0) }
         let thumbURL = ((videoDetails?["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]])?
             .last.flatMap { $0["url"] as? String }.flatMap { URL(string: $0) }

@@ -10,10 +10,10 @@ private let audioOnlyLog = CrashlyticsLogger(category: "AudioOnly")
 
 // MARK: - Audio-Only Playback Mode
 //
-// In audio-only mode the adaptive audio stream is the first and only AVPlayerItem:
+// In audio-only mode an audio-only stream is the first and only AVPlayerItem:
 // no HLS video item is loaded, and PlayerStateStore keeps the AVPlayerLayer empty.
-// When no audio stream plays, the view model reports `.noAudioStream` and the
-// router reopens the video in TOS (ADR-0010).
+// When no audio-only stream plays, the normal item plays with the layer still empty
+// and a toast says so. TOS opens only when AVPlayer cannot play the video (ADR-0010).
 
 extension PlaybackViewModel {
 
@@ -71,6 +71,12 @@ extension PlaybackViewModel {
             }
         }
         return false
+    }
+
+    func announceNoAudioOnlySource(for video: Video) {
+        audioOnlyLog.notice(
+            "[audioOnly] no audio-only stream for \(video.id) — playing the normal item with the layer detached")
+        toastMessage = String(localized: "Audio only is not available for this video", bundle: .module)
     }
 
     func startAudioOnlySession(
@@ -171,6 +177,7 @@ extension PlaybackViewModel {
                 guard let self, !Task.isCancelled else { return }
                 switch status {
                 case .readyToPlay:
+                    self.markItemReady()
                     audioOnlyLog.notice(
                         "[benchmark] readyToPlay — audio-only — videoId=\(video.id) title=\(video.title)")
                     audioOnlyLog.notice("✅ Audio-only AVPlayerItem readyToPlay")
@@ -183,7 +190,6 @@ extension PlaybackViewModel {
                     let err = item.error.map { "\($0)" } ?? "nil"
                     audioOnlyLog.error("❌ Audio-only AVPlayerItem failed: \(err)")
                     self.audioOnlyItemActive = false
-                    self.reportLoadFailure(.noAudioStream, for: video)
                     self.error = item.error
                 case .unknown:
                     audioOnlyLog.notice("Audio-only: AVPlayerItem status unknown (loading)")

@@ -154,6 +154,7 @@ extension PlaybackViewModel {
         error = nil
         playerInfo = nil
         audioOnlyItemActive = false
+        didBecomeReady = false
         controlsVisible = false
         controlsTimer?.cancel()
         seekDebounceTask?.cancel()
@@ -475,6 +476,7 @@ extension PlaybackViewModel {
                         guard let self, !Task.isCancelled else { return }
                         switch status {
                         case .readyToPlay:
+                            self.markItemReady()
                             playerLog.notice(
                                 "[benchmark] readyToPlay — local-file — videoId=\(video.id) title=\(video.title)")
                             self.loadAudioTracks(from: item)
@@ -631,15 +633,14 @@ extension PlaybackViewModel {
             // If YouTube returns UNPLAYABLE/LOGIN_REQUIRED and the user is signed in,
             // automatically retry with the authenticated TV client before showing an error.
             if isAudioOnlyMode {
-                guard await loadAudioOnlyFirst(video: video, cached: cached) else {
-                    isLoading = false
-                    reportLoadFailure(.noAudioStream, for: video)
+                if await loadAudioOnlyFirst(video: video, cached: cached) {
+                    startAudioOnlySession(
+                        video: video, cached: cached, cachedTrackingURLs: cachedTrackingURLs,
+                        authTrackingTask: authTrackingTask)
                     return
                 }
-                startAudioOnlySession(
-                    video: video, cached: cached, cachedTrackingURLs: cachedTrackingURLs,
-                    authTrackingTask: authTrackingTask)
-                return
+                guard currentVideo?.id == video.id, !Task.isCancelled else { return }
+                announceNoAudioOnlySource(for: video)
             }
 
             let info: PlayerInfo
@@ -903,6 +904,7 @@ extension PlaybackViewModel {
                     guard let self, !Task.isCancelled else { return }
                     switch status {
                     case .readyToPlay:
+                        self.markItemReady()
                         let elapsedMs = Int(Date().timeIntervalSince(self.videoLoadStartedAt) * 1000)
                         self.timeToPlayMs = elapsedMs
                         playerLog.notice(

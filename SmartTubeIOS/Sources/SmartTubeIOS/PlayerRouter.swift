@@ -12,10 +12,10 @@ private let routerLog = Logger(subsystem: appSubsystem, category: "PlayerRouter"
 // and the mini-player conflict rule live in one place. AVPlayer and TOS playback are
 // mutually exclusive: opening one stops the other first.
 //
-// The engine is chosen once, when the video opens (ADR-0010). When AVPlayer cannot
-// resolve any playable stream before playback starts, the router reopens the same
-// video in TOS. That is a load-time choice, not the mid-playback handoff ADR-0007
-// forbids.
+// The engine is chosen once, when the video opens (ADR-0010). When AVPlayer fails, or
+// has no ready item within `PlaybackTuning.avPlayerStartBudget`, before any item of the
+// load became ready, the router reopens the same video in TOS. That is a load-time
+// choice, not the mid-playback handoff ADR-0007 forbids.
 @MainActor
 @Observable
 public final class PlayerRouter {
@@ -23,8 +23,8 @@ public final class PlayerRouter {
     private let tosState: TOSPlayerStateStore
     private let settingsStore: SettingsStore
     private var lastAPI: InnerTubeAPI?
-    /// The video that AVPlayer could not start; the next open of it goes to TOS.
-    public private(set) var avPlayerFallbackVideoId: String?
+    private var avPlayerFallbackMarks = AVPlayerFallbackMarks()
+    private var startBudgetTask: Task<Void, Never>?
 
     public init(playerState: PlayerStateStore, tosState: TOSPlayerStateStore, settingsStore: SettingsStore) {
         self.playerState = playerState
@@ -39,8 +39,8 @@ public final class PlayerRouter {
     /// position — currently only honored by the TOS pipeline.
     public func open(video: Video, api: InnerTubeAPI, incognito: Bool = false, startTime: TimeInterval? = nil) {
         lastAPI = api
-        if avPlayerFallbackVideoId != video.id { avPlayerFallbackVideoId = nil }
-        let engine = PlayerEngine.choose(engineInputs(for: video))
+        startBudgetTask?.cancel()
+        let engine = engine(for: video)
         routerLog.notice(
             "[router] open id=\(video.id, privacy: .public) engine=\(String(describing: engine), privacy: .public)")
         switch engine {
@@ -51,7 +51,12 @@ public final class PlayerRouter {
             if tosState.presentation != .hidden { tosState.stop() }
             playerState.vm.updateSettings(settingsStore.settings)
             playerState.play(video: video, startTime: startTime)
+            watchStartBudget(of: video)
         }
+    }
+
+    public func engine(for video: Video) -> PlayerEngine {
+        PlayerEngine.choose(engineInputs(for: video))
     }
 
     /// Turns audio-only on and reopens the TOS player's current video, which then
@@ -70,18 +75,31 @@ public final class PlayerRouter {
             backgroundPlaybackEnabled: settingsStore.settings.backgroundPlaybackEnabled,
             audioOnlyMode: settingsStore.settings.audioOnlyMode,
             isTOSFallbackVideo: tosState.fallbackVideoId == video.id,
-            isAVPlayerFallbackVideo: avPlayerFallbackVideoId == video.id
+            isAVPlayerFallbackVideo: avPlayerFallbackMarks.contains(video.id)
         )
     }
 
+    private func watchStartBudget(of video: Video) {
+        startBudgetTask = Task { [weak self] in
+            try? await Task.sleep(for: PlaybackTuning.avPlayerStartBudget)
+            guard !Task.isCancelled else { return }
+            self?.reopenInTOS(video: video, after: .startTimedOut)
+        }
+    }
+
     private func reopenInTOS(video: Video, after failure: AVPlayerLoadFailure) {
-        guard let api = lastAPI, settingsStore.useTOSPlayerOnIOS, avPlayerFallbackVideoId != video.id else { return }
-        routerLog.notice(
-            "[router] AVPlayer could not resolve \(String(describing: failure), privacy: .public) for \(video.id, privacy: .public) — reopening in TOS"
+        let attempt = AVPlayerFallbackMarks.Attempt(
+            videoId: video.id,
+            isStillOpen: playerState.presentation != .hidden && playerState.vm.currentVideoId == video.id,
+            itemBecameReady: playerState.vm.didBecomeReady,
+            tosAvailable: settingsStore.useTOSPlayerOnIOS && lastAPI != nil
         )
-        avPlayerFallbackVideoId = video.id
+        guard let api = lastAPI, avPlayerFallbackMarks.handOverToTOS(after: attempt) else { return }
+        routerLog.notice(
+            "[router] AVPlayer could not start \(video.id, privacy: .public) (\(String(describing: failure), privacy: .public)) — reopening in TOS"
+        )
         open(video: video, api: api)
-        if failure == .noAudioStream {
+        if settingsStore.settings.audioOnlyMode {
             tosState.vm?.noticeMessage = String(
                 localized: "Audio only is not available for this video", bundle: .module)
         }
