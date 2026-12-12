@@ -23,7 +23,7 @@ extension PlayerView {
             transcriptHeader
             Divider()
             TranscriptView(
-                cues: vm.captionsManager.captionCues,
+                cues: vm.captionsManager.transcriptCues,
                 currentTime: vm.currentTime,
                 isLoading: isTranscriptLoading,
                 onSeek: { vm.seek(to: $0) }

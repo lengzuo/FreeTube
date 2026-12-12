@@ -100,12 +100,11 @@ public actor WebVTTParser {
 
             i += 1
 
-            // Collect text lines until blank line or end of file
+            // A cue ends at an empty line; auto-generated tracks use whitespace-only lines inside a cue.
             var textLines: [String] = []
-            while i < lines.count {
-                let tl = lines[i].trimmingCharacters(in: .whitespaces)
-                if tl.isEmpty { break }
-                textLines.append(tl)
+            while i < lines.count, !lines[i].isEmpty, !lines[i].contains("-->") {
+                let textLine = lines[i].trimmingCharacters(in: .whitespaces)
+                if !textLine.isEmpty { textLines.append(textLine) }
                 i += 1
             }
 

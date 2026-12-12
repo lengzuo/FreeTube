@@ -17,4 +17,17 @@ public enum TranscriptIndex {
         }
         return low > 0 ? low - 1 : nil
     }
+
+    /// Auto-generated tracks repeat the previous cue's lines above each new line.
+    public static func removingRollingRepeats(_ cues: [CaptionCue]) -> [CaptionCue] {
+        var previousLines: [String] = []
+        return cues.compactMap { cue in
+            let lines = cue.text.components(separatedBy: "\n")
+            let newLines = lines.drop { previousLines.contains($0) }
+            previousLines = lines
+            guard !newLines.isEmpty else { return nil }
+            return CaptionCue(
+                startTime: cue.startTime, endTime: cue.endTime, text: newLines.joined(separator: "\n"))
+        }
+    }
 }
