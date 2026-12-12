@@ -21,7 +21,7 @@ extension PlayerView {
     private var transcriptPanel: some View {
         VStack(spacing: 0) {
             transcriptHeader
-            Divider()
+            Divider().ignoresSafeArea(edges: .horizontal)
             TranscriptView(
                 cues: vm.captionsManager.transcriptCues,
                 currentTime: vm.currentTime,
