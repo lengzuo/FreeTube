@@ -77,10 +77,12 @@ extension PlayerView {
     // Extracted from bodyWithLifecycleModifiers so the Swift type-checker handles each
     // property in a separate inference scope (compiler error: "unable to type-check
     // this expression in reasonable time").
-    private var playerContentView: some View {
-        GeometryReader { geo in
+    // swiftlint:disable:next function_body_length cyclomatic_complexity
+    func playerContentView(isCompact: Bool) -> some View {
+        let bleedEdges: Edge.Set = isCompact ? [] : .all
+        return GeometryReader { geo in
             ZStack {
-                Color.black.ignoresSafeArea()
+                Color.black.ignoresSafeArea(edges: bleedEdges)
 
                 #if os(iOS)
                 // FullScreenPlayerLayerView: wraps PersistentPlayerHostView so the AVPlayerLayer
@@ -89,7 +91,7 @@ extension PlayerView {
                     hostView: playerState.playerHostView,
                     videoGravity: store.settings.videoGravityMode.avGravity
                 )
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: bleedEdges)
                 .accessibilityHidden(true)
                 // Audio-only mode: overlay the thumbnail over the (hidden) player layer.
                 // The AVPlayerLayer stays in the hierarchy so PiP attachment is undisturbed.
@@ -182,7 +184,7 @@ extension PlayerView {
                     // receive touches directly without UIKit gesture interference.
                     isEnabled: !vm.isScrubbing && !vm.controlsVisible
                 )
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: bleedEdges)
                 .accessibilityHidden(true)
                 #endif
 
@@ -225,8 +227,8 @@ extension PlayerView {
 
                 // Custom overlay controls
                 if vm.controlsVisible {
-                    makeControlsOverlay(size: geo.size, safeAreaInsets: geo.safeAreaInsets)
-                        .ignoresSafeArea()
+                    makeControlsOverlay(size: geo.size, safeAreaInsets: geo.safeAreaInsets, isCompact: isCompact)
+                        .ignoresSafeArea(edges: bleedEdges)
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.25), value: vm.controlsVisible)
                         #if os(iOS)
@@ -269,7 +271,7 @@ extension PlayerView {
                 sponsorSkipToast
 
                 // Caption cue overlay — shown when a track is selected and a cue is active
-                if let cue = vm.currentCaptionCue {
+                if !showTranscript, let cue = vm.currentCaptionCue {
                     VStack(spacing: 0) {
                         Spacer()
                         CaptionCueView(text: cue.text)
@@ -315,11 +317,13 @@ extension PlayerView {
                 }
 
                 // Picker / sheet overlays — see PlayerView+Overlays.swift
+                #if os(tvOS)
                 overlayStack
+                #endif
             }
             .offset(x: slideOffset)
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(Color.black.ignoresSafeArea(edges: bleedEdges))
         #if os(iOS)
         .toast(message: $scaleToast)
         .toast(message: $seekToastMessage)
@@ -339,7 +343,7 @@ extension PlayerView {
     // Each property is a separate type-inference scope so the cumulative generic depth
     // of the modifier chain stays within the compiler threshold.
     private var tvosPlayerGestureModifiers: some View {
-        playerContentView
+        playerContentView(isCompact: false)
             // When no overlay is open, the outer view is the exclusive focus target and
             // handles all remote input via onMoveCommand / onTapGesture.
             // When an overlay (more menu, quality, speed, sleep timer) is visible, focus is
@@ -589,12 +593,12 @@ extension PlayerView {
             tvosPlayerChangeModifiers
                 .toolbar(.hidden, for: .tabBar)
             #elseif os(iOS)
-            playerContentView
+            playerStage
                 .navigationBarHidden(true)
                 .statusBarHidden(true)
                 .toolbar(.hidden, for: .tabBar)
             #else
-            playerContentView
+            playerStage
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             #endif
         }
@@ -896,7 +900,7 @@ extension PlayerView {
 
     /// Constructs the platform-appropriate `PlayerControlsOverlay` for this view.
     @ViewBuilder
-    private func makeControlsOverlay(size: CGSize, safeAreaInsets: EdgeInsets) -> some View {
+    private func makeControlsOverlay(size: CGSize, safeAreaInsets: EdgeInsets, isCompact: Bool) -> some View {
         #if os(iOS)
         PlayerControlsOverlay(
             size: size,
@@ -904,6 +908,7 @@ extension PlayerView {
             video: video,
             controlScale: controlScale,
             showMoreMenu: $showMoreMenu,
+            showTranscript: $showTranscript,
             channelDestination: $channelDestination,
             pipController: $pipController,
             isPiPActive: $isPiPActive,
@@ -911,7 +916,8 @@ extension PlayerView {
             showQualityPicker: $showQualityPicker,
             showSpeedPicker: $showSpeedPicker,
             showAudioTrackPicker: $showAudioTrackPicker,
-            showSleepTimerPicker: $showSleepTimerPicker
+            showSleepTimerPicker: $showSleepTimerPicker,
+            isCompact: isCompact
         )
         #elseif os(tvOS)
         PlayerControlsOverlay(
@@ -931,12 +937,14 @@ extension PlayerView {
             video: video,
             controlScale: controlScale,
             showMoreMenu: $showMoreMenu,
+            showTranscript: $showTranscript,
             channelDestination: $channelDestination,
             vm: vm,
             showQualityPicker: $showQualityPicker,
             showSpeedPicker: $showSpeedPicker,
             showAudioTrackPicker: $showAudioTrackPicker,
-            showSleepTimerPicker: $showSleepTimerPicker
+            showSleepTimerPicker: $showSleepTimerPicker,
+            isCompact: isCompact
         )
         #endif
     }

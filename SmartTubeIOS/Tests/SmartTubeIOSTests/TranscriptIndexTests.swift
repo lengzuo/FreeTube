@@ -19,11 +19,19 @@ struct TranscriptIndexTests {
         #expect(TranscriptIndex.activeCueIndex(cues: cues, time: time) == expected)
     }
 
-    @Test(
-        "activeCueIndex returns nil before the first cue, in a gap, and after the last cue",
-        arguments: [0.0, 0.999, 3.0, 4.0, 9.0, 100.0])
-    func outsideCues(time: Double) {
+    @Test("activeCueIndex returns nil before the first cue", arguments: [0.0, 0.999])
+    func beforeFirstCue(time: Double) {
         #expect(TranscriptIndex.activeCueIndex(cues: cues, time: time) == nil)
+    }
+
+    @Test("activeCueIndex keeps the previous cue in a gap", arguments: [3.0, 4.999])
+    func gap(time: Double) {
+        #expect(TranscriptIndex.activeCueIndex(cues: cues, time: time) == 0)
+    }
+
+    @Test("activeCueIndex keeps the last cue after it ends", arguments: [9.0, 100.0])
+    func afterLastCue(time: Double) {
+        #expect(TranscriptIndex.activeCueIndex(cues: cues, time: time) == 2)
     }
 
     @Test("activeCueIndex returns nil for an empty list")

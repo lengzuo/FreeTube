@@ -117,6 +117,16 @@ struct DownloadAlertItem: Identifiable {
     let message: String
 }
 
+// MARK: - AccessibilityID
+
+enum AccessibilityID {
+    static let transcriptButton = "player.transcriptButton"
+    static let transcriptPanel = "player.transcript.panel"
+    static let transcriptCloseButton = "player.transcript.closeButton"
+    static let transcriptFollowButton = "player.transcript.followButton"
+    static func transcriptRow(_ index: Int) -> String { "player.transcript.row.\(index)" }
+}
+
 // MARK: - AppSymbol
 //
 // Single source of truth for SF Symbol names used across the app.
@@ -152,6 +162,7 @@ enum AppSymbol {
     static let download = "arrow.down.to.line"
     static let watchLater = "clock.badge"
     static let audioOnly = "waveform.circle"
+    static let transcript = "text.alignleft"
 
     // MARK: - Status / info
     static let warning = "exclamationmark.triangle.fill"
