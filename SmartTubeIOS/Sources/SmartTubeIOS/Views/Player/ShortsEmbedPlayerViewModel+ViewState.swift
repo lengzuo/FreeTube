@@ -81,8 +81,9 @@ extension ShortsEmbedPlayerViewModel {
         showControls()
     }
 
+    /// The WKWebView embed cannot keep playing in the background (ADR-0007), so it
+    /// always pauses here, whatever `backgroundPlaybackEnabled` says, and resumes later.
     func handleBackground() {
-        guard !settings.backgroundPlaybackEnabled else { return }
         guard isPlaying else { return }
         wasPlayingBeforeSuspend = true
         pause()
