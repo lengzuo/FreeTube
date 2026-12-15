@@ -21,6 +21,7 @@ public struct RootView: View {
     #endif
     @State private var cardDownloadAlertItem: DownloadAlertItem?
     @State private var isLandscapeLayout = false
+    @State private var showsSplash = SplashView.isEnabledForThisLaunch
 
     public init() {}
 
@@ -50,6 +51,11 @@ public struct RootView: View {
         }
         .tint(AppTheme.Palette.accent)
         .preferredColorScheme(.dark)
+        .overlay {
+            if showsSplash {
+                SplashView { showsSplash = false }
+            }
+        }
         #if !os(tvOS) && ENABLE_DOWNLOADS
         .onChange(of: cardDownloadService.state) { _, newState in
             switch newState {

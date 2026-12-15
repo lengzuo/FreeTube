@@ -13,6 +13,8 @@ enum AppTheme {
         static let accent = Color(rgb: 0xC9B6FF)
         static let accentFill = Color(rgb: 0x6D3BEB)
         static let onAccent = Color(rgb: 0xFFFFFF)
+        static let brandGradientTop = Color(rgb: 0x8459F7)
+        static let brandGradientBottom = Color(rgb: 0x4B1FC2)
         static let danger = Color(rgb: 0xFF7B7B)
         static let videoBlack = Color(rgb: 0x000000)
         static let scrim = videoBlack.opacity(0.8)
