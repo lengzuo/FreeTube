@@ -206,6 +206,12 @@ struct VideoGridSection: View {
     /// after rotation on iPad (GitHub issue #82 — wrong video tapped in landscape).
     @State private var orientationToken = UUID()
     #endif
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private var usesCompactWidth: Bool { horizontalSizeClass == .compact }
+    #elseif !os(tvOS)
+    private var usesCompactWidth: Bool { false }
+    #endif
 
     var body: some View {
         let compact = store.settings.compactThumbnails
@@ -232,7 +238,7 @@ struct VideoGridSection: View {
                             if video.id == videos.last?.id { loadMore?() }
                         }
                     #endif
-                    Divider().padding(.horizontal)
+                    Divider().overlay(AppTheme.Palette.border).padding(.horizontal)
                 }
             }
             #if os(tvOS)
@@ -272,9 +278,9 @@ struct VideoGridSection: View {
             .focusSection()
             #endif
             #else
-            LazyVGrid(
-                columns: videoGridColumns(store.settings, landscape: isLandscapeLayout), spacing: videoGridRowSpacing
-            ) {
+            let columns = videoGridColumns(store.settings, landscape: isLandscapeLayout)
+            let edgeToEdge = columns.count == 1 && usesCompactWidth
+            LazyVGrid(columns: columns, spacing: edgeToEdge ? AppTheme.Space.s5 : videoGridRowSpacing) {
                 ForEach(videos) { video in
                     VideoCardView(video: video, compact: false)
                         .accessibilityIdentifier("video.card.\(video.id)")
@@ -290,8 +296,9 @@ struct VideoGridSection: View {
             // grid's identity on that too — a column change without an identity reset is the
             // wrong-video-tapped-after-rotation bug (#82).
             .id("\(orientationToken)-\(isLandscapeLayout)")
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .environment(\.videoCardEdgeToEdge, edgeToEdge)
+            .padding(.horizontal, edgeToEdge ? 0 : AppTheme.Layout.pageMargin)
+            .padding(.vertical, AppTheme.Space.s2)
             #if canImport(UIKit)
             .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
                 orientationToken = UUID()

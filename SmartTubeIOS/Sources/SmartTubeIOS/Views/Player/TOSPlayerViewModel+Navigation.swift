@@ -112,12 +112,15 @@ extension TOSPlayerViewModel {
     /// same search fallback when fetchNextInfo returns 0 results.
     /// Results are filtered against `seenVideoIds` to prevent loop-back.
     func fetchRelatedVideos() async {
+        defer { hasLoadedRelatedVideos = true }
         let videoId = videoId
         let cached = await VideoPreloadCache.shared.consume(videoId: videoId)
         if let cachedNextInfo = cached.nextInfo {
             let isStale = cached.staleFields.contains(.nextInfo)
             relatedVideos = filter(cachedNextInfo.relatedVideos, videoId: videoId)
+            relatedPager.reset(to: RelatedVideosCursor(nextInfo: cachedNextInfo))
             chapters = cachedNextInfo.chapters
+            watchDetails = cachedNextInfo.details
             tosLog.notice(
                 "[navigation] cache \(isStale ? "STALE" : "HIT") — \(self.relatedVideos.count) related video(s), \(self.chapters.count) chapter(s) for \(videoId)"
             )
@@ -130,8 +133,12 @@ extension TOSPlayerViewModel {
                 await MainActor.run {
                     let updated = self.filter(fresh.relatedVideos, videoId: videoId)
                     tosLog.notice("[navigation] revalidated — \(updated.count) related video(s) for \(videoId)")
-                    if !updated.isEmpty { self.relatedVideos = updated }
+                    if !updated.isEmpty {
+                        self.relatedVideos = updated
+                        self.relatedPager.reset(to: RelatedVideosCursor(nextInfo: fresh))
+                    }
                     self.chapters = fresh.chapters
+                    self.watchDetails = fresh.details ?? self.watchDetails
                 }
             }
             return
@@ -144,11 +151,18 @@ extension TOSPlayerViewModel {
         }
         await VideoPreloadCache.shared.store(nextInfo: fresh, for: videoId)
         relatedVideos = filter(fresh.relatedVideos, videoId: videoId)
+        relatedPager.reset(to: RelatedVideosCursor(nextInfo: fresh))
         chapters = fresh.chapters
+        watchDetails = fresh.details
         tosLog.notice(
             "[navigation] cache MISS — fetched \(self.relatedVideos.count) related video(s), \(self.chapters.count) chapter(s) for \(videoId)"
         )
         if relatedVideos.isEmpty { await searchFallback() }
+    }
+
+    func loadMoreRelatedVideos() async {
+        let listedIds = Set(relatedVideos.map(\.id)).union(seenVideoIds).union([videoId])
+        relatedVideos += await relatedPager.loadMore(excluding: listedIds)
     }
 
     /// Search-based fallback when fetchNextInfo returns 0 related videos —
@@ -160,6 +174,7 @@ extension TOSPlayerViewModel {
         let videos = filter(result.videos, videoId: videoId)
         guard !videos.isEmpty else { return }
         relatedVideos = Array(videos.prefix(25))
+        relatedPager.reset(to: RelatedVideosCursor(searchQuery: videoTitle, results: result))
         tosLog.notice("[navigation] search fallback — \(self.relatedVideos.count) video(s)")
     }
 

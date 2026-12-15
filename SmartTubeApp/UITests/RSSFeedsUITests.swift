@@ -40,7 +40,7 @@ final class RSSFeedsUITests: XCTestCase {
     private func openRSSFeedsTab() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
 
-        let picker = app.segmentedControls["library.sectionPicker"].firstMatch
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker not found — Library tab may not have loaded", in: app)
         }

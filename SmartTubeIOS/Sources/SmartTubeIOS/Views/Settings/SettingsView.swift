@@ -52,6 +52,7 @@ public struct SettingsView: View {
             #endif
             aboutSection
         }
+        .nightShiftForm()
         #if os(macOS)
         .formStyle(.grouped)
         #endif
@@ -82,19 +83,21 @@ public struct SettingsView: View {
                 Button("Change PIN") { parentalControlsSheetMode = .change }
                     .accessibilityIdentifier("settings.changePINButton")
                 Button("Remove PIN", role: .destructive) { parentalControlsSheetMode = .remove }
+                    .foregroundStyle(AppTheme.Palette.danger)
                     .accessibilityIdentifier("settings.removePINButton")
             }
         } header: {
-            Text("Parental Controls")
+            NightShiftSectionHeader(title: "Parental Controls")
         } footer: {
             Text("When a PIN is set, it must be entered every time this Settings screen is opened.")
         }
+        .nightShiftRow()
     }
 
     // MARK: - Account
 
     private var accountSection: some View {
-        Section("Account") {
+        Section {
             if auth.isSignedIn {
                 HStack {
                     #if os(tvOS)
@@ -107,10 +110,11 @@ public struct SettingsView: View {
                         case .success(let image):
                             image.resizable().scaledToFill()
                         case .failure, .empty:
-                            Circle().fill(Color.secondary.opacity(0.3))
-                                .overlay(Image(systemName: "person.fill").foregroundStyle(.secondary))
+                            Circle().fill(AppTheme.Palette.raised)
+                                .overlay(
+                                    Image(systemName: "person.fill").foregroundStyle(AppTheme.Palette.textSecondary))
                         @unknown default:
-                            Circle().fill(Color.secondary.opacity(0.3))
+                            Circle().fill(AppTheme.Palette.raised)
                         }
                     }
                     .frame(width: avatarSize, height: avatarSize)
@@ -124,19 +128,23 @@ public struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.channelLink")
                 Button("Sign Out", role: .destructive) { auth.signOut() }
+                    .foregroundStyle(AppTheme.Palette.danger)
             } else {
                 Button("Sign in with Google") { showSignIn = true }
                     .accessibilityIdentifier("settings.signInButton")
                     .sheet(isPresented: $showSignIn) { SignInView() }
             }
+        } header: {
+            NightShiftSectionHeader(title: "Account")
         }
+        .nightShiftRow()
     }
 
     // MARK: - Player
 
     private var playerSection: some View {
         @Bindable var store = store
-        return Section("Player") {
+        return Section {
             Picker("Playback Speed", selection: $store.settings.playbackSpeed) {
                 ForEach(AppSettings.availableSpeeds, id: \.self) { s in
                     Text(s == 1.0 ? "Normal" : "\(s, specifier: "%.2g")×").tag(s)
@@ -223,7 +231,10 @@ public struct SettingsView: View {
             Toggle("Prefer H.264 Codec", isOn: $store.settings.preferH264)
                 .accessibilityIdentifier("settings.preferH264Toggle")
             #endif
+        } header: {
+            NightShiftSectionHeader(title: "Player")
         }
+        .nightShiftRow()
     }
 
     // MARK: - General
@@ -239,17 +250,19 @@ public struct SettingsView: View {
                 Button("Clear Watch History on This Device", role: .destructive) {
                     LocalWatchHistoryStore.shared.clear()
                 }
+                .foregroundStyle(AppTheme.Palette.danger)
                 .accessibilityIdentifier("settings.clearLocalHistoryButton")
             }
             Toggle("Sync to iCloud", isOn: $store.settings.iCloudSyncEnabled)
                 .accessibilityIdentifier("settings.iCloudSyncToggle")
         } header: {
-            Text("General")
+            NightShiftSectionHeader(title: "General")
         } footer: {
             Text(
                 "Watch history is saved on this device. SmartTube also tries to report watches to your YouTube account, but YouTube may not always record them."
             )
         }
+        .nightShiftRow()
     }
 
     // MARK: - UI
@@ -274,24 +287,7 @@ public struct SettingsView: View {
 
     private var uiSection: some View {
         @Bindable var store = store
-        return Section("Interface") {
-            Picker("Theme", selection: $store.settings.themeName) {
-                ForEach(AppSettings.ThemeName.allCases, id: \.self) { t in
-                    Text(t.rawValue).tag(t)
-                }
-            }
-            .accessibilityIdentifier("settings.themeRow")
-            Picker("Accent Color", selection: $store.settings.accentColor) {
-                ForEach(AppSettings.AccentColorChoice.allCases, id: \.self) { choice in
-                    Label {
-                        Text(choice.displayName)
-                    } icon: {
-                        choice.swatch
-                    }
-                    .tag(choice)
-                }
-            }
-            .accessibilityIdentifier("settings.accentColorPicker")
+        return Section {
             Picker("Thumbnails", selection: thumbnailStyle) {
                 Text("Standard").tag(ThumbnailStyle.standard)
                 Text("High Resolution").tag(ThumbnailStyle.highResolution)
@@ -348,7 +344,10 @@ public struct SettingsView: View {
                     .environment(store)
             }
             .accessibilityIdentifier("settings.visibleSectionsLink")
+        } header: {
+            NightShiftSectionHeader(title: "Interface")
         }
+        .nightShiftRow()
     }
 
     // MARK: - SponsorBlock
@@ -396,10 +395,17 @@ public struct SettingsView: View {
                 .accessibilityIdentifier("settings.sponsorBlockExcludedChannels")
             }
         } header: {
-            Text("SponsorBlock")
+            NightShiftSectionHeader(title: "SponsorBlock")
         } footer: {
-            Text("Skip \u{2014} auto-skips. Show Toast \u{2014} shows a skip button. Nothing \u{2014} plays through.")
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
+                Text(
+                    "Skip \u{2014} auto-skips. Show Toast \u{2014} shows a skip button. Nothing \u{2014} plays through.",
+                    bundle: .module)
+                Text(
+                    "Segment data from SponsorBlock (sponsor.ajay.app). Not provided by YouTube.", bundle: .module)
+            }
         }
+        .nightShiftRow()
     }
 
     // MARK: - DeArrow
@@ -409,10 +415,11 @@ public struct SettingsView: View {
         return Section {
             Toggle("Enable DeArrow", isOn: $store.settings.deArrowEnabled)
         } header: {
-            Text("DeArrow")
+            NightShiftSectionHeader(title: "DeArrow")
         } footer: {
             Text("Replace clickbait titles and thumbnails with community-sourced alternatives.")
         }
+        .nightShiftRow()
     }
 
     // MARK: - Experimental (macOS)
@@ -424,12 +431,13 @@ public struct SettingsView: View {
             Toggle("IFrame Player (TOS-compliant, shows ads)", isOn: $store.settings.useTOSPlayerOnMac)
                 .accessibilityIdentifier("settings.useTOSPlayerOnMacToggle")
         } header: {
-            Text("Experimental")
+            NightShiftSectionHeader(title: "Experimental")
         } footer: {
             Text(
                 "Uses YouTube's official embedded player instead of the direct stream pipeline. Quality selection is unavailable. Ads will play. Useful for videos that refuse to play via the standard path."
             )
         }
+        .nightShiftRow()
     }
     #endif
 
@@ -442,8 +450,8 @@ public struct SettingsView: View {
             Toggle("Disable Analytics & Crash Reporting", isOn: $store.settings.disableAnalytics)
                 .accessibilityIdentifier("settings.disableAnalyticsToggle")
             Text("Restart the app for this to take effect.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
             #if os(tvOS)
             Button {
                 showGithubQR = true
@@ -461,7 +469,7 @@ public struct SettingsView: View {
             } label: {
                 if reportSent {
                     Label("Report Sent", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(AppTheme.Palette.accent)
                 } else {
                     Label("Send Diagnostic Report", systemImage: "ladybug")
                 }
@@ -469,10 +477,12 @@ public struct SettingsView: View {
             .disabled(reportSent || store.settings.disableAnalytics)
             .accessibilityIdentifier("settings.sendDiagnosticReportButton")
             Button("Reset All Settings", role: .destructive) { store.reset() }
+                .foregroundStyle(AppTheme.Palette.danger)
                 .accessibilityIdentifier("settings.resetAllButton")
         } header: {
-            Text("About")
+            NightShiftSectionHeader(title: "About")
         }
+        .nightShiftRow()
     }
 
     // MARK: - Helpers
@@ -535,119 +545,3 @@ private struct GitHubQRView: View {
     }
 }
 #endif
-
-// MARK: - SectionsSettingsView
-
-/// Lets the user configure which sections appear in the sidebar / tab bar.
-/// Mirrors Android's `MainUIData` section ordering/enabling UI.
-struct SectionsSettingsView: View {
-    @Environment(SettingsStore.self) private var store
-
-    private let allSections = BrowseSection.allSections
-
-    /// #156: visible sections in the user's own order (drag-to-reorder below), each
-    /// resolved back to its `BrowseSection` for a title/icon.
-    private var visibleSections: [BrowseSection] {
-        store.settings.enabledSections.compactMap { type in allSections.first { $0.type == type } }
-    }
-
-    private var hiddenSections: [BrowseSection] {
-        allSections.filter { !store.settings.enabledSections.contains($0.type) }
-    }
-
-    var body: some View {
-        @Bindable var store = store
-        List {
-            Section {
-                ForEach(visibleSections) { section in
-                    HStack {
-                        Text(section.title)
-                        Spacer()
-                        Button {
-                            // Don't allow disabling the last section.
-                            guard store.settings.enabledSections.count > 1 else { return }
-                            store.settings.enabledSections.removeAll { $0 == section.type }
-                        } label: {
-                            Image(systemName: "minus.circle.fill")
-                                .foregroundStyle(.red)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(store.settings.enabledSections.count <= 1)
-                    }
-                }
-                .onMove { offsets, destination in
-                    store.settings.enabledSections.move(fromOffsets: offsets, toOffset: destination)
-                }
-            } header: {
-                Text("Visible — drag to reorder")
-            }
-
-            if !hiddenSections.isEmpty {
-                Section("Hidden") {
-                    ForEach(hiddenSections) { section in
-                        Button {
-                            // Append to the end of the user's current order, rather than
-                            // recomputing from canonical order, so re-enabling a section
-                            // doesn't discard any reordering already done above.
-                            store.settings.enabledSections.append(section.type)
-                        } label: {
-                            HStack {
-                                Text(section.title).foregroundStyle(.primary)
-                                Spacer()
-                                Image(systemName: "plus.circle.fill").foregroundStyle(.green)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .navigationTitle("Visible Sections")
-        #if os(iOS)
-        .toolbar(.visible, for: .navigationBar)
-        #endif
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-    }
-}
-
-// MARK: - SponsorBlockExcludedChannelsView
-
-/// Lists channels excluded from SponsorBlock processing.
-/// Channels can be added from ChannelView and removed here via swipe-to-delete.
-struct SponsorBlockExcludedChannelsView: View {
-    @Environment(SettingsStore.self) private var store
-
-    var body: some View {
-        @Bindable var store = store
-        let sortedChannels = store.settings.sponsorBlockExcludedChannels
-            .sorted { $0.value.localizedCompare($1.value) == .orderedAscending }
-        return List {
-            if sortedChannels.isEmpty {
-                ContentUnavailableView(
-                    "No Excluded Channels",
-                    systemImage: "person.crop.circle.badge.minus",
-                    description: Text(
-                        "Open a channel and tap \u{201C}Exclude from SponsorBlock\u{201D} to add it here.")
-                )
-            } else {
-                ForEach(sortedChannels, id: \.key) { channelId, title in
-                    Text(title)
-                }
-                .onDelete { indices in
-                    let ids = indices.map { sortedChannels[$0].key }
-                    ids.forEach { store.settings.sponsorBlockExcludedChannels.removeValue(forKey: $0) }
-                }
-            }
-        }
-        .navigationTitle("Excluded Channels")
-        #if os(iOS)
-        .toolbar(.visible, for: .navigationBar)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            EditButton()
-        }
-        #endif
-    }
-}

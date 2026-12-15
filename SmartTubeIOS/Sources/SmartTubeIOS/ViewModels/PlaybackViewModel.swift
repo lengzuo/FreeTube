@@ -184,6 +184,7 @@ public final class PlaybackViewModel {
     /// "Landscape Always Play" setting forces landscape mode.
     public var isLandscape: Bool = false
     let likeDislike: LikeDislikeController
+    let relatedPager: RelatedVideosPager
     let comments: CommentsController
     public var likeStatus: LikeStatus { likeDislike.likeStatus }
     public func like() { likeDislike.like(videoId: currentVideo?.id) }
@@ -460,6 +461,7 @@ public final class PlaybackViewModel {
             logError: { msg in playerLog.error("[likeDislike] \(msg)") }
         )
         self.comments = CommentsController(api: api)
+        self.relatedPager = RelatedVideosPager(api: api)
 
         player.allowsExternalPlayback = true
         #if canImport(UIKit)
@@ -523,6 +525,8 @@ public final class PlaybackViewModel {
     public func updateSettings(_ newSettings: AppSettings) {
         settings = newSettings
         isAudioOnlyMode = newSettings.audioOnlyMode
+        player.audiovisualBackgroundPlaybackPolicy =
+            newSettings.backgroundPlaybackEnabled ? .continuesIfPossible : .automatic
     }
 }
 

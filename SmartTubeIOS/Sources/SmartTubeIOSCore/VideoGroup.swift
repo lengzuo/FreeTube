@@ -258,4 +258,8 @@ public struct SponsorSegment: Identifiable, Codable, Equatable, Sendable {
         self.category = category
         self.apiUUID = apiUUID
     }
+
+    public var stableID: String {
+        apiUUID ?? "\(start)-\(category.rawValue)"
+    }
 }

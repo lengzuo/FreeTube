@@ -33,18 +33,15 @@ struct PlaylistPickerSheet: View {
         NavigationStack {
             Group {
                 if isLoading {
-                    ProgressView()
+                    ProgressView().tint(AppTheme.Palette.accent)
                 } else if let loadErrorMessage {
-                    ContentUnavailableView(
-                        String(localized: "Could Not Load Playlists", bundle: .module),
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(loadErrorMessage)
+                    NightShiftEmptyStateView(
+                        symbol: "exclamationmark.triangle",
+                        title: "Could Not Load Playlists",
+                        verbatimSubtitle: loadErrorMessage
                     )
                 } else if playlists.isEmpty {
-                    ContentUnavailableView(
-                        String(localized: "No Playlists", bundle: .module),
-                        systemImage: "list.bullet.rectangle"
-                    )
+                    NightShiftEmptyStateView(symbol: "list.bullet.rectangle", title: "No Playlists")
                 } else {
                     List(playlists) { playlist in
                         Button {
@@ -52,17 +49,24 @@ struct PlaylistPickerSheet: View {
                         } label: {
                             HStack {
                                 Text(playlist.title)
+                                    .font(AppTheme.Typography.body)
+                                    .foregroundStyle(AppTheme.Palette.text)
                                 Spacer()
                                 if let count = playlist.videoCount {
                                     Text("\(count)")
-                                        .foregroundStyle(.secondary)
+                                        .font(AppTheme.Typography.small)
+                                        .foregroundStyle(AppTheme.Palette.textSecondary)
                                 }
                             }
+                            .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
                         }
                         .disabled(isSubmitting)
+                        .nightShiftRow()
                     }
+                    .nightShiftList()
                 }
             }
+            .nightShiftPage()
             .navigationTitle(
                 mode == .copy
                     ? String(localized: "Copy to Playlist", bundle: .module)
@@ -70,6 +74,7 @@ struct PlaylistPickerSheet: View {
             )
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(AppTheme.Palette.background, for: .navigationBar)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

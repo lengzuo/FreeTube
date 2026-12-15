@@ -176,7 +176,7 @@ final class ChannelViewUITests: XCTestCase {
 
     func testChannelFilterPickerVisible() throws {
         try openChannelViaDeeplink()
-        let picker = app.segmentedControls["channel.filterPicker"]
+        let picker = app.descendants(matching: .any)["channel.filterPicker"].firstMatch
         guard picker.waitForExistence(timeout: 10) else {
             try captureAndSkip(
                 "channel.filterPicker did not appear — network unavailable or channel slow to load", in: app)
@@ -188,7 +188,7 @@ final class ChannelViewUITests: XCTestCase {
         guard UITestHelpers.waitForVideoCards(in: app, timeout: 20) != nil else {
             try captureAndSkip("No video cards — channel may be empty", in: app)
         }
-        let picker = app.segmentedControls["channel.filterPicker"]
+        let picker = app.descendants(matching: .any)["channel.filterPicker"].firstMatch
         guard picker.waitForExistence(timeout: 10) else {
             try captureAndSkip("channel.filterPicker not found", in: app)
         }
@@ -204,7 +204,7 @@ final class ChannelViewUITests: XCTestCase {
         guard UITestHelpers.waitForVideoCards(in: app, timeout: 20) != nil else {
             try captureAndSkip("No video cards", in: app)
         }
-        let picker = app.segmentedControls["channel.filterPicker"]
+        let picker = app.descendants(matching: .any)["channel.filterPicker"].firstMatch
         guard picker.waitForExistence(timeout: 10) else {
             try captureAndSkip("channel.filterPicker not found", in: app)
         }
@@ -221,7 +221,7 @@ final class ChannelViewUITests: XCTestCase {
         try openChannelViaDeeplink()
         // A previous test may have left the filter on Shorts; tap All to ensure
         // regular video cards are visible before trying to open the player.
-        let picker = app.segmentedControls["channel.filterPicker"]
+        let picker = app.descendants(matching: .any)["channel.filterPicker"].firstMatch
         if picker.waitForExistence(timeout: 10) {
             picker.buttons["All"].tap()
         }

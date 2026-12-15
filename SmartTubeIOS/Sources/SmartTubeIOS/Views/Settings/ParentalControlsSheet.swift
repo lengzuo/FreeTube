@@ -39,6 +39,10 @@ struct ParentalControlsSheet: View {
     var body: some View {
         NavigationStack {
             content
+                .nightShiftPage()
+                #if os(iOS)
+            .toolbarBackground(AppTheme.Palette.background, for: .navigationBar)
+                #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }

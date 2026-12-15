@@ -36,14 +36,31 @@ public struct ChannelView: View {
     public var body: some View {
         Group {
             if vm.isLoading && vm.channel == nil {
-                ProgressView("Loading channel…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("channel.view")
+                ProgressView {
+                    Text("Loading channel…", bundle: .module)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                }
+                .tint(AppTheme.Palette.accent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("channel.view")
+            } else if let error = vm.error, vm.channel == nil {
+                NightShiftEmptyStateView(
+                    symbol: AppSymbol.questionCircle,
+                    title: "Error",
+                    verbatimSubtitle: error.localizedDescription,
+                    actionTitle: "Retry"
+                ) { vm.load(channelId: channelId) }
+                .accessibilityIdentifier("channel.view")
             } else {
                 content
             }
         }
+        .nightShiftPage()
         .navigationTitle(vm.channel?.title ?? "Channel")
+        #if os(iOS)
+        .toolbarBackground(AppTheme.Palette.background, for: .navigationBar)
+        #endif
         .onAppear { vm.load(channelId: channelId) }
         .task(id: vm.channel?.id) {
             guard let id = vm.channel?.id else { return }
@@ -71,7 +88,7 @@ public struct ChannelView: View {
             ShortsPlayerView(videos: target.videos, startIndex: target.startIndex, api: api)
         }
         #endif
-        .alert("Error", isPresented: .constant(vm.error != nil), presenting: vm.error) { _ in
+        .alert("Error", isPresented: .constant(vm.error != nil && vm.channel != nil), presenting: vm.error) { _ in
             Button("Retry") { vm.load(channelId: channelId) }
             Button("Dismiss", role: .cancel) {}
         } message: { err in
@@ -120,14 +137,14 @@ public struct ChannelView: View {
                 }
 
                 // All / Shorts filter
-                Picker("Filter", selection: $filter) {
+                HStack(spacing: AppTheme.Space.s2) {
                     ForEach(ChannelFilter.allCases, id: \.self) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        NightShiftChip(title: tab.rawValue, isSelected: filter == tab) { filter = tab }
                     }
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 10)
+                .padding(.horizontal, AppTheme.Layout.pageMargin)
+                .padding(.vertical, AppTheme.Space.s2)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("channel.filterPicker")
 
                 let filtered = filteredVideos
@@ -138,7 +155,7 @@ public struct ChannelView: View {
                 }
 
                 if vm.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).padding()
+                    ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
                 }
             }
         }
@@ -164,8 +181,8 @@ public struct ChannelView: View {
                 LazyVStack(spacing: 0) {
                     ForEach(videos) { video in
                         VideoCardView(video: video, compact: true)
-                            .padding(.horizontal)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, AppTheme.Layout.pageMargin)
+                            .padding(.vertical, AppTheme.Space.s2)
                             .accessibilityIdentifier("video.card.\(video.id)")
                             .onTapGesture {
                                 #if os(iOS)
@@ -177,7 +194,7 @@ public struct ChannelView: View {
                             .onAppear {
                                 if video.id == vm.videos.last?.id { vm.loadMore() }
                             }
-                        Divider().padding(.horizontal)
+                        NightShiftDivider().padding(.horizontal, AppTheme.Layout.pageMargin)
                     }
                 }
             } else {
@@ -233,15 +250,17 @@ public struct ChannelView: View {
     }
 
     private func shortsGrid(_ videos: [Video]) -> some View {
-        let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-        return LazyVGrid(columns: columns, spacing: 8) {
+        let columns = [
+            GridItem(.flexible(), spacing: AppTheme.Space.s2), GridItem(.flexible(), spacing: AppTheme.Space.s2),
+        ]
+        return LazyVGrid(columns: columns, spacing: AppTheme.Space.s2) {
             ForEach(videos) { video in
                 VideoCardView(video: video)
                     .aspectRatio(9 / 16, contentMode: .fit)
                     .onTapGesture { selectShort(video, from: videos) }
             }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
         .accessibilityIdentifier("channel.videoGrid")
     }
 
@@ -259,29 +278,29 @@ public struct ChannelView: View {
     }
 
     private func channelHeader(_ channel: Channel) -> some View {
-        HStack(spacing: 16) {
+        HStack(spacing: AppTheme.Space.s4) {
             AsyncImage(url: channel.thumbnailURL) { img in
                 img.resizable().scaledToFill()
             } placeholder: {
-                Circle().fill(Color.secondary.opacity(0.3))
+                Circle().fill(AppTheme.Palette.raised)
             }
             .frame(width: 72, height: 72)
             .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text(channel.title)
-                    .font(.title2)
-                    .fontWeight(.semibold)
+                    .font(AppTheme.Typography.h3)
+                    .foregroundStyle(AppTheme.Palette.text)
                     .accessibilityIdentifier("channel.title")
                 if let subs = channel.subscriberCount {
                     Text(subs)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
                 }
                 if let desc = channel.description, !desc.isEmpty {
                     Text(desc)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
                         .lineLimit(2)
                 }
             }
@@ -295,12 +314,12 @@ public struct ChannelView: View {
                         systemImage: isFollowedLocally ? "bell.slash" : "bell"
                     )
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(FollowButtonStyle(isFollowing: isFollowedLocally))
                 .accessibilityIdentifier("channel.followButton")
             }
         }
-        .padding()
-        .background(.background)
+        .padding(AppTheme.Layout.pageMargin)
+        .background(AppTheme.Palette.background)
         .accessibilityIdentifier("channel.header")
     }
 
@@ -317,5 +336,20 @@ public struct ChannelView: View {
             await LocalSubscriptionStore.shared.follow(local)
             isFollowedLocally = true
         }
+    }
+}
+
+private struct FollowButtonStyle: ButtonStyle {
+    let isFollowing: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(AppTheme.Typography.smallStrong)
+            .foregroundStyle(isFollowing ? AppTheme.Palette.text : AppTheme.Palette.onAccent)
+            .padding(.horizontal, AppTheme.Space.s4)
+            .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
+            .background(isFollowing ? AppTheme.Palette.raised : AppTheme.Palette.accentFill, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

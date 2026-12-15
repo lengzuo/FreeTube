@@ -61,7 +61,7 @@ final class LibraryUITests: XCTestCase {
 
     private func openHistorySegment() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
         }
@@ -74,7 +74,7 @@ final class LibraryUITests: XCTestCase {
 
     private func openSubscriptionsSegment() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
         }
@@ -87,7 +87,7 @@ final class LibraryUITests: XCTestCase {
 
     private func openPlaylistsSegment() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
         }
@@ -102,7 +102,7 @@ final class LibraryUITests: XCTestCase {
 
     func testHistorySegmentVisible() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(
             picker.waitForExistence(timeout: 5),
             "library.sectionPicker should appear")
@@ -206,7 +206,7 @@ final class LibraryUITests: XCTestCase {
         }
         backButton.tap()
 
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("Library picker did not reappear after back navigation", in: app)
         }
@@ -224,7 +224,7 @@ final class LibraryUITests: XCTestCase {
 
     func testSubscriptionsSegmentVisible() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(
             picker.waitForExistence(timeout: 5),
             "library.sectionPicker should appear")
@@ -328,7 +328,7 @@ final class LibraryUITests: XCTestCase {
         }
         backButton.tap()
 
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("Library picker did not reappear after back navigation", in: app)
         }
@@ -346,7 +346,7 @@ final class LibraryUITests: XCTestCase {
 
     func testLibraryTabOpens() {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(
             picker.waitForExistence(timeout: 5),
             "library.sectionPicker should appear after opening Library")
@@ -546,13 +546,13 @@ final class LibraryUITests: XCTestCase {
 
     func testNavigateToLibraryTab() {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "Library section picker should be visible")
     }
 
     func testPlaylistsNavigationSegmentIsReachable() {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "Section picker should appear")
 
         let playlistsButton = picker.buttons["Playlists"]
@@ -567,7 +567,7 @@ final class LibraryUITests: XCTestCase {
 
     func testPlaylistsScreenShowsContentOrEmptyState() {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         picker.buttons["Playlists"].tap()
 
@@ -580,7 +580,7 @@ final class LibraryUITests: XCTestCase {
 
     func testPlaylistsNavigationDoesNotCrash() {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             XCTFail("Section picker not found")
             return
@@ -594,7 +594,7 @@ final class LibraryUITests: XCTestCase {
 
     private func openDownloadsSegment() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
         }
@@ -607,7 +607,7 @@ final class LibraryUITests: XCTestCase {
 
     func testDownloadsSegmentExistsInLibrary() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "library.sectionPicker should appear")
         XCTAssertTrue(
             picker.buttons["Downloads"].exists,

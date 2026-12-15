@@ -43,9 +43,13 @@ public struct RootView: View {
             #endif
         }
         .environment(\.isLandscapeLayout, isLandscapeLayout)
-        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscapeLayout = $0 }
-        .tint(store.settings.accentColor.color)
-        .preferredColorScheme(store.settings.themeName.colorScheme)
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width > $0.size.height
+        } action: {
+            isLandscapeLayout = $0
+        }
+        .tint(AppTheme.Palette.accent)
+        .preferredColorScheme(.dark)
         #if !os(tvOS) && ENABLE_DOWNLOADS
         .onChange(of: cardDownloadService.state) { _, newState in
             switch newState {
@@ -100,6 +104,17 @@ public struct RootView: View {
 
 // MARK: - AppSection
 
+extension AppSection {
+    static var launchArgumentInitialTab: AppSection {
+        let prefix = "--uitesting-initial-tab="
+        guard
+            let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }),
+            let section = AppSection(rawValue: String(arg.dropFirst(prefix.count)).capitalized)
+        else { return .home }
+        return section
+    }
+}
+
 enum AppSection: String, CaseIterable, Identifiable {
     case home = "Home"
     case search = "Search"
@@ -142,7 +157,7 @@ private struct TabBarBottomInsetKey: PreferenceKey {
 
 struct MainTabView: View {
     @State private var searchVM = SearchViewModel()
-    @State private var selectedTab: AppSection = .home
+    @State private var selectedTab = AppSection.launchArgumentInitialTab
     @State private var tabBarBottomInset: CGFloat = 0
     @Environment(\.innerTubeAPI) private var api
     @Environment(SettingsStore.self) private var store
@@ -240,7 +255,7 @@ struct MainTabView: View {
             // Reserve vertical space for whichever mini-player is visible so
             // scrollable content is not obscured (only one can be active at a time).
             if playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer {
-                Color.clear.frame(height: 62)
+                Color.clear.frame(height: MiniPlayerCapsuleMetrics.reservedHeight)
             }
         }
         // Render the single visible MiniPlayerView above the tab bar.
@@ -272,7 +287,8 @@ struct MainTabView: View {
             }
         }
         .landscapePlayerCover(item: fullScreenBinding, dismissStore: playerState) { video in
-            PlayerView(video: video, api: api)
+            StandardWatchPage(video: video, api: api, onSelect: { playerRouter.open(video: $0, api: api) })
+            .environment(playerRouter)
         }
         // TOS player full-screen cover — presented when tosState.presentation == .fullScreen.
         // TOSPlayerView reads tosState from the environment (injected via AppEntry) so the
@@ -292,20 +308,25 @@ struct MainTabView: View {
         // (error 153). The inline path is full-bleed and the WKWebView is visible
         // from frame 1.
         .landscapePlayerCover(item: tosFullScreenBinding, dismissStore: tosState) { video in
-            TOSPlayerView(video: video, api: api) {
-                // #158: YouTube's bot check asks to sign in inside the embed, which can't
-                // work there. The standard player plays with the app's own sign-in, so
-                // this one error still falls back to it on iOS.
-                if tosState.vm?.playerError == .signInRequired {
-                    rootLog.notice("[RootView] TOS sign-in required for videoId=\(video.id) — opening the standard player")
-                    tosState.markFallback(videoId: video.id)
-                    playerRouter.open(video: video, api: api)
-                    return
+            TOSWatchPage(
+                video: video, api: api, onSelect: { playerRouter.open(video: $0, api: api) },
+                onFallback: {
+                    // #158: YouTube's bot check asks to sign in inside the embed, which can't
+                    // work there. The standard player plays with the app's own sign-in, so
+                    // this one error still falls back to it on iOS.
+                    if tosState.vm?.playerError == .signInRequired {
+                        rootLog.notice(
+                            "[RootView] TOS sign-in required for videoId=\(video.id) — opening the standard player")
+                        tosState.markFallback(videoId: video.id)
+                        playerRouter.open(video: video, api: api)
+                        return
+                    }
+                    rootLog.notice(
+                        "[RootView] TOS onFallback for videoId=\(video.id) — AVPlayer disabled, not routing away. User must close + re-tap to retry."
+                    )
                 }
-                rootLog.notice(
-                    "[RootView] TOS onFallback for videoId=\(video.id) — AVPlayer disabled, not routing away. User must close + re-tap to retry."
-                )
-            }
+            )
+            .environment(playerRouter)
         }
         .onChange(of: browseVM.deepLinkedVideo) { _, video in
             guard let video else { return }

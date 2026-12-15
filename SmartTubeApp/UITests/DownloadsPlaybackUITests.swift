@@ -34,7 +34,7 @@ final class DownloadsPlaybackUITests: XCTestCase {
     /// Downloads segment appears in the Library section picker.
     func testDownloadsSegmentExistsInLibrary() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear", in: app)
         }
@@ -47,7 +47,7 @@ final class DownloadsPlaybackUITests: XCTestCase {
     /// Tapping Downloads shows the empty state or a list without crashing.
     func testDownloadsSectionDoesNotCrash() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear", in: app)
         }
@@ -66,7 +66,7 @@ final class DownloadsPlaybackUITests: XCTestCase {
     /// Empty state is shown when no videos are downloaded.
     func testDownloadsShowsEmptyStateWhenNoDownloads() throws {
         UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = app.descendants(matching: .any)["library.sectionPicker"].firstMatch
         guard picker.waitForExistence(timeout: 5) else {
             try captureAndSkip("library.sectionPicker did not appear", in: app)
         }
