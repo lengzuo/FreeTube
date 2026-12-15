@@ -84,6 +84,9 @@ public final class AuthService {
     var scope =
         "openid http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content https://www.googleapis.com/auth/youtube"
     private var tokenRefreshTask: Task<Void, Never>?
+    var refreshInFlight: Task<String, any Error>?
+    /// Changes at each sign-out. A refresh applies its result only if this value did not change.
+    var sessionGeneration = 0
 
     // State persisted across foreground/background transitions so that the
     // poll loop can be restarted without re-requesting a device code.
@@ -108,6 +111,11 @@ public final class AuthService {
         self.tokenManager = tokenManager
         self.dependencies = dependencies
         loadFromKeychain()
+        Task { [weak self] in
+            await AccessTokenRenewal.shared.setHandler { [weak self] rejectedToken in
+                await self?.renewedAccessToken(replacing: rejectedToken)
+            }
+        }
         // UI-testing override: treat the session as signed-in so the home feed
         // renders its full shelves (including the injected Shorts row) without
         // requiring real keychain credentials.
@@ -202,7 +210,11 @@ public final class AuthService {
 
     /// Call when the app returns to the foreground while a sign-in is in progress.
     public func handleForeground() {
-        guard !isSignedIn, accessToken == nil else { return }
+        if isSignedIn {
+            Task { await refreshIfNeeded() }
+            return
+        }
+        guard accessToken == nil else { return }
         guard let pending = pendingActivation, pending.expiresAt > Date() else { return }
         guard let deviceCode = currentDeviceCode, let creds = currentCreds else { return }
         authLog.notice("handleForeground() — restarting poll immediately")
@@ -217,16 +229,14 @@ public final class AuthService {
         }
     }
 
-    /// Refreshes the access token now if it has expired or will expire within the next 5 minutes.
+    /// Refreshes the access token now if it has expired or will expire within `AuthTuning.refreshLeadTime`.
     /// Safe to call on every app-active transition. No-op when not signed in.
     public func refreshIfNeeded() async {
         guard isSignedIn, let expiry = tokenExpiry else { return }
-        guard expiry.timeIntervalSinceNow < 5 * 60 else { return }
-        guard let refresh = refreshToken else { return }
+        guard expiry.timeIntervalSinceNow < AuthTuning.refreshLeadTime else { return }
         authLog.notice("refreshIfNeeded() — token expires soon, refreshing")
-        let creds = await dependencies.credentials()
         do {
-            try await refreshAccessToken(refreshToken: refresh, creds: creds)
+            _ = try await refreshedAccessToken()
         } catch {
             authLog.error("refreshIfNeeded() failed: \(String(describing: error))")
         }
@@ -237,6 +247,7 @@ public final class AuthService {
         pollTask = nil
         tokenRefreshTask?.cancel()
         tokenRefreshTask = nil
+        abandonRefreshInFlight()
         accessToken = nil
         sapisid = nil
         refreshToken = nil
@@ -257,6 +268,7 @@ public final class AuthService {
         pollTask = nil
         tokenRefreshTask?.cancel()
         tokenRefreshTask = nil
+        abandonRefreshInFlight()
         accessToken = nil
         sapisid = nil
         refreshToken = nil
@@ -303,35 +315,38 @@ public final class AuthService {
     /// Returns a valid access token, refreshing if necessary.
     public func validAccessToken() async throws -> String {
         if let t = accessToken, let exp = tokenExpiry, exp > Date() { return t }
-        guard let refresh = refreshToken else { throw AuthError.notSignedIn }
-        let creds = await dependencies.credentials()
-        try await retryWithBackoff(maxAttempts: 2) { [self] in
-            try await refreshAccessToken(refreshToken: refresh, creds: creds)
-        }
-        guard let t = accessToken else { throw AuthError.notSignedIn }
-        return t
+        return try await refreshedAccessToken()
+    }
+
+    private func abandonRefreshInFlight() {
+        sessionGeneration += 1
+        refreshInFlight?.cancel()
+        refreshInFlight = nil
     }
 
     // MARK: - Proactive token refresh
 
-    /// Schedules a background Task that sleeps until 5 minutes before expiry, then refreshes.
+    /// Schedules a background Task that sleeps until `AuthTuning.refreshLeadTime` before expiry, then
+    /// refreshes. After a failed refresh it tries again every `AuthTuning.refreshRetryDelay`.
     func scheduleProactiveRefresh() {
         tokenRefreshTask?.cancel()
         guard let expiry = tokenExpiry, refreshToken != nil else { return }
-        let delay = max(expiry.timeIntervalSinceNow - 5 * 60, 0)
+        let delay = max(expiry.timeIntervalSinceNow - AuthTuning.refreshLeadTime, 0)
         authLog.notice("scheduleProactiveRefresh() — refreshing in \(Int(delay))s")
         let sleep = dependencies.sleep
         tokenRefreshTask = Task { [weak self] in
-            try? await sleep(delay)
-            guard !Task.isCancelled, let self else { return }
-            guard self.isSignedIn, let refresh = self.refreshToken else { return }
-            let creds = await self.dependencies.credentials()
-            do {
-                try await self.refreshAccessToken(refreshToken: refresh, creds: creds)
-                authLog.notice("scheduleProactiveRefresh() — token refreshed ✅")
-                self.scheduleProactiveRefresh()
-            } catch {
-                authLog.error("scheduleProactiveRefresh() failed: \(String(describing: error))")
+            var nextDelay = delay
+            while true {
+                try? await sleep(nextDelay)
+                guard !Task.isCancelled, let self, self.isSignedIn else { return }
+                do {
+                    _ = try await self.refreshedAccessToken()
+                    authLog.notice("scheduleProactiveRefresh() — token refreshed ✅")
+                    return
+                } catch {
+                    authLog.error("scheduleProactiveRefresh() failed: \(String(describing: error))")
+                    nextDelay = AuthTuning.refreshRetryDelay
+                }
             }
         }
     }

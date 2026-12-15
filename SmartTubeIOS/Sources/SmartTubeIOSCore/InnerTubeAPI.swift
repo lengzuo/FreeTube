@@ -30,6 +30,7 @@ public actor InnerTubeAPI {
     var sapisid: String?
     /// Selected Brand Account, sent as `X-Goog-Pageid` on authenticated requests.
     let activeChannel: ActiveChannel
+    let tokenRenewal: AccessTokenRenewal
 
     // MARK: - signatureTimestamp (STS) cache
     //
@@ -273,7 +274,7 @@ public actor InnerTubeAPI {
 
     public init(
         authToken: String? = nil, poTokenProvider: (any PoTokenProvider)? = nil,
-        activeChannel: ActiveChannel = .shared
+        activeChannel: ActiveChannel = .shared, tokenRenewal: AccessTokenRenewal = .shared
     ) {
         let config = URLSessionConfiguration.default
         // NW-4-FIX: 30 s request timeout. Slow/throttled youtubei.googleapis.com requests
@@ -287,6 +288,7 @@ public actor InnerTubeAPI {
         self.authToken = authToken
         self.poTokenProvider = poTokenProvider
         self.activeChannel = activeChannel
+        self.tokenRenewal = tokenRenewal
         // Start observing network path changes so visitorData is cleared on network transitions.
         // Callbacks arrive on pathMonitor's private queue; actor re-entry via Task is safe.
         pathMonitor.pathUpdateHandler = { [weak self] path in
@@ -297,11 +299,15 @@ public actor InnerTubeAPI {
 
     /// Package-internal initializer for testing only.
     /// Accepts a custom `URLSession` so tests can inject a mock via `URLProtocol`.
-    init(authToken: String?, session: URLSession, activeChannel: ActiveChannel = ActiveChannel()) {
+    init(
+        authToken: String?, session: URLSession, activeChannel: ActiveChannel = ActiveChannel(),
+        tokenRenewal: AccessTokenRenewal = AccessTokenRenewal()
+    ) {
         self.session = session
         self.authToken = authToken
         self.poTokenProvider = nil
         self.activeChannel = activeChannel
+        self.tokenRenewal = tokenRenewal
     }
 
     // MARK: - Private: Network path handler

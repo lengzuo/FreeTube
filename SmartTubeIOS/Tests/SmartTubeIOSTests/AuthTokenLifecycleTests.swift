@@ -35,7 +35,7 @@ private actor TokenEndpointStub {
     }
 
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        requestBodies.append(String(decoding: request.httpBody ?? Data(), as: UTF8.self))
+        requestBodies.append(request.httpBody.flatMap { String(data: $0, encoding: .utf8) } ?? "")
         if isHolding {
             await withCheckedContinuation { held.append($0) }
         }
@@ -205,5 +205,19 @@ struct AuthTokenLifecycleTests {
 
         #expect(!auth.service.isSignedIn)
         #expect(auth.service.accessToken == nil)
+    }
+
+    @Test("a token that the server rejected is replaced by one refresh")
+    func rejectedTokenIsRenewedOnce() async throws {
+        let auth = SignedInAuth()
+        try await auth.signIn(accessTokenLifetime: 3600)
+        await auth.enqueueTokens(access: "access-2")
+
+        let first = await auth.service.renewedAccessToken(replacing: "access-1")
+        let second = await auth.service.renewedAccessToken(replacing: "access-1")
+
+        #expect(first == "access-2")
+        #expect(second == "access-2")
+        #expect(await auth.endpoint.refreshTokensSent == ["refresh-1"])
     }
 }
