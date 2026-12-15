@@ -1,13 +1,13 @@
-# SmartTube task runner. `just` lists recipes. Every recipe is safe to run from any cwd.
+# FreeTube task runner. `just` lists recipes. Every recipe is safe to run from any cwd.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 root      := justfile_directory()
-workspace := root + "/SmartTube.xcworkspace"
+workspace := root + "/FreeTube.xcworkspace"
 package   := root + "/SmartTubeIOS"
-derived   := env_var_or_default("SMARTTUBE_DERIVED_DATA", env_var("HOME") + "/DevTemp/smarttube/derived-data/xcode")
+derived   := env_var_or_default("FREETUBE_DERIVED_DATA", env_var("HOME") + "/DevTemp/freetube/derived-data/xcode")
 # Single source of truth for the target simulator. Override: `just sim="iPhone 17" test-ui`.
-sim       := env_var_or_default("SMARTTUBE_SIM", "iPhone 17")
-tv_sim    := env_var_or_default("SMARTTUBE_TV_SIM", "Apple TV")
+sim       := env_var_or_default("FREETUBE_SIM", "iPhone 17")
+tv_sim    := env_var_or_default("FREETUBE_TV_SIM", "Apple TV")
 workers   := "3"   # 16 GB Mac Mini ceiling; 5 stalls clone boot (docs/running-tests.md)
 
 default:
@@ -34,10 +34,10 @@ doc-links:
 
 # --- build & test ------------------------------------------------------------
 build:
-    xcodebuild build -workspace {{workspace}} -scheme SmartTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
+    xcodebuild build -workspace {{workspace}} -scheme FreeTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
 
 build-tvos:
-    xcodebuild build -workspace {{workspace}} -scheme "Smart Tube" -destination "platform=tvOS Simulator,name={{tv_sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
+    xcodebuild build -workspace {{workspace}} -scheme "FreeTube TV" -destination "platform=tvOS Simulator,name={{tv_sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
 
 test-unit:
     cd {{package}} && swift test --parallel 2>&1 | tail -30
@@ -48,20 +48,20 @@ test-unit-filter name:
 
 # temporary until WS3-T3.4 adds the Smoke/Live test plans
 test-ui-legacy:
-    mkdir -p "$HOME/DevTemp/smarttube/logs"
-    xcodebuild test -workspace {{workspace}} -scheme SmartTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -only-testing:SmartTubeUITests 2>&1 | tee $HOME/DevTemp/smarttube/logs/smarttube-parallel-test.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -40
+    mkdir -p "$HOME/DevTemp/freetube/logs"
+    xcodebuild test -workspace {{workspace}} -scheme FreeTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -only-testing:SmartTubeUITests 2>&1 | tee $HOME/DevTemp/freetube/logs/freetube-parallel-test.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -40
 
 test-smoke:
-    mkdir -p "$HOME/DevTemp/smarttube/logs"
-    xcodebuild test -workspace {{workspace}} -scheme SmartTube -testPlan Smoke -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/smarttube/logs/smarttube-smoke.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee $HOME/DevTemp/smarttube/logs/smarttube-smoke.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -40
+    mkdir -p "$HOME/DevTemp/freetube/logs"
+    xcodebuild test -workspace {{workspace}} -scheme FreeTube -testPlan Smoke -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/freetube/logs/freetube-smoke.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee $HOME/DevTemp/freetube/logs/freetube-smoke.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -40
 
 test-ui:
-    mkdir -p "$HOME/DevTemp/smarttube/logs"
-    xcodebuild test -workspace {{workspace}} -scheme SmartTube -testPlan Live -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/smarttube/logs/smarttube-live.xcresult 2>&1 | tee $HOME/DevTemp/smarttube/logs/smarttube-live.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -60
+    mkdir -p "$HOME/DevTemp/freetube/logs"
+    xcodebuild test -workspace {{workspace}} -scheme FreeTube -testPlan Live -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/freetube/logs/freetube-live.xcresult 2>&1 | tee $HOME/DevTemp/freetube/logs/freetube-live.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -60
 
 # run one UI test: `just test-ui-one SmartTubeUITests/PlayerControlsUITests/testPlayPause`
 test-ui-one id:
-    xcodebuild test -workspace {{workspace}} -scheme SmartTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -only-testing:{{id}} 2>&1 | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -20
+    xcodebuild test -workspace {{workspace}} -scheme FreeTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -only-testing:{{id}} 2>&1 | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -20
 
 ci: secrets-check doc-links format-check lint test-unit
     @echo "CI gate passed"

@@ -24,7 +24,7 @@ Read this file first in a new session. It gives the state, the decisions, the op
 | Related list | Loads more on scroll. Data comes from the `/next` endpoint, with the title search as fallback. |
 | Design system | Option C, "Night shift": true black, green accent `#3DDC84` |
 | Fonts | Bricolage Grotesque (headings), DM Sans (text), DM Mono (code) |
-| Portrait controls | All SmartTube controls are in a strip below the video, never on the player |
+| Portrait controls | All FreeTube controls are in a strip below the video, never on the player |
 | Process rule | Read the Apple and YouTube rules before a design or plan is proposed |
 
 Design canvases (private to the owner):
@@ -80,7 +80,7 @@ Changed: `Views/RootView.swift`, `Views/ViewHelpers.swift`, `Views/Player/TOSPla
 
 ### The owner's own uncommitted work: do not change, do not commit
 
-`AGENTS.md`, `CLAUDE.md`, `SmartTubeApp/Smart Tube/Smart_TubeApp.swift`, `SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj`, `SmartTubeApp/Sources/AppEntry.swift`, the deleted `SmartTubeIOS/Sources/SmartTubeIOS/SmartTubeApp.swift`, `AppServicesModifier.swift`. Check `PlayerRouter.swift` with `git diff` before you touch it: its origin is not known.
+`AGENTS.md`, `CLAUDE.md`, `SmartTubeApp/Smart Tube/FreeTubeTVApp.swift`, `SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj`, `SmartTubeApp/Sources/AppEntry.swift`, the deleted `SmartTubeIOS/Sources/SmartTubeIOS/SmartTubeApp.swift`, `AppServicesModifier.swift`. Check `PlayerRouter.swift` with `git diff` before you touch it: its origin is not known.
 
 ### Known problems of the environment
 
@@ -91,9 +91,9 @@ Changed: `Views/RootView.swift`, `Views/ViewHelpers.swift`, `Views/Player/TOSPla
 ### How to build and look
 
 ```bash
-xcodebuild build -workspace SmartTube.xcworkspace -scheme SmartTube \
+xcodebuild build -workspace FreeTube.xcworkspace -scheme FreeTube \
   -destination "platform=iOS Simulator,name=iPhone 17" \
-  -derivedDataPath $HOME/DevTemp/smarttube/derived-data/xcode CODE_SIGNING_ALLOWED=NO -quiet 2>&1 \
+  -derivedDataPath $HOME/DevTemp/freetube/derived-data/xcode CODE_SIGNING_ALLOWED=NO -quiet 2>&1 \
   | grep "error:" | grep -v "Embedded binary"
 ```
 
@@ -104,7 +104,7 @@ xcrun simctl launch "iPhone 17" com.pehban.freetube --uitesting --uitesting-deep
 xcrun simctl io "iPhone 17" screenshot <file>.png
 ```
 
-Add `--uitesting-disable-tos-player-on-ios` for the AVPlayer path. Logs: `xcrun simctl spawn "iPhone 17" log show --last 2m --predicate 'subsystem == "com.void.smarttube.app"'`.
+Add `--uitesting-disable-tos-player-on-ios` for the AVPlayer path. Logs: `xcrun simctl spawn "iPhone 17" log show --last 2m --predicate 'subsystem == "com.pehban.freetube"'`.
 
 ## 5. Work items, in order
 
@@ -116,7 +116,7 @@ Add `--uitesting-disable-tos-player-on-ios` for the AVPlayer path. Logs: `xcrun 
 | W4 | Apply Night shift to the shared `VideoCardView`; fix the dim view-count text to pass AA | none |
 | W5 | Apply the theme to Search, Library, Settings; decide dark-only at the app root | W3 |
 | W6 | Segment bar: playback progress with sponsor segments in green, on the watch page and thumbnails | W4 |
-| W7 | Landscape: remove SmartTube overlays from the TOS player or record why they stay | Owner gate G3 |
+| W7 | Landscape: remove FreeTube overlays from the TOS player or record why they stay | Owner gate G3 |
 | W8 | AVPlayer watch page: give it the same control strip and theme | none |
 | W9 | Unit tests for `parseRelatedVideos`, `parseRelatedContinuation` and `RelatedVideosPager` with fakes | none |
 | W10 | UI test for the watch page (the owner must add the file to the Xcode target) | Owner gate G4 |
@@ -196,7 +196,7 @@ The builder reads `AGENTS.md` and `.claude/rules/swift.md` first. The main rules
 - Logging with `os.Logger`, never `print`.
 - User-visible strings use `Text("…", bundle: .module)`.
 - Touch targets are 44 points minimum. Text contrast is 4.5:1 minimum.
-- No SmartTube view in front of the YouTube embedded player in portrait.
+- No FreeTube view in front of the YouTube embedded player in portrait.
 - Tests: Swift Testing, no `Task.sleep`, no live network, fakes at protocol seams.
 - Before hand-back: `swift-format lint --strict` and SwiftLint with the baseline are clean on the changed files, and the build compiles.
 - Do not commit or push.

@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let resolverLog = Logger(subsystem: "com.void.smarttube", category: "URLVideoResolver")
+private let resolverLog = Logger(subsystem: "com.pehban.freetube", category: "URLVideoResolver")
 
 // MARK: - URLVideoResolver
 
@@ -93,7 +93,7 @@ public actor URLVideoResolver {
 
             var request = URLRequest(url: current)
             request.httpMethod = "HEAD"
-            request.setValue("SmartTube/1.0", forHTTPHeaderField: "User-Agent")
+            request.setValue("FreeTube/1.0", forHTTPHeaderField: "User-Agent")
 
             guard let (_, response) = try? await session.data(for: request) else {
                 resolverLog.notice("hop\(hop, privacy: .public) request failed")
@@ -132,7 +132,7 @@ public actor URLVideoResolver {
         guard isHTTP(url) else { return nil }
 
         var request = URLRequest(url: url)
-        request.setValue("SmartTube/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("FreeTube/1.0", forHTTPHeaderField: "User-Agent")
 
         guard let (data, response) = try? await session.data(for: request),
             let http = response as? HTTPURLResponse

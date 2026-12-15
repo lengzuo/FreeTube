@@ -69,7 +69,7 @@ public final class PlaybackViewModel {
             // time) instead of ~1.6 s (accessibility overhead).
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.player.ready" as CFString),
+                CFNotificationName("com.pehban.freetube.player.ready" as CFString),
                 nil, nil, true
             )
             checkWrongVideoOnFirstPlay()
@@ -599,7 +599,7 @@ extension PlaybackViewModel: QualityEventHandler {
 
     /// Fires once per `load()` cycle when `isPlaying` transitions to `true`.
     /// Compares `currentVideo.id` against `intendedVideoId` set at `load()` time.
-    /// On mismatch: records a `SmartTube.WrongVideo` non-fatal to Crashlytics and
+    /// On mismatch: records a `FreeTube.WrongVideo` non-fatal to Crashlytics and
     /// shows the user a toast so they know a report was filed automatically.
     private func checkWrongVideoOnFirstPlay() {
         guard pendingWrongVideoCheck else { return }

@@ -2,17 +2,17 @@ import SmartTubeIOSCore
 import SwiftUI
 import os
 
-private let focusLog = Logger(subsystem: "com.smarttube", category: "focus")
-private let feedLog = Logger(subsystem: "com.smarttube", category: "feed")
+private let focusLog = Logger(subsystem: "com.freetube", category: "focus")
+private let feedLog = Logger(subsystem: "com.freetube", category: "feed")
 
 // MARK: - Notification names
 
 extension Notification.Name {
     /// Posted when the user selects "Open Channel" from a video's context menu.
     /// userInfo keys: "channelId", "channelTitle"
-    static let openChannel = Notification.Name("com.smarttube.openChannel")
+    static let openChannel = Notification.Name("com.freetube.openChannel")
     /// Posted when a feature requests navigation to the Search tab (e.g. empty-state CTA).
-    static let navigateToSearch = Notification.Name("com.smarttube.navigateToSearch")
+    static let navigateToSearch = Notification.Name("com.freetube.navigateToSearch")
     // hideVideoFromFeed and hideChannelFromFeed are defined in SmartTubeIOSCore/FeedFeedbackNotifications.swift
 }
 
@@ -149,7 +149,7 @@ public struct VideoCardView: View {
                     }
                     CFNotificationCenterPostNotification(
                         CFNotificationCenterGetDarwinNotifyCenter(),
-                        CFNotificationName("com.void.smarttube.player.prewarm.done.\(videoId)" as CFString),
+                        CFNotificationName("com.pehban.freetube.player.prewarm.done.\(videoId)" as CFString),
                         nil, nil, true
                     )
                     do {

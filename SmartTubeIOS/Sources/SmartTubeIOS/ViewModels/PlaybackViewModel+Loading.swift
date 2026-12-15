@@ -512,7 +512,7 @@ extension PlaybackViewModel {
                             "[stall] AVPlayerItemPlaybackStalled at t=\(t)s stall#\(self.stallCount) video=\(self.currentVideo?.id ?? "unknown")"
                         )
                         let stallError = NSError(
-                            domain: "SmartTube.PlaybackStall",
+                            domain: "FreeTube.PlaybackStall",
                             code: 0,
                             userInfo: [
                                 NSLocalizedDescriptionKey:
@@ -1021,7 +1021,7 @@ extension PlaybackViewModel {
                         "[stall] AVPlayerItemPlaybackStalled at t=\(t)s stall#\(self.stallCount) video=\(self.currentVideo?.id ?? "unknown")"
                     )
                     let stallError = NSError(
-                        domain: "SmartTube.PlaybackStall",
+                        domain: "FreeTube.PlaybackStall",
                         code: 0,
                         userInfo: [
                             NSLocalizedDescriptionKey:
