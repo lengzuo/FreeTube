@@ -19,7 +19,7 @@ Every workaround we've added in the last two sessions is a patch over this funda
 
 | Workaround | Why it exists | Why it's fragile |
 |---|---|---|
-| `HLSVariantProxy` + `freetubehls://` | Rewrite n-scrambled URLs in variant playlist before AVPlayer sees them | AVPlayer still fetches segments with its own headers, not iOS YouTube UA |
+| `HLSVariantProxy` + `smarttubehls://` | Rewrite n-scrambled URLs in variant playlist before AVPlayer sees them | AVPlayer still fetches segments with its own headers, not iOS YouTube UA |
 | `YouTubeNDescrambler.swift` (Deno) | Descramble the n parameter so CDN accepts the URL | Deno returns empty output in app spawn context (HOME env mismatch); even correct n gets 403 from simulator URLSession |
 | `#if targetEnvironment(simulator)` blocks everywhere | Different code path for simulator because CDN rejects simulator URLSession | Simulator and device code diverge, bugs hide in the gap |
 | `rqh=1` unconditional skip | All adaptive streams 403 or stall without `pot=` token | Locks us to muxed 360p for any video YouTube CDN-protects (which is most of them) |
@@ -140,7 +140,7 @@ www.youtube.com + SAPISID (yt-dlp):     WEB_CREATOR returns rqh=0 ✓  ← but w
 | Problem | How AetherEngine fixes it |
 |---|---|
 | AVPlayer segment requests missing YouTube UA → CDN 403 | AetherEngine's `AVIOReader` attaches headers to all fetches; AVPlayer sees only localhost |
-| `HLSVariantProxy` + `freetubehls://` fragility | Replaced by AetherEngine's `HLSLocalServer` (production-grade local HTTP server) |
+| `HLSVariantProxy` + `smarttubehls://` fragility | Replaced by AetherEngine's `HLSLocalServer` (production-grade local HTTP server) |
 | `#if targetEnvironment(simulator)` code paths in `PlaybackViewModel+Fallback.swift` | Removed — single code path works in both simulator and device |
 | `AVMutableComposition` for DASH video+audio (when pot= available) | Replaced by FFmpeg demux + mux; no more `loadTracks` timeouts or composition race conditions |
 | AV1 / VP9 format rejection by AVPlayer HLS pipeline | AetherEngine routes these through libavcodec SW decode |
@@ -582,7 +582,7 @@ They will be skipped as they may yield HTTP Error 403.
 
 **Result:** FAILED — `360p` (`640×360`)
 
-**Full device log path:** `/tmp/freetube-diag-1779541572/`
+**Full device log path:** `/tmp/smarttube-diag-1779541572/`
 
 **Retry chain observed:**
 ```
@@ -614,7 +614,7 @@ Android[1]/muxed → ✅ itag=18 360p 446kbps — playback started
 The test CANNOT pass for `Wu8xNx4njoM` without authentication. All unauthenticated clients return rqh=1 adaptive for this non-embeddable video.
 
 **Required user action:**
-1. Open the FreeTube app on the iPhone 17 simulator (UDID: `6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6`)
+1. Open the SmartTube app on the iPhone 17 simulator (UDID: `6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6`)
 2. Sign in using the TV device code flow (Settings → Account → Sign In)
 3. Auth token stored in Keychain — persists across test runs (not cleared by `--uitesting-reset-settings`)
 4. Run `testAutoQualityAbove360p` again — Phase 0b (WebAuth) will be tried with Bearer + X-Goog-AuthUser:0
@@ -756,7 +756,7 @@ X-Goog-AuthUser: 0
 
 **Infrastructure issue (separate from code):** Parallel testing (`-parallel-testing-enabled YES`) was broken across all 5 runs — `FBSOpenApplicationServiceErrorDomain RequestDenied` on the cloned simulator. iOS 26 beta known instability. Single-worker (`-parallel-testing-enabled NO`) was used with user's explicit approval.
 
-**Retry chain observed from live device log capture (`/tmp/freetube_testlog.txt`, 12,690 lines):**
+**Retry chain observed from live device log capture (`/tmp/smarttube_testlog.txt`, 12,690 lines):**
 ```
 19:57:53.243  [cookies] Fetching YouTube web session cookies for SAPISIDHASH auth  ✓ (expired-token fix working)
 19:57:53.432  [cookies] OAuthLogin did not redirect (HTTP 403) — trying Multilogin fallback
@@ -801,7 +801,7 @@ var scope = "http://gdata.youtube.com https://www.googleapis.com/auth/youtube-pa
 **Effect:** Tokens issued on the NEXT sign-in will include the `youtube` scope. Multilogin should accept these tokens and return SAPISID.
 
 **⚠️ Required user action:** The current Keychain token has the OLD scope. Multilogin will continue to return 400 with the old token. The user must:
-1. Open FreeTube on the simulator
+1. Open SmartTube on the simulator
 2. Sign **out** (Settings → Account → Sign Out)
 3. Sign **in** again (TV device code flow — new token issued with `youtube` scope)
 4. Then run the test — Multilogin should now return 200 + SAPISID → WebCreator SAPISIDHASH → ≥720p
@@ -872,7 +872,7 @@ let token = try await validAccessToken()  // refreshes token if expired
 
 The Keychain token has the old scope (`gdata.youtube.com + youtube-paid-content`). Multilogin will continue to reject it until a new token with `youtube` scope is issued:
 
-1. Open FreeTube on the iPhone 17 simulator
+1. Open SmartTube on the iPhone 17 simulator
 2. Settings → Account → **Sign Out**
 3. Settings → Account → **Sign In** (TV device code — completes sign-in with new `youtube` scope)
 4. Run `testAutoQualityAbove360p`

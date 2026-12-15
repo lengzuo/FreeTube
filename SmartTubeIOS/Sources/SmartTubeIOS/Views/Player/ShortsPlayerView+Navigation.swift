@@ -6,7 +6,7 @@ import os
 import UIKit
 #endif
 
-private let shortsLog = Logger(subsystem: "com.pehban.freetube", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsPlayer")
 
 extension ShortsPlayerView {
 
@@ -257,7 +257,7 @@ extension ShortsPlayerView {
         case .signInRequired: reason = "signInRequired"
         }
         let nsError = NSError(
-            domain: "FreeTube.ShortsEmbedLoadFailure",
+            domain: "SmartTube.ShortsEmbedLoadFailure",
             code: 0,
             userInfo: [NSLocalizedDescriptionKey: "Shorts embed load failure: \(reason) (video \(videoId))"]
         )

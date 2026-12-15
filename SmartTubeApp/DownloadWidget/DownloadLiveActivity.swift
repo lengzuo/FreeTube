@@ -133,7 +133,7 @@ private extension DownloadActivityAttributes.DownloadContentState.Phase {
 
 @available(iOS 16.1, *)
 @main
-struct FreeTubeDownloadWidgetBundle: WidgetBundle {
+struct SmartTubeDownloadWidgetBundle: WidgetBundle {
     var body: some Widget {
         // A widget extension needs at least one StaticConfiguration widget, or SpringBoard
         // fails with "Failed to get descriptors for extensionBundleID". The Home widget is it.

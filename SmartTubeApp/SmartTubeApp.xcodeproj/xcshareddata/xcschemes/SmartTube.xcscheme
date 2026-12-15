@@ -44,7 +44,7 @@
       shouldUseLaunchSchemeArgsEnv = "YES">
       <TestPlans>
          <TestPlanReference
-            reference = "container:FreeTube.xctestplan"
+            reference = "container:SmartTube.xctestplan"
             default = "YES">
          </TestPlanReference>
       </TestPlans>

@@ -4,7 +4,7 @@ import SmartTubeIOSCore
 import WidgetKit
 import os
 
-private let widgetLog = Logger(subsystem: "com.pehban.freetube", category: "HomeWidget")
+private let widgetLog = Logger(subsystem: "com.void.smarttube.app", category: "HomeWidget")
 
 // MARK: - HomeWidgetPublisher (task #353)
 //

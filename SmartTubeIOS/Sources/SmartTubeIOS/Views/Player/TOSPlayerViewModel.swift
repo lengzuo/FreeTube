@@ -9,7 +9,7 @@ import os
 import UIKit
 #endif
 
-private let tosLog = Logger(subsystem: "com.pehban.freetube", category: "TOSPlayer")
+private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
 
 // MARK: - YTPlayerState
 
@@ -566,7 +566,7 @@ final class TOSPlayerViewModel: NSObject {
             // .loadstarted/.navfinished/.ready/.sponsorskip notifications above.
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.pausedAllMedia" as CFString),
+                CFNotificationName("com.void.smarttube.tosplayer.pausedAllMedia" as CFString),
                 nil, nil, true
             )
         }
@@ -740,7 +740,7 @@ final class TOSPlayerViewModel: NSObject {
         tosLog.notice("[loadEmbed] loading \(embedURL)")
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.pehban.freetube.tosplayer.loadstarted" as CFString),
+            CFNotificationName("com.void.smarttube.tosplayer.loadstarted" as CFString),
             nil, nil, true
         )
         // Wrap the embed URL in a minimal HTML page so YouTube's JS sees
@@ -1090,7 +1090,7 @@ private final class TOSNavigationDelegate: NSObject, WKNavigationDelegate, WKUID
         // fires as soon as the main document is ready — reliable for the test gate.
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.pehban.freetube.tosplayer.navfinished" as CFString),
+            CFNotificationName("com.void.smarttube.tosplayer.navfinished" as CFString),
             nil, nil, true
         )
         tosLog.notice("[nav] navigation committed (navfinished posted)")

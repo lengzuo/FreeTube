@@ -6,7 +6,7 @@ import XCTest
 //
 // `OpenYouTubeVideoIntent.perform()` cannot be invoked directly from XCUITest —
 // Siri and the Shortcuts app run outside the test process. Instead, these tests
-// exercise the exact outcome the intent produces: firing `freetube://video/<id>`.
+// exercise the exact outcome the intent produces: firing `smarttube://video/<id>`.
 //
 // The mechanism: AppEntry reads `--uitesting-deeplink-video=<id>` on first
 // `.active` scene phase and calls `browseViewModel.deepLinkedVideo = Video(...)`,
@@ -55,7 +55,7 @@ final class SiriShortcutsUITests: XCTestCase {
 
     /// Verifies that `--uitesting-deeplink-video=<id>` causes `PlayerView` to
     /// open automatically, reproducing `OpenYouTubeVideoIntent.perform()` firing
-    /// `freetube://video/<id>` and the app routing it to the player.
+    /// `smarttube://video/<id>` and the app routing it to the player.
     func testDeepLinkFromIntentOpensPlayer() {
         launchWithDeepLink(videoID: Self.knownVideoID)
         XCTAssertTrue(

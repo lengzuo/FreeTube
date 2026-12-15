@@ -3,7 +3,7 @@ import UIKit
 import OSLog
 import SmartTubeIOS
 
-private let appDelegateLog = Logger(subsystem: "com.pehban.freetube", category: "AppDelegate")
+private let appDelegateLog = Logger(subsystem: "com.void.smarttube.app", category: "AppDelegate")
 
 /// Provides the per-screen orientation mask that UIKit queries on every
 /// orientation-change event. Returns `.allButUpsideDown` so that

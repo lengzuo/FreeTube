@@ -5,7 +5,7 @@ import os
 import UIKit
 #endif
 
-private let swipeLog = Logger(subsystem: "com.pehban.freetube", category: "TOSSwipe")
+private let swipeLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSSwipe")
 
 // MARK: - TOSSwipeNavigationOverlay
 //

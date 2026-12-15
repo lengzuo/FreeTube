@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.pehban.freetube</string>
+		<string>group.com.void.smarttube</string>
 	</array>
 </dict>
 </plist>

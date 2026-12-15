@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>FreeTube</string>
+	<string>SmartTube</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,10 +24,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.pehban.freetube.oauth</string>
+			<string>com.void.smarttube.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>freetube</string>
+				<string>smarttube</string>
 			</array>
 		</dict>
 	</array>

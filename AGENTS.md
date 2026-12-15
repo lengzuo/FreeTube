@@ -1,4 +1,4 @@
-# FreeTube — agent guide
+# SmartTube — agent guide
 
 Native Swift/SwiftUI YouTube client for iOS/iPadOS (17+), macOS Catalyst (14+) and tvOS (17+).
 Package `SmartTubeIOS/` (targets `SmartTubeIOSCore` = Foundation-only models/API/stores,

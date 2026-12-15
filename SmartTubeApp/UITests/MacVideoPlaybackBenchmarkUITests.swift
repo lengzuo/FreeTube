@@ -20,7 +20,7 @@ import XCTest
 //
 // Run via:
 //   xcodebuild test \
-//     -workspace FreeTube.xcworkspace -scheme FreeTube \
+//     -workspace SmartTube.xcworkspace -scheme SmartTube \
 //     -destination "platform=macOS" \
 //     -only-testing:SmartTubeUITests/MacVideoPlaybackBenchmarkUITests \
 //     -parallel-testing-enabled NO \

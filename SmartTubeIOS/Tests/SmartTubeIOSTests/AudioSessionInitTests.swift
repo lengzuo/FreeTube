@@ -5,7 +5,7 @@ import Testing
 
 // MARK: - AudioSessionInitTests
 //
-// Regression test for GitHub issue #54: cold-launching FreeTube stopped
+// Regression test for GitHub issue #54: cold-launching SmartTube stopped
 // background audio (e.g. Music.app) because PlaybackViewModel.init() called
 // AVAudioSession.setActive(true) before any video was played.
 //

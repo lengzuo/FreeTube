@@ -83,9 +83,9 @@ final class MacWKHLSReplayRegressionUITests: XCTestCase {
 
         // Wait for the pre-warm notification for this exact card's HLS URL.
         // Same logic as iOS: the VideoCardView retry loop fires
-        // "com.pehban.freetube.player.prewarm.done.<videoId>" once the URL is cached.
+        // "com.void.smarttube.player.prewarm.done.<videoId>" once the URL is cached.
         let preWarmExpectation = XCTDarwinNotificationExpectation(
-            notificationName: "com.pehban.freetube.player.prewarm.done.\(videoId)"
+            notificationName: "com.void.smarttube.player.prewarm.done.\(videoId)"
         )
         let _ = XCTWaiter().wait(for: [preWarmExpectation], timeout: 90)
 
@@ -108,7 +108,7 @@ final class MacWKHLSReplayRegressionUITests: XCTestCase {
 
             // Measure: card click → readyToPlay (Darwin notification).
             let readyExpectation = XCTDarwinNotificationExpectation(
-                notificationName: "com.pehban.freetube.player.ready"
+                notificationName: "com.void.smarttube.player.ready"
             )
 
             let titleLabel = app.staticTexts["player.titleLabel"].firstMatch
