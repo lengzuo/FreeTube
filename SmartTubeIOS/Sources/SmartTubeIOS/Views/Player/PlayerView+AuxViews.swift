@@ -151,7 +151,7 @@ struct CommentRowView: View {
         var attributed = AttributedString(text)
         for (range, seconds) in findTimestamps(in: text) {
             guard let attrRange = Range(range, in: attributed) else { continue }
-            attributed[attrRange].link = URL(string: "smarttube://seek/\(Int(seconds))")
+            attributed[attrRange].link = URL(string: "freetube://seek/\(Int(seconds))")
         }
         return attributed
     }

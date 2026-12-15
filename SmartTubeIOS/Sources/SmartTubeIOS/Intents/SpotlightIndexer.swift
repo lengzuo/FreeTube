@@ -5,13 +5,13 @@ import SmartTubeIOSCore
 import UniformTypeIdentifiers
 import os
 
-private let spotlightLog = Logger(subsystem: "com.void.smarttube.app", category: "Spotlight")
+private let spotlightLog = Logger(subsystem: "com.pehban.freetube", category: "Spotlight")
 
 // MARK: - SpotlightIndexer
 //
 // Puts recently watched videos and subscribed channels into system search (Spotlight).
 // Tapping a result opens the app with a CSSearchableItemActionType user activity whose
-// identifier ("video:ID" / "channel:ID") maps to a SmartTubeRoute.
+// identifier ("video:ID" / "channel:ID") maps to a FreeTubeRoute.
 //
 // Indexing is incremental: the ids already indexed are remembered, so a launch only adds
 // what is new (and downloads only those thumbnails) and removes what dropped out.
@@ -20,8 +20,8 @@ private let spotlightLog = Logger(subsystem: "com.void.smarttube.app", category:
 public final class SpotlightIndexer {
     public static let shared = SpotlightIndexer()
 
-    static let historyDomain = "com.void.smarttube.history"
-    static let channelsDomain = "com.void.smarttube.channels"
+    static let historyDomain = "com.pehban.freetube.history"
+    static let channelsDomain = "com.pehban.freetube.channels"
     static let maxHistoryItems = 50
     static let maxChannelItems = 300
 
@@ -34,7 +34,7 @@ public final class SpotlightIndexer {
     // MARK: Routing
 
     /// The route for a tapped Spotlight result, from its unique identifier.
-    public nonisolated static func route(forIdentifier identifier: String) -> SmartTubeRoute? {
+    public nonisolated static func route(forIdentifier identifier: String) -> FreeTubeRoute? {
         let parts = identifier.split(separator: ":", maxSplits: 1).map(String.init)
         guard parts.count == 2, !parts[1].isEmpty else { return nil }
         switch parts[0] {
@@ -99,7 +99,7 @@ public final class SpotlightIndexer {
                 let attributes = CSSearchableItemAttributeSet(contentType: .content)
                 attributes.title = item.title
                 attributes.contentDescription = item.detail
-                attributes.keywords = item.keywords + ["SmartTube", "YouTube"]
+                attributes.keywords = item.keywords + ["FreeTube", "YouTube"]
                 if let url = item.thumbnail,
                     let (data, _) = try? await URLSession.shared.data(from: url),
                     let jpeg = HomeWidgetStore.downscaledJPEG(data, maxWidth: 240)

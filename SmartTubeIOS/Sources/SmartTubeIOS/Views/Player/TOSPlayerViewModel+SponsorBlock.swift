@@ -4,7 +4,7 @@ import CoreFoundation
 import os
 import SmartTubeIOSCore
 
-private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
+private let tosLog = Logger(subsystem: "com.pehban.freetube", category: "TOSPlayer")
 
 // MARK: - PendingSkipLog
 
@@ -188,7 +188,7 @@ extension TOSPlayerViewModel {
             // a sleep duration long enough to cover "segment start + startup latency".
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.sponsorskip" as CFString),
+                CFNotificationName("com.pehban.freetube.tosplayer.sponsorskip" as CFString),
                 nil, nil, true
             )
 

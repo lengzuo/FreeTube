@@ -8,7 +8,7 @@ import UIKit
 import AVFoundation
 #endif
 
-private let tosViewLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
+private let tosViewLog = Logger(subsystem: "com.pehban.freetube", category: "TOSPlayer")
 
 // MARK: - TOSPlayerView
 //
@@ -188,7 +188,7 @@ public struct TOSPlayerView: View {
         // RootView.body — `if let video = browseVM.deepLinkedVideo { TOSPlayerView(...) }`),
         // sitting alongside (not replacing) the NavigationSplitView. macOS draws the
         // window's titlebar/toolbar (traffic lights, sidebar toggle, back chevron,
-        // "SmartTube" title) as OS-level chrome ABOVE the content view's z-order —
+        // "FreeTube" title) as OS-level chrome ABOVE the content view's z-order —
         // no amount of SwiftUI overlay/zIndex/.ignoresSafeArea() can cover it, because
         // it isn't part of the content view's layer at all. `safeAreaInsets.top` is
         // exactly the height SwiftUI reserves to avoid drawing under that chrome, so
@@ -842,7 +842,7 @@ public struct TOSPlayerView: View {
     // MARK: - Chapters overlay
     //
     // #10 (closes #68, #105): the TOS player embeds YouTube's own IFrame page
-    // directly rather than the IFrame JS API, so SmartTube has no control over —
+    // directly rather than the IFrame JS API, so FreeTube has no control over —
     // and can't add markers to — the embed's own scrub bar. This overlay is the
     // native equivalent: a tap-to-jump list, seeking via vm.seekTo (a plain
     // `video.currentTime = X` JS assignment, not a user-activation-gated API).
