@@ -16,6 +16,9 @@ public struct SignInView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var showError = false
+    #if os(iOS) && !targetEnvironment(macCatalyst)
+    @State private var activationBrowser = ActivationBrowserSession()
+    #endif
 
     public init() {}
 
@@ -41,6 +44,7 @@ public struct SignInView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         auth.cancelSignIn()
+                        closeActivationBrowser()
                         dismiss()
                     }
                 }
@@ -59,8 +63,34 @@ public struct SignInView: View {
             await auth.beginSignIn()
         }
         .onChange(of: auth.isSignedIn) { _, signedIn in
-            if signedIn { dismiss() }
+            if signedIn {
+                closeActivationBrowser()
+                dismiss()
+            }
         }
+        .onChange(of: auth.pendingActivation?.userCode) { _, _ in
+            closeActivationBrowser()
+        }
+        .onDisappear { closeActivationBrowser() }
+        #endif
+    }
+
+    private func openActivationPage(info: AuthService.ActivationInfo) {
+        let url = URL(string: activationQRURL(info: info)) ?? info.verificationURL
+        #if os(macOS)
+        // ASWebAuthenticationSession must not be used on macOS: it crashed with
+        // _dispatch_assert_queue_fail when the user closed Safari.
+        NSWorkspace.shared.open(url)
+        #elseif os(iOS) && !targetEnvironment(macCatalyst)
+        activationBrowser.open(url)
+        #else
+        openURL(url)
+        #endif
+    }
+
+    private func closeActivationBrowser() {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        activationBrowser.close()
         #endif
     }
 
@@ -202,21 +232,21 @@ public struct SignInView: View {
         return components.url?.absoluteString ?? info.verificationURL.absoluteString
     }
 
-    #if os(macOS)
-    /// Opens the activation URL in the system default browser.
-    ///
-    /// `ASWebAuthenticationSession` was tried here but crashes reliably on macOS
-    /// when the user closes Safari: the SafariLaunchAgent XPC teardown fires on a
-    /// non-main thread and AppKit's sheet dismissal path calls `dispatch_assert_queue`
-    /// against the main queue → `_dispatch_assert_queue_fail`.  Since Device
-    /// Authorization Grant never needs a redirect callback, a plain browser open is
-    /// both simpler and crash-free.
-    @MainActor
-    private func openActivationPageMac(info: AuthService.ActivationInfo) {
-        guard let url = URL(string: activationQRURL(info: info)) else { return }
-        NSWorkspace.shared.open(url)
+    private func userCodeBox(info: AuthService.ActivationInfo) -> some View {
+        Text(info.userCode)
+            .font(AppTheme.Typography.h1.monospaced())
+            .foregroundStyle(AppTheme.Palette.text)
+            .tracking(AppTheme.Space.s1)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .padding(.vertical, AppTheme.Space.s5)
+            .padding(.horizontal, AppTheme.Space.s6)
+            .background(AppTheme.Palette.surface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.large))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large)
+                    .stroke(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline)
+            )
     }
-    #endif
 
     private func activationView(info: AuthService.ActivationInfo) -> some View {
         ScrollView {
@@ -239,15 +269,8 @@ public struct SignInView: View {
                     .multilineTextAlignment(.center)
                 }
 
-                // Primary CTA: opens the activation URL with user_code pre-filled.
-                // On macOS use ASWebAuthenticationSession so the page opens in an
-                // in-app browser sheet rather than the external default browser.
                 Button {
-                    #if os(macOS)
-                    openActivationPageMac(info: info)
-                    #else
-                    openURL(URL(string: activationQRURL(info: info)) ?? info.verificationURL)
-                    #endif
+                    openActivationPage(info: info)
                 } label: {
                     Label("Open Activation Page", systemImage: "arrow.up.right")
                         .frame(maxWidth: .infinity)
@@ -277,20 +300,7 @@ public struct SignInView: View {
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Palette.textSecondary)
 
-                // User code box
-                Text(info.userCode)
-                    .font(AppTheme.Typography.h1.monospaced())
-                    .foregroundStyle(AppTheme.Palette.text)
-                    .tracking(AppTheme.Space.s1)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .padding(.vertical, AppTheme.Space.s5)
-                    .padding(.horizontal, AppTheme.Space.s6)
-                    .background(AppTheme.Palette.surface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.large))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.large)
-                            .stroke(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline)
-                    )
+                userCodeBox(info: info)
 
                 Button {
                     #if os(iOS)
