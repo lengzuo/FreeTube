@@ -9,6 +9,7 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 ## Commands (always via `just`; run `just` to list)
 - `just ci` — secrets check + format check + lint + unit tests. Run before every commit.
 - `just build` / `just build-tvos` — simulator builds, no signing needed.
+- `just run-sim` — signed simulator build, installed and started. Use it for manual sign-in tests.
 - `just test-unit` / `just test-unit-filter <Name>` — Swift Testing package tests (no simulator).
 - `just test-smoke` — hermetic UI smoke plan. `just test-ui` — live UI plan (needs signed-in simulator; 3 workers max, see docs/how-to/run-tests.md).
 - `just format` — swift-format in place. `just lint` — SwiftLint against the committed baseline.
@@ -24,6 +25,7 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 - Commits: Conventional Commits with the task ID, e.g. `fix(player): … (#312)`.
 
 ## Gotchas
+- An app from `just build` has no entitlements, so each Keychain write fails with `-34018` and the sign-in is lost at restart. Use `just run-sim`.
 - The Simulator cannot decode VP9/AV1 and cannot run PiP; assert stream *selection* in tests, not decoding.
 - WKWebView `evaluateJavaScript` has no user activation: PiP/fullscreen cannot be triggered from Swift.
 - Authenticated InnerTube calls use the TVHTML5 client on youtubei.googleapis.com with a Bearer token and no API key; the WEB client rejects Bearer tokens. Never call `/oauth2/v3/userinfo` for account info (the TV OAuth client isn't Data-API-v3-enabled) — use `account/accounts` with the TVHTML5 context instead.

@@ -16,6 +16,17 @@ extension Notification.Name {
     // hideVideoFromFeed and hideChannelFromFeed are defined in SmartTubeIOSCore/FeedFeedbackNotifications.swift
 }
 
+private struct VideoCardEdgeToEdgeKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var videoCardEdgeToEdge: Bool {
+        get { self[VideoCardEdgeToEdgeKey.self] }
+        set { self[VideoCardEdgeToEdgeKey.self] = newValue }
+    }
+}
+
 // MARK: - VideoCardView
 //
 // A card showing a video thumbnail, title, channel and metadata.
@@ -35,6 +46,7 @@ public struct VideoCardView: View {
 
     @Environment(AuthService.self) private var authService
     @Environment(SettingsStore.self) private var store
+    @Environment(\.videoCardEdgeToEdge) private var edgeToEdge
     @Environment(\.innerTubeAPI) private var api
     #if os(iOS)
     @Environment(PlayerRouter.self) private var playerRouter
@@ -325,9 +337,10 @@ public struct VideoCardView: View {
                     gridLayout
                 }
             }
-            .padding(12)
+            .environment(\.videoCardEdgeToEdge, false)
+            .padding(AppTheme.Space.s3)
             .frame(width: 300)
-            .background(.background)
+            .background(AppTheme.Palette.surface)
         }
         #if !os(tvOS)
         // Download state is observed at app-root level (RootView) so the alert
@@ -421,7 +434,7 @@ public struct VideoCardView: View {
     // MARK: Grid layout (default)
 
     private var gridLayout: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.s2) {
             Color.clear
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(thumbnailView.clipped())
@@ -430,7 +443,7 @@ public struct VideoCardView: View {
                         watchProgressBar(progress)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: edgeToEdge ? 0 : AppTheme.Radius.medium))
                 .overlay(alignment: .bottomTrailing) {
                     let dur = video.formattedDuration
                     if !dur.isEmpty { durationBadge(dur) }
@@ -445,14 +458,15 @@ public struct VideoCardView: View {
                     if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
                 }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text(displayTitle)
-                    .font(.subheadline.weight(.medium))
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                     .lineLimit(2, reservesSpace: true)
                     .accessibilityIdentifier("video.card.title")
                 Text(video.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
                     .lineLimit(1)
                     .onTapGesture {
                         guard let channelId = video.channelId, !channelId.isEmpty else { return }
@@ -467,10 +481,10 @@ public struct VideoCardView: View {
                     let vc = video.formattedViewCount
                     if !vc.isEmpty { Text(vc) }
                 }
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Palette.textMuted)
             }
-            .padding(.horizontal, 2)
+            .padding(.horizontal, edgeToEdge ? AppTheme.Layout.pageMargin : 0)
         }
         // #153: without an explicit content shape, SwiftUI's default hit-test area for this
         // compound view can leave gaps (the VStack spacing, padding) untappable — invisible on
@@ -483,7 +497,7 @@ public struct VideoCardView: View {
     // MARK: Compact (list) layout
 
     private var compactLayout: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: AppTheme.Space.s3) {
             thumbnailView
                 .frame(width: 120, height: 68)
                 .overlay(alignment: .bottom) {
@@ -491,7 +505,7 @@ public struct VideoCardView: View {
                         watchProgressBar(progress)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                 .overlay(alignment: .bottomTrailing) {
                     let dur = video.formattedDuration
                     if !dur.isEmpty { durationBadge(dur) }
@@ -502,14 +516,15 @@ public struct VideoCardView: View {
                 .overlay(alignment: .topTrailing) {
                     if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
                 }
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text(displayTitle)
-                    .font(.subheadline)
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                     .lineLimit(2)
                     .accessibilityIdentifier("video.card.title")
                 Text(video.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
                     .onTapGesture {
                         guard let channelId = video.channelId, !channelId.isEmpty else { return }
                         NotificationCenter.default.post(
@@ -522,8 +537,8 @@ public struct VideoCardView: View {
                 let vc = video.formattedViewCount
                 if !vc.isEmpty {
                     Text(vc)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textMuted)
                 }
             }
             Spacer(minLength: 0)
@@ -609,40 +624,30 @@ public struct VideoCardView: View {
     private var systemPlaylistThumbnail: some View {
         let icon = video.id == "WL" ? "clock.fill" : "hand.thumbsup.fill"
         return ZStack {
-            Rectangle().fill(Color.secondary.opacity(0.15))
+            Rectangle().fill(AppTheme.Palette.raised)
             Image(systemName: icon)
                 .font(.system(size: 36, weight: .light))
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
         }
     }
 
     private var placeholderThumbnail: some View {
-        Rectangle().fill(Color.secondary.opacity(0.2))
+        Rectangle().fill(AppTheme.Palette.raised)
     }
 
     private func watchProgressBar(_ fraction: Double) -> some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(Color.black.opacity(0.3))
-                Rectangle()
-                    .fill(Color.red)
-                    .frame(width: geo.size.width * fraction)
-            }
-        }
-        .frame(height: 3)
+        SegmentProgressBar(progress: fraction, height: AppTheme.Layout.thumbnailProgressBarHeight)
     }
 
     private func durationBadge(_ text: String) -> some View {
         Text(text)
-            .font(.caption2)
-            .fontWeight(.semibold)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2)
-            .background(.black.opacity(0.75))
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .padding(4)
+            .font(AppTheme.Typography.smallStrong)
+            .padding(.horizontal, AppTheme.Space.s1)
+            .padding(.vertical, AppTheme.Space.s1)
+            .background(AppTheme.Palette.scrim)
+            .foregroundStyle(AppTheme.Palette.text)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall))
+            .padding(AppTheme.Space.s1)
     }
 
     private var uploadDateLabel: String? {
@@ -693,14 +698,13 @@ public struct VideoCardView: View {
 
     private var liveBadge: some View {
         Text("LIVE")
-            .font(.caption2)
-            .fontWeight(.bold)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(.red)
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .padding(4)
+            .font(AppTheme.Typography.smallStrong)
+            .padding(.horizontal, AppTheme.Space.s1)
+            .padding(.vertical, AppTheme.Space.s1)
+            .background(AppTheme.Palette.danger)
+            .foregroundStyle(AppTheme.Palette.background)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall))
+            .padding(AppTheme.Space.s1)
     }
 
     /// #39: shown when this video was saved to Watch Later via this app. See
@@ -708,12 +712,12 @@ public struct VideoCardView: View {
     /// Later state from other clients.
     private var watchLaterSavedBadge: some View {
         Image(systemName: "bookmark.fill")
-            .font(.caption2)
-            .padding(5)
-            .background(.black.opacity(0.75))
-            .foregroundStyle(.white)
+            .font(AppTheme.Typography.small)
+            .padding(AppTheme.Space.s1)
+            .background(AppTheme.Palette.accentFill)
+            .foregroundStyle(AppTheme.Palette.onAccent)
             .clipShape(Circle())
-            .padding(4)
+            .padding(AppTheme.Space.s1)
             .accessibilityLabel(Text("Saved to Watch Later", bundle: .module))
     }
 }

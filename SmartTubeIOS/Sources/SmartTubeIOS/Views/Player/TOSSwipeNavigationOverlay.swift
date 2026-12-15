@@ -31,16 +31,17 @@ struct TOSSwipeNavigationOverlay: UIViewRepresentable {
     /// in the middle 60% never call this.
     /// `translationY`/`viewHeight` let the caller compute a delta-from-gesture-start value
     /// itself (this view holds no brightness/volume state of its own).
-    var onVerticalDragChanged: ((_ isLeftHalf: Bool, _ translationY: CGFloat, _ viewHeight: CGFloat) -> Void)? = nil
+    var onVerticalDragChanged: ((_ isLeftHalf: Bool, _ translationY: CGFloat, _ viewHeight: CGFloat) -> Void)?
     /// Fired once when a vertical drag ends (or is cancelled) — lets the caller reset its
     /// per-gesture start value and dismiss any on-screen brightness/volume indicator.
-    var onVerticalDragEnded: (() -> Void)? = nil
+    var onVerticalDragEnded: (() -> Void)?
     /// #328: fired instead of `onSwipeRight` when the confirmed rightward swipe's touch
     /// began within `edgeSwipeActivationWidth` of the left screen edge — mirrors iOS's
     /// own edge-swipe-back affordance. Distinguishing by start position (not just
     /// direction) is what lets this coexist with the existing swipe-right = playPrevious
     /// gesture instead of replacing it everywhere.
-    var onEdgeSwipeExit: (() -> Void)? = nil
+    var onEdgeSwipeExit: (() -> Void)?
+    var onCenterSwipeDown: (() -> Void)?
     var isEnabled: Bool = true
     /// Touches below this fraction of the screen height are ignored, leaving
     /// YouTube's bottom scrubber/control-bar free to handle horizontal drags.
@@ -61,6 +62,7 @@ struct TOSSwipeNavigationOverlay: UIViewRepresentable {
         context.coordinator.pan = pan
 
         view.managedGestureRecognizers = [pan]
+        context.coordinator.hostView = view
         return view
     }
 
@@ -72,6 +74,7 @@ struct TOSSwipeNavigationOverlay: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var parent: TOSSwipeNavigationOverlay
         weak var pan: UIPanGestureRecognizer?
+        weak var hostView: UIView?
         private let minDistance: CGFloat = 40
         /// Fixed at gesture `.began` from the touch's initial x — which half of the
         /// screen a vertical drag started in doesn't change mid-gesture even if the
@@ -99,13 +102,13 @@ struct TOSSwipeNavigationOverlay: UIViewRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             // Pan only fires in the top verticalActivationFraction of the screen.
             guard gestureRecognizer === pan else { return true }
-            let window = (gestureRecognizer.view as? UIWindow) ?? gestureRecognizer.view?.window
-            guard let window else { return true }
-            let y = touch.location(in: window).y
+            guard let hostView, hostView.window != nil else { return true }
+            let location = touch.location(in: hostView)
             let fraction = parent.verticalActivationFraction
-            let accept = y <= window.bounds.height * fraction
+            let accept =
+                hostView.bounds.contains(location) && location.y <= hostView.bounds.height * fraction
             swipeLog.debug(
-                "[shouldReceive] y=\(Int(y)) height=\(Int(window.bounds.height)) fraction=\(fraction, format: .fixed(precision: 2)) → \(accept ? "accept" : "reject")"
+                "[shouldReceive] y=\(Int(location.y)) height=\(Int(hostView.bounds.height)) fraction=\(fraction, format: .fixed(precision: 2)) → \(accept ? "accept" : "reject")"
             )
             return accept
         }
@@ -153,6 +156,9 @@ struct TOSSwipeNavigationOverlay: UIViewRepresentable {
             guard gr.state == .ended || gr.state == .cancelled else { return }
             if isVerticalDrag {
                 parent.onVerticalDragEnded?()
+                if gr.state == .ended, verticalDragIsLeftHalf == nil, t.y > minDistance {
+                    parent.onCenterSwipeDown?()
+                }
                 return
             }
             guard gr.state == .ended else { return }

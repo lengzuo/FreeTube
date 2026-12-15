@@ -36,11 +36,12 @@ struct ChannelListView: View {
                         .contentShape(Rectangle())
                         .onTapGesture { onSelect(channel) }
                     #endif
-                    Divider()
+                    NightShiftDivider()
                         .padding(.leading, 72)
                 }
             }
         }
+        .nightShiftPage()
         #if os(tvOS)
         .focusSection()
         #endif
@@ -53,25 +54,26 @@ private struct ChannelListRow: View {
     let channel: Channel
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppTheme.Space.s3) {
             avatar
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text(channel.title.isEmpty ? "Unknown channel" : channel.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                     .lineLimit(1)
                 if let count = channel.subscriberCount {
                     Text(count)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
                 }
             }
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Palette.textMuted)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 12)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
+        .padding(.vertical, AppTheme.Space.s3)
     }
 
     @ViewBuilder
@@ -96,12 +98,12 @@ private struct ChannelListRow: View {
 
     private var avatarPlaceholder: some View {
         Circle()
-            .fill(Color.secondary.opacity(0.2))
+            .fill(AppTheme.Palette.raised)
             .frame(width: 48, height: 48)
             .overlay(
                 Image(systemName: AppSymbol.personCircle)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.h4)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
             )
     }
 }

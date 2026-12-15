@@ -5,20 +5,31 @@ import SwiftUI
 extension PlayerView {
 
     var playerStage: some View {
-        TranscriptSplitLayout(isPanelPresented: showTranscript) { isCompact in
-            playerContentView(isCompact: isCompact)
+        TranscriptSplitLayout(isPanelPresented: showTranscript && !usesControlStrip) {
+            playerContentView
         } panel: {
             transcriptPanel
         }
         .background(Color.black.ignoresSafeArea())
         .overlay { ZStack { overlayStack } }
+        .onChange(of: showTranscript) {
+            if showTranscript {
+                selectTranscriptCaption()
+            } else {
+                vm.captionsManager.endTranscriptSelection()
+            }
+        }
+        .onChange(of: vm.availableCaptions) {
+            if showTranscript { selectTranscriptCaption() }
+        }
+        .onDisappear { vm.captionsManager.endTranscriptSelection() }
     }
 
     private var isTranscriptLoading: Bool {
         vm.captionsManager.isLoadingCues || (vm.isLoading && vm.availableCaptions.isEmpty)
     }
 
-    private var transcriptPanel: some View {
+    var transcriptPanel: some View {
         VStack(spacing: 0) {
             transcriptHeader
             Divider().ignoresSafeArea(edges: .horizontal)
@@ -29,17 +40,18 @@ extension PlayerView {
                 onSeek: { vm.seek(to: $0) }
             )
         }
-        .background(Color(white: 0.09).ignoresSafeArea())
+        .background(AppTheme.Palette.surface.ignoresSafeArea())
+        .tint(AppTheme.Palette.accent)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Transcript.panel)
-        .onChange(of: vm.availableCaptions, initial: true) {
-            vm.captionsManager.selectTranscriptCaption(
-                preferredLanguage: store.settings.preferredCaptionLanguage,
-                currentTime: vm.currentTime
-            )
-        }
-        .onDisappear { vm.captionsManager.endTranscriptSelection() }
+    }
+
+    private func selectTranscriptCaption() {
+        vm.captionsManager.selectTranscriptCaption(
+            preferredLanguage: store.settings.preferredCaptionLanguage,
+            currentTime: vm.currentTime
+        )
     }
 
     private var transcriptHeader: some View {

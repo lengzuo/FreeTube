@@ -150,6 +150,9 @@ extension TOSPlayerViewModel {
     /// "tick" message (see `handleScriptMessage`'s "tick" case).
     func checkSponsorSkip(at time: Double) {
         if let end = activeSkipEnd, time >= end { activeSkipEnd = nil }
+        if let skipped = manuallySkippedSegment, time >= skipped.end || time < skipped.start {
+            manuallySkippedSegment = nil
+        }
 
         let decision = SponsorBlockDecisionEngine.decide(
             at: time,
@@ -206,6 +209,9 @@ extension TOSPlayerViewModel {
                 )
             }
 
+        case .showToast(let seg) where seg.stableID == manuallySkippedSegment?.stableID:
+            currentToastSegment = nil
+
         case .showToast(let seg):
             // Log only on the transition into a new segment — `checkSponsorSkip` runs on
             // every ~250ms tick while inside the segment, and logging here unconditionally
@@ -221,6 +227,12 @@ extension TOSPlayerViewModel {
         case .none:
             break
         }
+    }
+
+    func skipManually(_ segment: SponsorSegment) {
+        seekTo(segment.end)
+        manuallySkippedSegment = segment
+        currentToastSegment = nil
     }
 
     // MARK: - Undo auto-skip (#20)

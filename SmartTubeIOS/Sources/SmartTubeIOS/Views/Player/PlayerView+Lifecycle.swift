@@ -21,33 +21,35 @@ extension PlayerView {
     @ViewBuilder
     private var titleAndBackButtonOverlay: some View {
         HStack(spacing: 0) {
-            Button {
-                #if os(iOS)
-                swipeLog.notice(
-                    "[PlayerView] backButton tapped — miniPlayerEnabled=\(store.settings.miniPlayerEnabled) presentation=\(String(describing: playerState.presentation))"
-                )
-                if store.settings.miniPlayerEnabled { playerState.minimize() } else { playerState.stop() }
-                swipeLog.notice(
-                    "[PlayerView] backButton — done, presentation=\(String(describing: playerState.presentation))")
-                #else
-                vm.stop()
-                withAnimation(.none) { dismiss() }
-                #if os(macOS)
-                browseVM.deepLinkedVideo = nil
+            if !usesControlStrip {
+                Button {
+                    #if os(iOS)
+                    swipeLog.notice(
+                        "[PlayerView] backButton tapped — miniPlayerEnabled=\(store.settings.miniPlayerEnabled) presentation=\(String(describing: playerState.presentation))"
+                    )
+                    if store.settings.miniPlayerEnabled { playerState.minimize() } else { playerState.stop() }
+                    swipeLog.notice(
+                        "[PlayerView] backButton — done, presentation=\(String(describing: playerState.presentation))")
+                    #else
+                    vm.stop()
+                    withAnimation(.none) { dismiss() }
+                    #if os(macOS)
+                    browseVM.deepLinkedVideo = nil
+                    #endif
+                    #endif
+                } label: {
+                    Color.clear.frame(width: 60, height: 60)
+                }
+                .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.back)
+                #if os(tvOS)
+                .buttonStyle(.plain)
+                .focusable(false)
                 #endif
-                #endif
-            } label: {
-                Color.clear.frame(width: 60, height: 60)
             }
-            .accessibilityIdentifier("player.backButton")
-            #if os(tvOS)
-            .buttonStyle(.plain)
-            .focusable(false)
-            #endif
             Text(vm.playerInfo?.video.title ?? video.title)
                 .font(.caption)
                 .opacity(0)  // visually invisible (including emoji), accessible
-                .accessibilityIdentifier("player.titleLabel")
+                .accessibilityIdentifier(AccessibilityID.Player.titleLabel)
                 .accessibilityLabel(vm.playerInfo?.video.title ?? video.title)
                 // macOS AX prunes opacity-0 elements by default — force the element
                 // into the accessibility tree so XCUITest can always read it.
@@ -77,243 +79,263 @@ extension PlayerView {
     // Extracted from bodyWithLifecycleModifiers so the Swift type-checker handles each
     // property in a separate inference scope (compiler error: "unable to type-check
     // this expression in reasonable time").
-    // swiftlint:disable:next function_body_length cyclomatic_complexity
-    func playerContentView(isCompact: Bool) -> some View {
-        let bleedEdges: Edge.Set = isCompact ? [] : .all
-        return GeometryReader { geo in
+    var playerContentView: some View {
+        GeometryReader { geo in
             ZStack {
-                Color.black.ignoresSafeArea(edges: bleedEdges)
+                VStack(spacing: 0) {
+                    ZStack {
+                        Color.black.ignoresSafeArea()
 
-                #if os(iOS)
-                // FullScreenPlayerLayerView: wraps PersistentPlayerHostView so the AVPlayerLayer
-                // survives PlayerView dismiss/re-present cycles (mini-player feature).
-                FullScreenPlayerLayerView(
-                    hostView: playerState.playerHostView,
-                    videoGravity: store.settings.videoGravityMode.avGravity
-                )
-                .ignoresSafeArea(edges: bleedEdges)
-                .accessibilityHidden(true)
-                // Audio-only mode: the layer has no player (PlayerStateStore.syncLayerLink),
-                // so the thumbnail covers the empty layer.
-                if vm.isAudioOnlyMode {
-                    audioOnlyThumbnailOverlay
-                }
-                #elseif os(tvOS)
-                // PlayerAVLayerView: bare AVPlayerLayer without AVPlayerViewController.
-                // AVPlayerViewController (VideoPlayer) dominates the UIKit accessibility
-                // tree, making all overlaid SwiftUI elements invisible to XCUITest.
-                PlayerAVLayerView(player: vm.player, videoGravity: store.settings.videoGravityMode.avGravity)
-                    .ignoresSafeArea()
-                    .accessibilityHidden(true)
-                if vm.isAudioOnlyMode {
-                    audioOnlyThumbnailOverlay
-                }
-                #elseif os(macOS)
-                PlayerNSLayerView(player: vm.player, videoGravity: store.settings.videoGravityMode.avGravity)
-                    .ignoresSafeArea()
-                    .accessibilityHidden(true)
-                if vm.isAudioOnlyMode {
-                    audioOnlyThumbnailOverlay
-                }
-                #else
-                Color.black.ignoresSafeArea()
-                #endif
-
-                #if os(iOS)
-                // Horizontal swipe layer: left → next video, right → previous video.
-                // Uses UIKit-level UIPanGestureRecognizer so it fires above AVPlayerLayer.
-                PlayerSwipeGestureOverlay(
-                    onSwipeLeft: {
-                        swipeLog.debug(
-                            "[swipe-overlay] onSwipeLeft — isTransitioning=\(isTransitioning) isScrubbing=\(vm.isScrubbing) controlsVisible=\(vm.controlsVisible) hasNext=\(vm.hasNext)"
-                        )
-                        guard !isTransitioning else { return }
-                        if vm.hasNext {
-                            performHorizontalTransition(direction: -1, screenWidth: geo.size.width) { vm.playNext() }
-                        } else {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { slideOffset = 0 }
-                        }
-                    },
-                    onSwipeRight: {
-                        swipeLog.debug(
-                            "[swipe-overlay] onSwipeRight — isTransitioning=\(isTransitioning) isScrubbing=\(vm.isScrubbing) controlsVisible=\(vm.controlsVisible) hasPrevious=\(vm.hasPrevious)"
-                        )
-                        guard !isTransitioning else { return }
-                        if vm.hasPrevious {
-                            performHorizontalTransition(direction: 1, screenWidth: geo.size.width) { vm.playPrevious() }
-                        } else {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { slideOffset = 0 }
-                        }
-                    },
-                    onTap: {
-                        // Suppress toggle-controls when end cards are active — taps belong to the cards.
-                        if !vm.hasVisibleEndCards { vm.toggleControls() }
-                    },
-                    onDoubleTap: { normalizedX in
-                        if normalizedX < 1.0 / 3.0 {
-                            vm.seekRelative(seconds: -Double(store.settings.seekBackSeconds))
-                            seekToastMessage = "← \(store.settings.seekBackSeconds)s"
-                        } else if normalizedX > 2.0 / 3.0 {
-                            vm.seekRelative(seconds: Double(store.settings.seekForwardSeconds))
-                            seekToastMessage = "\(store.settings.seekForwardSeconds)s →"
-                        } else {
-                            let newMode: AppSettings.VideoGravityMode =
-                                store.settings.videoGravityMode == .fit ? .fill : .fit
-                            store.settings.videoGravityMode = newMode
-                            scaleToast = newMode == .fill ? "Fill" : "Fit"
-                            seekToastMessage = newMode == .fill ? "Fill" : "Fit"  // diagnostic: also set seekToast
-                        }
-                    },
-                    onTwoFingerTap: { vm.toggleStatsForNerds() },
-                    onPanChanged: { dx in
-                        guard !isTransitioning else { return }
-                        if (dx < 0 && vm.hasNext) || (dx > 0 && vm.hasPrevious) {
-                            slideOffset = dx
-                        } else {
-                            slideOffset = dx * 0.15
-                        }
-                    },
-                    onSwipeCancelled: {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { slideOffset = 0 }
-                    },
-                    onLongPressStart: { vm.beginHoldSpeed() },
-                    onLongPressEnd: { vm.endHoldSpeed() },
-                    onSwipeDown: { store.settings.miniPlayerEnabled ? playerState.minimize() : playerState.stop() },
-                    // Disabled during scrubbing so the Slider can claim touches uncontested.
-                    // Also disabled when controls are visible so SwiftUI buttons (Menu, etc.)
-                    // receive touches directly without UIKit gesture interference.
-                    isEnabled: !vm.isScrubbing && !vm.controlsVisible
-                )
-                .ignoresSafeArea(edges: bleedEdges)
-                .accessibilityHidden(true)
-                #endif
-
-                #if os(macOS)
-                // Transparent click layer for macOS — toggles controls overlay on click.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onTapGesture { if !vm.hasVisibleEndCards { vm.toggleControls() } }
-                    .ignoresSafeArea()
-                #endif
-
-                // Loading spinner
-                if vm.isLoading {
-                    VStack(spacing: 12) {
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .tint(.white)
-                            .scaleEffect(1.5)
-                        if let msg = vm.retryStatusMessage {
-                            Text(msg)
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.75))
-                                .transition(.opacity)
-                                .animation(.easeInOut(duration: 0.3), value: vm.retryStatusMessage)
-                        }
-                    }
-                    .transition(.opacity)
-                    .animation(.easeInOut(duration: 0.2), value: vm.isLoading)
-                    .allowsHitTesting(false)
-                }
-
-                // Hold-to-speed badge — shown while user long-presses to boost to 2×
-                #if os(iOS) || os(tvOS)
-                if vm.isHoldingToSpeed {
-                    HoldSpeedBadge()
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                        .animation(.easeOut(duration: 0.15), value: vm.isHoldingToSpeed)
-                }
-                #endif
-
-                // Custom overlay controls
-                if vm.controlsVisible {
-                    makeControlsOverlay(size: geo.size, safeAreaInsets: geo.safeAreaInsets, isCompact: isCompact)
-                        .ignoresSafeArea(edges: bleedEdges)
-                        .transition(.opacity)
-                        .animation(.easeInOut(duration: 0.25), value: vm.controlsVisible)
                         #if os(iOS)
-                    // Allow horizontal swipe navigation even when the controls overlay is
-                    // on screen.  .simultaneousGesture fires alongside button taps so the
-                    // controls remain fully interactive; only clear horizontal drags
-                    // (abs(dx) > abs(dy), distance > 50 pt) trigger navigation.
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 50, coordinateSpace: .global)
-                            .onEnded { value in
-                                let dx = value.translation.width
-                                let dy = value.translation.height
-                                guard !isTransitioning, !vm.isScrubbing else { return }
-                                // Swipe-down → minimize to mini-player (or stop if disabled)
-                                if dy > 50, abs(dy) > abs(dx) {
-                                    store.settings.miniPlayerEnabled ? playerState.minimize() : playerState.stop()
-                                    return
-                                }
-                                guard abs(dx) > abs(dy) else { return }
-                                if dx < 0, vm.hasNext {
+                        // FullScreenPlayerLayerView: wraps PersistentPlayerHostView so the AVPlayerLayer
+                        // survives PlayerView dismiss/re-present cycles (mini-player feature).
+                        FullScreenPlayerLayerView(
+                            hostView: playerState.playerHostView,
+                            videoGravity: store.settings.videoGravityMode.avGravity
+                        )
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                        // Audio-only mode: the layer has no player (PlayerStateStore.syncLayerLink),
+                        // so the thumbnail covers the empty layer.
+                        if vm.isAudioOnlyMode {
+                            audioOnlyThumbnailOverlay
+                        }
+                        #elseif os(tvOS)
+                        // PlayerAVLayerView: bare AVPlayerLayer without AVPlayerViewController.
+                        // AVPlayerViewController (VideoPlayer) dominates the UIKit accessibility
+                        // tree, making all overlaid SwiftUI elements invisible to XCUITest.
+                        PlayerAVLayerView(player: vm.player, videoGravity: store.settings.videoGravityMode.avGravity)
+                            .ignoresSafeArea()
+                            .accessibilityHidden(true)
+                        if vm.isAudioOnlyMode {
+                            audioOnlyThumbnailOverlay
+                        }
+                        #elseif os(macOS)
+                        PlayerNSLayerView(player: vm.player, videoGravity: store.settings.videoGravityMode.avGravity)
+                            .ignoresSafeArea()
+                            .accessibilityHidden(true)
+                        if vm.isAudioOnlyMode {
+                            audioOnlyThumbnailOverlay
+                        }
+                        #else
+                        Color.black.ignoresSafeArea()
+                        #endif
+
+                        #if os(iOS)
+                        // Horizontal swipe layer: left → next video, right → previous video.
+                        // Uses UIKit-level UIPanGestureRecognizer so it fires above AVPlayerLayer.
+                        PlayerSwipeGestureOverlay(
+                            onSwipeLeft: {
+                                swipeLog.debug(
+                                    "[swipe-overlay] onSwipeLeft — isTransitioning=\(isTransitioning) isScrubbing=\(vm.isScrubbing) controlsVisible=\(vm.controlsVisible) hasNext=\(vm.hasNext)"
+                                )
+                                guard !isTransitioning else { return }
+                                if vm.hasNext {
                                     performHorizontalTransition(direction: -1, screenWidth: geo.size.width) {
                                         vm.playNext()
                                     }
-                                } else if dx > 0, vm.hasPrevious {
+                                } else {
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { slideOffset = 0 }
+                                }
+                            },
+                            onSwipeRight: {
+                                swipeLog.debug(
+                                    "[swipe-overlay] onSwipeRight — isTransitioning=\(isTransitioning) isScrubbing=\(vm.isScrubbing) controlsVisible=\(vm.controlsVisible) hasPrevious=\(vm.hasPrevious)"
+                                )
+                                guard !isTransitioning else { return }
+                                if vm.hasPrevious {
                                     performHorizontalTransition(direction: 1, screenWidth: geo.size.width) {
                                         vm.playPrevious()
                                     }
+                                } else {
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { slideOffset = 0 }
+                                }
+                            },
+                            onTap: {
+                                // Suppress toggle-controls when end cards are active — taps belong to the cards.
+                                if !vm.hasVisibleEndCards { vm.toggleControls() }
+                            },
+                            onDoubleTap: { normalizedX in
+                                if normalizedX < 1.0 / 3.0 {
+                                    vm.seekRelative(seconds: -Double(store.settings.seekBackSeconds))
+                                    seekToastMessage = "← \(store.settings.seekBackSeconds)s"
+                                } else if normalizedX > 2.0 / 3.0 {
+                                    vm.seekRelative(seconds: Double(store.settings.seekForwardSeconds))
+                                    seekToastMessage = "\(store.settings.seekForwardSeconds)s →"
+                                } else {
+                                    let newMode: AppSettings.VideoGravityMode =
+                                        store.settings.videoGravityMode == .fit ? .fill : .fit
+                                    store.settings.videoGravityMode = newMode
+                                    scaleToast = newMode == .fill ? "Fill" : "Fit"
+                                    seekToastMessage = newMode == .fill ? "Fill" : "Fit"
+                                }
+                            },
+                            onTwoFingerTap: { vm.toggleStatsForNerds() },
+                            onPanChanged: { dx in
+                                guard !isTransitioning else { return }
+                                if (dx < 0 && vm.hasNext) || (dx > 0 && vm.hasPrevious) {
+                                    slideOffset = dx
+                                } else {
+                                    slideOffset = dx * 0.15
+                                }
+                            },
+                            onSwipeCancelled: {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { slideOffset = 0 }
+                            },
+                            onLongPressStart: { vm.beginHoldSpeed() },
+                            onLongPressEnd: { vm.endHoldSpeed() },
+                            onSwipeDown: {
+                                store.settings.miniPlayerEnabled ? playerState.minimize() : playerState.stop()
+                            },
+                            // Disabled during scrubbing so the Slider can claim touches uncontested.
+                            // Also disabled when controls are visible so SwiftUI buttons (Menu, etc.)
+                            // receive touches directly without UIKit gesture interference.
+                            isEnabled: !vm.isScrubbing && !vm.controlsVisible
+                        )
+                        .ignoresSafeArea()
+                        .playerVideoSurfaceAccessibility { vm.toggleControls() }
+                        #endif
+
+                        #if os(macOS)
+                        // Transparent click layer for macOS — toggles controls overlay on click.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { if !vm.hasVisibleEndCards { vm.toggleControls() } }
+                            .ignoresSafeArea()
+                        #endif
+
+                        // Loading spinner
+                        if vm.isLoading {
+                            VStack(spacing: 12) {
+                                ProgressView()
+                                    .progressViewStyle(.circular)
+                                    .tint(.white)
+                                    .scaleEffect(1.5)
+                                if let msg = vm.retryStatusMessage {
+                                    Text(msg)
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.75))
+                                        .transition(.opacity)
+                                        .animation(.easeInOut(duration: 0.3), value: vm.retryStatusMessage)
                                 }
                             }
-                    )
-                        #endif
-                }
-
-                // Error banner
-                if let err = vm.error {
-                    errorBanner(err)
-                }
-
-                // SponsorBlock skip toast
-                sponsorSkipToast
-
-                // Caption cue overlay — shown when a track is selected and a cue is active
-                if !showTranscript, let cue = vm.currentCaptionCue {
-                    VStack(spacing: 0) {
-                        Spacer()
-                        CaptionCueView(text: cue.text)
-                            // When controls are visible the scrub bar + bottom controls
-                            // occupy ~130pt. Push captions above that area. When controls
-                            // are hidden, a small margin from the safe-area bottom is enough.
-                            .padding(.bottom, vm.controlsVisible ? 130 : 24)
-                            .animation(.easeInOut(duration: 0.2), value: vm.controlsVisible)
-                    }
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                }
-
-                // End cards — shown in the final seconds of a video.
-                // Displayed regardless of controls visibility, matching official YouTube behaviour.
-                #if !os(tvOS)
-                if !vm.endCards.isEmpty {
-                    EndCardOverlay(
-                        cards: vm.endCards,
-                        currentTime: vm.currentTime,
-                        onSelect: { card in
-                            guard let videoId = card.videoId else { return }
-                            let video = Video(
-                                id: videoId,
-                                title: card.title,
-                                channelTitle: "",
-                                thumbnailURL: card.thumbnailURL
-                            )
-                            CrashlyticsLogger.setIntendedVideo(id: videoId, title: card.title)
-                            vm.load(video: video)
+                            .transition(.opacity)
+                            .animation(.easeInOut(duration: 0.2), value: vm.isLoading)
+                            .allowsHitTesting(false)
                         }
-                    )
-                    .transition(.opacity)
-                    .animation(.easeInOut(duration: 0.25), value: vm.controlsVisible)
-                }
-                #endif
 
-                // Stats for Nerds overlay (toggled by two-finger tap)
-                if vm.statsForNerdsVisible {
-                    StatsForNerdsOverlay(snapshot: vm.statsSnapshot)
-                        .transition(.opacity)
-                        .animation(.easeInOut(duration: 0.2), value: vm.statsForNerdsVisible)
+                        // Hold-to-speed badge — shown while user long-presses to boost to 2×
+                        #if os(iOS) || os(tvOS)
+                        if vm.isHoldingToSpeed {
+                            HoldSpeedBadge()
+                                .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                                .animation(.easeOut(duration: 0.15), value: vm.isHoldingToSpeed)
+                        }
+                        #endif
+
+                        // Custom overlay controls
+                        if vm.controlsVisible && !(usesControlStrip && vm.error != nil) {
+                            fittedControlsOverlay(size: videoSize(in: geo), safeAreaInsets: geo.safeAreaInsets)
+                                .ignoresSafeArea()
+                                .transition(.opacity)
+                                .animation(.easeInOut(duration: 0.25), value: vm.controlsVisible)
+                                #if os(iOS)
+                            // Allow horizontal swipe navigation even when the controls overlay is
+                            // on screen.  .simultaneousGesture fires alongside button taps so the
+                            // controls remain fully interactive; only clear horizontal drags
+                            // (abs(dx) > abs(dy), distance > 50 pt) trigger navigation.
+                            .simultaneousGesture(
+                                DragGesture(minimumDistance: 50, coordinateSpace: .global)
+                                    .onEnded { value in
+                                        let dx = value.translation.width
+                                        let dy = value.translation.height
+                                        guard !isTransitioning, !vm.isScrubbing else { return }
+                                        // Swipe-down → minimize to mini-player (or stop if disabled)
+                                        if dy > 50, abs(dy) > abs(dx) {
+                                            if store.settings.miniPlayerEnabled {
+                                                playerState.minimize()
+                                            } else {
+                                                playerState.stop()
+                                            }
+                                            return
+                                        }
+                                        guard abs(dx) > abs(dy) else { return }
+                                        if dx < 0, vm.hasNext {
+                                            performHorizontalTransition(direction: -1, screenWidth: geo.size.width) {
+                                                vm.playNext()
+                                            }
+                                        } else if dx > 0, vm.hasPrevious {
+                                            performHorizontalTransition(direction: 1, screenWidth: geo.size.width) {
+                                                vm.playPrevious()
+                                            }
+                                        }
+                                    }
+                            )
+                                #endif
+                        }
+
+                        // Error banner
+                        if let err = vm.error {
+                            errorBanner(err)
+                        }
+
+                        // SponsorBlock skip toast
+                        sponsorSkipToast
+
+                        // Caption cue overlay — shown when a track is selected and a cue is active
+                        if !showTranscript, let cue = vm.currentCaptionCue {
+                            VStack(spacing: 0) {
+                                Spacer()
+                                CaptionCueView(text: cue.text)
+                                    // When controls are visible the scrub bar + bottom controls
+                                    // occupy ~130pt. Push captions above that area. When controls
+                                    // are hidden, a small margin from the safe-area bottom is enough.
+                                    .padding(.bottom, vm.controlsVisible ? 130 : 24)
+                                    .animation(.easeInOut(duration: 0.2), value: vm.controlsVisible)
+                            }
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                        }
+
+                        // End cards — shown in the final seconds of a video.
+                        // Displayed regardless of controls visibility, matching official YouTube behaviour.
+                        #if !os(tvOS)
+                        if !vm.endCards.isEmpty {
+                            EndCardOverlay(
+                                cards: vm.endCards,
+                                currentTime: vm.currentTime,
+                                onSelect: { card in
+                                    guard let videoId = card.videoId else { return }
+                                    let video = Video(
+                                        id: videoId,
+                                        title: card.title,
+                                        channelTitle: "",
+                                        thumbnailURL: card.thumbnailURL
+                                    )
+                                    CrashlyticsLogger.setIntendedVideo(id: videoId, title: card.title)
+                                    vm.load(video: video)
+                                }
+                            )
+                            .transition(.opacity)
+                            .animation(.easeInOut(duration: 0.25), value: vm.controlsVisible)
+                        }
+                        #endif
+
+                        // Stats for Nerds overlay (toggled by two-finger tap)
+                        if vm.statsForNerdsVisible {
+                            StatsForNerdsOverlay(snapshot: vm.statsSnapshot)
+                                .transition(.opacity)
+                                .animation(.easeInOut(duration: 0.2), value: vm.statsForNerdsVisible)
+                        }
+
+                    }
+                    .frame(height: usesControlStrip ? videoSize(in: geo).height : nil)
+                    .offset(x: slideOffset)
+                    #if os(iOS)
+                    if usesControlStrip {
+                        portraitControlStrip
+                    }
+                    #endif
                 }
 
                 // Picker / sheet overlays — see PlayerView+Overlays.swift
@@ -321,9 +343,8 @@ extension PlayerView {
                 overlayStack
                 #endif
             }
-            .offset(x: slideOffset)
         }
-        .background(Color.black.ignoresSafeArea(edges: bleedEdges))
+        .background(Color.black.ignoresSafeArea())
         #if os(iOS)
         .toast(message: $scaleToast)
         .toast(message: $seekToastMessage)
@@ -343,7 +364,7 @@ extension PlayerView {
     // Each property is a separate type-inference scope so the cumulative generic depth
     // of the modifier chain stays within the compiler threshold.
     private var tvosPlayerGestureModifiers: some View {
-        playerContentView(isCompact: false)
+        playerContentView
             // When no overlay is open, the outer view is the exclusive focus target and
             // handles all remote input via onMoveCommand / onTapGesture.
             // When an overlay (more menu, quality, speed, sleep timer) is visible, focus is
@@ -595,7 +616,7 @@ extension PlayerView {
             #elseif os(iOS)
             playerStage
                 .navigationBarHidden(true)
-                .statusBarHidden(true)
+                .statusBarHidden(!usesControlStrip)
                 .toolbar(.hidden, for: .tabBar)
             #else
             playerStage
@@ -886,7 +907,7 @@ extension PlayerView {
 
     /// Constructs the platform-appropriate `PlayerControlsOverlay` for this view.
     @ViewBuilder
-    private func makeControlsOverlay(size: CGSize, safeAreaInsets: EdgeInsets, isCompact: Bool) -> some View {
+    func makeControlsOverlay(size: CGSize, safeAreaInsets: EdgeInsets) -> some View {
         #if os(iOS)
         PlayerControlsOverlay(
             size: size,
@@ -902,8 +923,7 @@ extension PlayerView {
             showQualityPicker: $showQualityPicker,
             showSpeedPicker: $showSpeedPicker,
             showAudioTrackPicker: $showAudioTrackPicker,
-            showSleepTimerPicker: $showSleepTimerPicker,
-            isCompact: isCompact
+            showSleepTimerPicker: $showSleepTimerPicker
         )
         #elseif os(tvOS)
         PlayerControlsOverlay(
@@ -929,8 +949,7 @@ extension PlayerView {
             showQualityPicker: $showQualityPicker,
             showSpeedPicker: $showSpeedPicker,
             showAudioTrackPicker: $showAudioTrackPicker,
-            showSleepTimerPicker: $showSleepTimerPicker,
-            isCompact: isCompact
+            showSleepTimerPicker: $showSleepTimerPicker
         )
         #endif
     }

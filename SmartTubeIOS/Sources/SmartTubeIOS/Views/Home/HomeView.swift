@@ -79,7 +79,9 @@ public struct HomeView: View {
         VStack(spacing: 0) {
             chipBar
             #if !os(tvOS)
-            Divider()
+            Rectangle()
+                .fill(AppTheme.Palette.border)
+                .frame(height: AppTheme.Layout.hairline)
             #endif
             contentArea
                 #if !os(iOS)
@@ -116,6 +118,7 @@ public struct HomeView: View {
             ShortsPlayerView(videos: target.videos, startIndex: target.startIndex, api: api)
         }
         #endif
+        .background(AppTheme.Palette.background)
         .sheet(isPresented: $showSignIn) { SignInView() }
         .onReceive(NotificationCenter.default.publisher(for: .openChannel)) { note in
             guard let channelId = note.userInfo?["channelId"] as? String, !channelId.isEmpty else { return }
@@ -189,9 +192,10 @@ public struct HomeView: View {
                         chipButton(section: section).id(section.id)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.horizontal, AppTheme.Layout.pageMargin)
+                .padding(.vertical, AppTheme.Space.s1)
             }
+            .background(AppTheme.Palette.background)
             // Keep the selected chip in view when the section changes by swipe (#159) or
             // App Intent, not by tapping the chip.
             .onChange(of: selectedSection) { _, section in
@@ -242,24 +246,7 @@ public struct HomeView: View {
         .accessibilityIdentifier("chip.\(section.title)")
         .focused($focusedSection, equals: section)
         #else
-        return Button(action: action) {
-            Text(section.title)
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(
-                    isSelected ? Color.primary : Color.secondary.opacity(0.15),
-                    in: Capsule()
-                )
-                .foregroundStyle(
-                    isSelected
-                        ? Color(white: colorScheme == .dark ? 0 : 1)
-                        : Color.primary
-                )
-        }
-        .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.15), value: selectedSection)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        return NightShiftChip(title: section.title, isSelected: isSelected, action: action)
         #endif
     }
 
@@ -326,17 +313,12 @@ public struct HomeView: View {
     }
 
     private var homeSignedOutPrompt: some View {
-        VStack(spacing: 16) {
-            Image(systemName: AppSymbol.personCircleQuestion)
-                .font(.system(size: 60))
-                .foregroundStyle(.secondary)
-            Text("Sign in to see your feed")
-                .font(.headline)
-                .foregroundStyle(.secondary)
-            Button("Sign In") { showSignIn = true }
-                .buttonStyle(.borderedProminent)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        NightShiftEmptyStateView(
+            symbol: AppSymbol.personCircleQuestion,
+            title: "Sign in to see your feed",
+            actionTitle: "Sign In",
+            action: { showSignIn = true }
+        )
         .contentShape(Rectangle())
         #if os(iOS)
         .simultaneousGesture(sectionSwipe)
@@ -522,13 +504,14 @@ public struct HomeView: View {
                                 ?? "All Channels",
                             systemImage: "line.3.horizontal.decrease.circle"
                         )
-                        .font(.subheadline)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                        .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
                     }
                     .accessibilityIdentifier("home.subscriptionsChannelFilter")
                     Spacer()
                 }
-                .padding(.horizontal)
-                .padding(.vertical, 6)
+                .padding(.horizontal, AppTheme.Layout.pageMargin)
             }
             // Pinned ShortsRowSection — outside the ScrollView so it stays fixed
             // at the top while the video content below scrolls.
@@ -593,10 +576,11 @@ public struct HomeView: View {
                         ForEach(rowGroups) { group in
                             if let title = group.title, !title.isEmpty {
                                 Text(title)
-                                    .font(.headline)
-                                    .padding(.horizontal)
-                                    .padding(.top, 16)
-                                    .padding(.bottom, 4)
+                                    .font(AppTheme.Typography.bodyStrong)
+                                    .foregroundStyle(AppTheme.Palette.text)
+                                    .padding(.horizontal, AppTheme.Layout.pageMargin)
+                                    .padding(.top, AppTheme.Space.s4)
+                                    .padding(.bottom, AppTheme.Space.s1)
                             }
                             VideoRowSection(videos: group.videos, onSelect: { selectVideo($0, from: group.videos) })
                         }
@@ -708,25 +692,24 @@ public struct HomeView: View {
     @ViewBuilder private var currentQueueRow: some View {
         HStack(spacing: 12) {
             Image(systemName: "list.number")
-                .font(.title2)
-                .frame(width: 44, height: 44)
-                .foregroundStyle(Color.accentColor)
-            VStack(alignment: .leading, spacing: 2) {
+                .font(AppTheme.Typography.h3)
+                .frame(width: AppTheme.Layout.minimumTouchTarget, height: AppTheme.Layout.minimumTouchTarget)
+                .foregroundStyle(AppTheme.Palette.accent)
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text("Current Queue")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.primary)
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                 Text("\(queueVideosCount) video\(queueVideosCount == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
             }
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Palette.textMuted)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
+        .padding(.vertical, AppTheme.Space.s2)
         .contentShape(Rectangle())
         .onTapGesture {
             selectedPlaylist = Video(
@@ -736,54 +719,46 @@ public struct HomeView: View {
             )
         }
         .accessibilityIdentifier("home.currentQueueRow")
-        Divider().padding(.horizontal)
+        Rectangle()
+            .fill(AppTheme.Palette.border)
+            .frame(height: AppTheme.Layout.hairline)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+    }
+
+    @ViewBuilder
+    private var feedEmptyStateContent: some View {
+        if sectionVM.isAuthRequired && !auth.isSignedIn {
+            NightShiftEmptyStateView(
+                symbol: AppSymbol.personCircleWarning,
+                title: "Sign in to see this section",
+                subtitle: "Your Google account is required.",
+                actionTitle: "Sign In",
+                action: { showSignIn = true }
+            )
+        } else if !auth.isSignedIn && (selectedSection.type == .subscriptions || selectedSection.type == .channels) {
+            NightShiftEmptyStateView(
+                symbol: "person.badge.plus",
+                title: "Follow channels to see their latest videos here",
+                subtitle: "Search for a channel and tap Follow.",
+                actionTitle: "Search",
+                action: { NotificationCenter.default.post(name: .navigateToSearch, object: nil) }
+            )
+        } else {
+            NightShiftEmptyStateView(
+                symbol: AppSymbol.tvPlay,
+                title: "Nothing here yet",
+                actionTitle: "Refresh",
+                action: { sectionVM.loadContent(refresh: true) }
+            )
+        }
     }
 
     private var feedEmptyState: some View {
-        VStack(spacing: 16) {
-            if sectionVM.isAuthRequired && !auth.isSignedIn {
-                Image(systemName: AppSymbol.personCircleWarning)
-                    .font(.system(size: 60))
-                    .foregroundStyle(.secondary)
-                Text("Sign in to see this section")
-                    .font(.title3)
-                Text("Your Google account is required.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Button("Sign In") { showSignIn = true }
-                    .buttonStyle(.borderedProminent)
-            } else if !auth.isSignedIn && (selectedSection.type == .subscriptions || selectedSection.type == .channels)
-            {
-                Image(systemName: "person.badge.plus")
-                    .font(.system(size: 60))
-                    .foregroundStyle(.secondary)
-                Text("Follow channels to see their latest videos here")
-                    .font(.title3)
-                    .multilineTextAlignment(.center)
-                Text("Search for a channel and tap Follow.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Button("Search") {
-                    NotificationCenter.default.post(name: .navigateToSearch, object: nil)
-                }
-                .buttonStyle(.borderedProminent)
-            } else {
-                Image(systemName: AppSymbol.tvPlay)
-                    .font(.system(size: 60))
-                    .foregroundStyle(.secondary)
-                Text("Nothing here yet")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                Button("Refresh") { sectionVM.loadContent(refresh: true) }
-                    .buttonStyle(.borderedProminent)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        #if os(iOS)
+        feedEmptyStateContent
+            .contentShape(Rectangle())
+            #if os(iOS)
         .simultaneousGesture(sectionSwipe)
-        #endif
+            #endif
     }
 
     // MARK: - Video selection

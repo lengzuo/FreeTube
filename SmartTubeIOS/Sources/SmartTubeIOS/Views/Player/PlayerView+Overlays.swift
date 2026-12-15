@@ -18,16 +18,6 @@ private struct MoreMenuContentHeightKey: PreferenceKey {
 }
 
 // MARK: - PlayerView overlay sheets
-//
-// Pure-SwiftUI overlays rendered inside the player's ZStack so no UIKit
-// sheet presentation fires onDisappear and tears down playback.
-//
-// Includes:
-//   • moreMenuOverlay      — all top-bar actions + share/download
-//   • descriptionOverlay   — scrollable video description
-//   • commentsOverlay      — video comments list
-//   • loadComments()       — async comment fetching
-//   • descriptionAttributedString(_:) — URL linkification helper
 
 extension PlayerView {
 
@@ -37,6 +27,18 @@ extension PlayerView {
     /// Consolidating them here caps the 8-branch ModifiedContent type tree in a single
     /// compiled function, reducing __swift5_typeref size in the binary.
     @ViewBuilder var overlayStack: some View {
+        #if os(iOS)
+        if usesControlStrip {
+            stripSheetHost
+        } else {
+            overlayPanels
+        }
+        #else
+        overlayPanels
+        #endif
+    }
+
+    @ViewBuilder private var overlayPanels: some View {
         if showMoreMenu {
             moreMenuOverlay
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -156,27 +158,28 @@ extension PlayerView {
         #endif
     }
 
-    @ViewBuilder private var moreMenuItems: some View {
+    @ViewBuilder var moreMenuItems: some View {
         let currentVideo = vm.playerInfo?.video ?? video
         VStack(spacing: 0) {
-            // Centered title header
-            VStack(spacing: 2) {
-                Text(currentVideo.title)
-                    .font(.subheadline).fontWeight(.semibold)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                if !currentVideo.channelTitle.isEmpty {
-                    Text(currentVideo.channelTitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            if !currentVideo.hasPlaceholderTitle {
+                VStack(spacing: 2) {
+                    Text(currentVideo.title)
+                        .font(.subheadline).fontWeight(.semibold)
                         .multilineTextAlignment(.center)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                    if !currentVideo.channelTitle.isEmpty {
+                        Text(currentVideo.channelTitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(1)
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                Divider()
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            Divider()
             #if os(tvOS)
             moreMenuSpeedRow
             moreMenuQualityRow
@@ -190,6 +193,9 @@ extension PlayerView {
             moreMenuQueueShuffleRow
             moreMenuDownloadRow
             moreMenuCaptionsRow
+            #if !os(tvOS)
+            moreMenuTranscriptRow
+            #endif
             moreMenuAudioTrackRow
             moreMenuDescriptionRow
             moreMenuCommentsRow
@@ -222,121 +228,6 @@ extension PlayerView {
         #else
         .infinity
         #endif
-    }
-
-    // MARK: - Description overlay
-
-    var descriptionOverlay: some View {
-        let currentVideo = vm.playerInfo?.video ?? video
-        let description = currentVideo.description ?? ""
-        return ZStack(alignment: .bottom) {
-            Color.black.opacity(0.5)
-                .ignoresSafeArea()
-                .onTapGesture { showDescriptionSheet = false }
-
-            VStack(spacing: 0) {
-                HStack {
-                    Button {
-                        showDescriptionSheet = false
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .semibold))
-                            .padding(12)
-                    }
-                    .buttonStyle(.plain)
-                    Spacer()
-                    Text("Description")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Color.clear.frame(width: 44, height: 44)
-                }
-                .padding(.horizontal, 4)
-                Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(currentVideo.title)
-                            .font(.headline)
-                        if !currentVideo.channelTitle.isEmpty {
-                            Text(currentVideo.channelTitle)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        if !description.isEmpty {
-                            Text(descriptionAttributedString(description))
-                                .font(.body)
-                        } else {
-                            Text("No description available.")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-                }
-                .frame(maxHeight: 400)
-            }
-            .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            #if os(tvOS)
-            .focusScope(descriptionOverlayNamespace)
-            .onExitCommand { showDescriptionSheet = false }
-            #endif
-            .padding(.horizontal, 8)
-            .safeAreaPadding(.horizontal)
-            .padding(.bottom, 8)
-        }
-        .ignoresSafeArea()
-    }
-
-    func descriptionAttributedString(_ string: String) -> AttributedString {
-        var attributed = AttributedString(string)
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
-            return attributed
-        }
-        let nsString = string as NSString
-        let matches = detector.matches(in: string, range: NSRange(location: 0, length: nsString.length))
-        for match in matches {
-            guard let range = Range(match.range, in: string),
-                let url = match.url,
-                let attrRange = Range(range, in: attributed)
-            else { continue }
-            attributed[attrRange].link = url
-        }
-        // Timestamp linkification: add freetube://seek/<seconds> links for MM:SS / HH:MM:SS spans.
-        // Only applied where NSDataDetector has not already set a link (URLs take precedence).
-        for (range, seconds) in findTimestamps(in: string) {
-            guard let attrRange = Range(range, in: attributed) else { continue }
-            if attributed[attrRange].link == nil {
-                attributed[attrRange].link = URL(string: "freetube://seek/\(Int(seconds))")
-            }
-        }
-        return attributed
-    }
-
-    // MARK: - Comments overlay
-
-    var commentsOverlay: some View {
-        #if os(tvOS)
-        CommentsOverlayView(
-            comments: vm.comments.comments,
-            isLoading: vm.comments.isLoading,
-            onDismiss: { showCommentsSheet = false },
-            focusNamespace: commentsOverlayNamespace
-        )
-        #else
-        CommentsOverlayView(
-            comments: vm.comments.comments,
-            isLoading: vm.comments.isLoading,
-            onDismiss: { showCommentsSheet = false }
-        )
-        #endif
-    }
-
-    // MARK: - Comments loading
-
-    func loadComments() {
-        let videoId = (vm.playerInfo?.video ?? video).id
-        vm.comments.load(videoId: videoId)
     }
 
     // MARK: - More menu rows
@@ -463,25 +354,6 @@ extension PlayerView {
             }
             Divider()
         }
-    }
-
-    @ViewBuilder private var moreMenuShareRow: some View {
-        #if os(iOS)
-        Button {
-            showMoreMenu = false
-            if let url = (vm.playerInfo?.video ?? video).shareURL {
-                presentShareSheet(url: url)
-            }
-        } label: {
-            Label("Share", systemImage: AppSymbol.share)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        Divider()
-        #endif
     }
 
     @ViewBuilder private var moreMenuSleepTimerRow: some View {
@@ -612,6 +484,26 @@ extension PlayerView {
         Divider()
         #endif
     }
+
+    #if !os(tvOS)
+    @ViewBuilder private var moreMenuTranscriptRow: some View {
+        Button {
+            showMoreMenu = false
+            showTranscript = true
+        } label: {
+            HStack {
+                Label("Transcript", systemImage: AppSymbol.transcript)
+                Spacer()
+            }
+            .padding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier(AccessibilityID.Transcript.moreMenuRow)
+        Divider()
+    }
+    #endif
 
     @ViewBuilder private var moreMenuCaptionsRow: some View {
         if !vm.availableCaptions.isEmpty {

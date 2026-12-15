@@ -25,6 +25,41 @@ public struct NextInfo: Sendable, Codable {
     public let relatedVideos: [Video]
     public let likeStatus: LikeStatus
     public let chapters: [Chapter]
+    public var relatedContinuationToken: String?
+    public var details: WatchDetails?
+}
+
+public struct WatchDetails: Sendable, Codable, Equatable {
+    public let title: String
+    public let channelTitle: String
+    public let channelId: String?
+    public let viewCount: Int?
+    public let publishedTimeText: String?
+    public let description: String?
+}
+
+extension WatchDetails {
+    public init(loaded video: Video) {
+        self.init(
+            title: video.hasPlaceholderTitle ? "" : video.title, channelTitle: video.channelTitle,
+            channelId: video.channelId, viewCount: video.viewCount, publishedTimeText: video.publishedTimeText,
+            description: video.description)
+    }
+}
+
+extension Video {
+    public var hasPlaceholderTitle: Bool { title.isEmpty || title == id }
+
+    public func merging(_ details: WatchDetails) -> Video {
+        var merged = self
+        if !details.title.isEmpty { merged.title = details.title }
+        if !details.channelTitle.isEmpty { merged.channelTitle = details.channelTitle }
+        merged.channelId = details.channelId ?? channelId
+        merged.viewCount = details.viewCount ?? viewCount
+        merged.publishedTimeText = details.publishedTimeText ?? publishedTimeText
+        merged.description = details.description ?? description
+        return merged
+    }
 }
 
 // MARK: - Comment

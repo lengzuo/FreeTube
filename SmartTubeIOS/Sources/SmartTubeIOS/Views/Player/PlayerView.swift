@@ -53,9 +53,11 @@ public struct PlayerView: View {
     @State var pipDelegate: PiPDelegate?
     @State var isPiPActive: Bool = false
     @State var isLandscapeLocked = false
+    @State var moreMenuSheetDetent: PresentationDetent = .medium
     var playerLayer: AVPlayerLayer { playerState.playerHostView.playerLayer }
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass
+    @Environment(\.playerControlStripHeight) var controlStripHeight
     #endif
     /// True while the app is backgrounded. Prevents `onDisappear` from calling
     /// `suspend()` when iOS fires it as a side-effect of backgrounding rather
@@ -103,6 +105,20 @@ public struct PlayerView: View {
     @FocusState var audioTrackPickerFocused: Bool
     @FocusState var skipToastButtonFocused: Bool
     #endif
+
+    var reservedStripHeight: CGFloat {
+        #if os(iOS)
+        controlStripHeight
+        #else
+        0
+        #endif
+    }
+
+    var usesControlStrip: Bool { reservedStripHeight > 0 }
+
+    func videoSize(in geo: GeometryProxy) -> CGSize {
+        CGSize(width: geo.size.width, height: max(geo.size.height - reservedStripHeight, 0))
+    }
 
     /// Scales player control icon sizes up on iPad so they're easier to tap.
     var controlScale: CGFloat {

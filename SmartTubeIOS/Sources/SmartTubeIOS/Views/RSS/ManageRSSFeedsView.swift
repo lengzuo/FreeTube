@@ -15,22 +15,26 @@ struct ManageRSSFeedsView: View {
             Group {
                 if isLoading {
                     ProgressView()
+                        .tint(AppTheme.Palette.accent)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if feeds.isEmpty {
-                    ContentUnavailableView(
-                        "No RSS Feeds",
-                        systemImage: "dot.radiowaves.left.and.right",
-                        description: Text("Add a feed from the RSS Feeds screen.")
+                    NightShiftEmptyStateView(
+                        symbol: "dot.radiowaves.left.and.right",
+                        title: "No RSS Feeds",
+                        subtitle: "Add a feed from the RSS Feeds screen."
                     )
                 } else {
                     List {
                         ForEach(feeds) { feed in
                             feedRow(feed)
+                                .nightShiftRow()
                         }
                         .onDelete(perform: deleteFeeds)
                     }
+                    .nightShiftList()
                 }
             }
+            .nightShiftPage()
             .navigationTitle("Manage RSS Feeds")
             #if !os(macOS) && !os(tvOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -48,13 +52,13 @@ struct ManageRSSFeedsView: View {
 
     private func feedRow(_ feed: RSSFeedInfo) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text(feed.title)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                 Text(feed.feedURL.absoluteString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -73,7 +77,7 @@ struct ManageRSSFeedsView: View {
             )
             .labelsHidden()
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, AppTheme.Space.s1)
     }
 
     private func deleteFeeds(at offsets: IndexSet) {

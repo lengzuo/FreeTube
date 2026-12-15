@@ -31,15 +31,24 @@ public struct PlaylistView: View {
     public var body: some View {
         Group {
             if vm.isLoading && vm.videos.isEmpty {
-                ProgressView("Loading…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView {
+                    Text("Loading…", bundle: .module)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                }
+                .tint(AppTheme.Palette.accent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if vm.videos.isEmpty {
                 emptyState
             } else {
                 content
             }
         }
+        .nightShiftPage()
         .navigationTitle(playlistTitle)
+        #if os(iOS)
+        .toolbarBackground(AppTheme.Palette.background, for: .navigationBar)
+        #endif
         .toolbar {
             if playlistId == CurrentQueueStore.playlistID {
                 #if os(iOS) || os(tvOS)
@@ -115,8 +124,8 @@ public struct PlaylistView: View {
                         .onAppear { vm.loadMoreIfNeeded(lastVideo: video) }
                         #else
                         VideoCardView(video: video, compact: true, currentPlaylistId: playlistId)
-                            .padding(.horizontal)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, AppTheme.Layout.pageMargin)
+                            .padding(.vertical, AppTheme.Space.s2)
                             .accessibilityIdentifier("video.card.\(video.id)")
                             .onTapGesture {
                                 #if os(iOS)
@@ -134,10 +143,10 @@ public struct PlaylistView: View {
                             }
                             .onAppear { vm.loadMoreIfNeeded(lastVideo: video) }
                         #endif
-                        Divider().padding(.horizontal)
+                        NightShiftDivider().padding(.horizontal, AppTheme.Layout.pageMargin)
                     }
                     if vm.isLoading {
-                        ProgressView().frame(maxWidth: .infinity).padding()
+                        ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
                     }
                 }
             } else {
@@ -216,7 +225,7 @@ public struct PlaylistView: View {
                 .padding(.vertical, 8)
                 #endif
                 if vm.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).padding()
+                    ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
                 }
             }
         }
@@ -229,14 +238,6 @@ public struct PlaylistView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: AppSymbol.stackLayers)
-                .font(.system(size: 60))
-                .foregroundStyle(.secondary)
-            Text("No videos in this playlist")
-                .font(.headline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        NightShiftEmptyStateView(symbol: AppSymbol.stackLayers, title: "No videos in this playlist")
     }
 }

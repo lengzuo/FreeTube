@@ -163,6 +163,7 @@ extension PlaybackViewModel {
         captionsManager.reset()
         audioManager.reset()
         endCards = []
+        relatedPager.reset(to: nil)
 
         // Push the currently playing video onto the history stack before switching
         if let prev = currentVideo {
@@ -575,6 +576,7 @@ extension PlaybackViewModel {
                 // previous YouTube session so autoplay does not fire a YouTube video when
                 // the download ends. (Bug #224: wrong video played after local file ends.)
                 relatedVideos = []
+                relatedPager.reset(to: nil)
                 hasNext = false
                 #if canImport(UIKit)
                 UIApplication.shared.isIdleTimerDisabled = true
@@ -1389,8 +1391,10 @@ extension PlaybackViewModel {
 
             guard !Task.isCancelled else { return }
 
+            relatedPager.reset(to: nil)
             if let nextInfo, !nextInfo.relatedVideos.isEmpty {
                 relatedVideos = nextInfo.relatedVideos.filter { $0.id != video.id }
+                relatedPager.reset(to: RelatedVideosCursor(nextInfo: nextInfo))
                 hasNext = !relatedVideos.isEmpty
             } else {
                 let fallbackQuery = video.title.isEmpty ? nil : video.title
@@ -1401,6 +1405,7 @@ extension PlaybackViewModel {
                             $0
                         } ?? []
                     hasNext = !relatedVideos.isEmpty
+                    relatedPager.reset(to: searched.flatMap { RelatedVideosCursor(searchQuery: query, results: $0) })
                 }
             }
             // If the related-videos fetch resolved hasNext=false but this is a queue

@@ -23,7 +23,7 @@ extension AuthService {
             "scope": scope,
         ])
 
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await dependencies.send(req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw AuthError.deviceCodeRequestFailed
         }
@@ -105,7 +105,7 @@ extension AuthService {
             "grant_type": "http://oauth.net/grant_type/device/1.0",
         ])
 
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await dependencies.send(req)
         let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
 
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {

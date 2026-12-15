@@ -34,7 +34,7 @@ let videoGridColumns = [
 ]
 let videoGridRowSpacing: CGFloat = 40
 #else
-let videoGridRowSpacing: CGFloat = 12
+let videoGridRowSpacing: CGFloat = AppTheme.Space.s3
 
 /// Fixed (not adaptive) columns avoid the rotation hit-test mismatch of issue #82.
 func videoGridColumns(_ settings: AppSettings, landscape: Bool) -> [GridItem] {
@@ -54,6 +54,20 @@ extension EnvironmentValues {
     var isLandscapeLayout: Bool {
         get { self[IsLandscapeLayoutKey.self] }
         set { self[IsLandscapeLayoutKey.self] = newValue }
+    }
+}
+
+// MARK: - Player control strip
+
+private struct PlayerControlStripHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Height that the watch page reserves below the video for the player's own control strip; 0 = no strip.
+    var playerControlStripHeight: CGFloat {
+        get { self[PlayerControlStripHeightKey.self] }
+        set { self[PlayerControlStripHeightKey.self] = newValue }
     }
 }
 
@@ -92,20 +106,6 @@ extension AppSettings.AccentColorChoice {
         case .pink: return String(localized: "Pink", bundle: .module)
         }
     }
-
-    /// Pre-tinted, because Picker menus re-tint template images with the current accent.
-    var swatch: Image {
-        #if canImport(UIKit)
-        let tint = color.map { UIColor($0) } ?? UIColor(named: "AccentColor") ?? .systemBlue
-        let base = UIImage(systemName: AppSymbol.colorSwatch) ?? UIImage()
-        return Image(uiImage: base.withTintColor(tint, renderingMode: .alwaysOriginal))
-        #else
-        let tint = color.map { NSColor($0) } ?? NSColor(named: "AccentColor") ?? .systemBlue
-        let base = NSImage(systemSymbolName: AppSymbol.colorSwatch, accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [tint]))
-        return Image(nsImage: base ?? NSImage())
-        #endif
-    }
 }
 
 // MARK: - DownloadAlertItem
@@ -142,6 +142,15 @@ enum AppSymbol {
     static let nextChapter = "forward.end.alt.fill"
     static let thumbsUp = "hand.thumbsup"
     static let thumbsDown = "hand.thumbsdown"
+    static let thumbsUpFill = "hand.thumbsup.fill"
+    static let thumbsDownFill = "hand.thumbsdown.fill"
+    static let saveToPlaylist = "text.badge.plus"
+    static let playFill = "play.fill"
+    static let pauseFill = "pause.fill"
+    static let more = "ellipsis"
+    static let skipForward = "forward.fill"
+    static let undo = "arrow.uturn.backward"
+    static let report = "flag"
 
     // MARK: - Actions
     static let checkmark = "checkmark"
@@ -153,13 +162,14 @@ enum AppSymbol {
     static let watchLater = "clock.badge"
     static let audioOnly = "waveform.circle"
     static let transcript = "text.alignleft"
+    static let fillSearch = "arrow.up.left"
+    static let removeCircle = "minus.circle.fill"
 
     // MARK: - Status / info
     static let warning = "exclamationmark.triangle.fill"
     static let clock = "clock"
     static let questionCircle = "questionmark.circle"
     static let qrcode = "qrcode"
-    static let colorSwatch = "circle.fill"
 
     // MARK: - People / account
     static let personCircle = "person.crop.circle"

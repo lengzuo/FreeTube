@@ -36,12 +36,13 @@ private struct ToastModifier: ViewModifier {
     private var toastPill: some View {
         if let text = message {
             Text(text)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(.black.opacity(0.72), in: Capsule())
-                .padding(.bottom, 32)
+                .font(AppTheme.Typography.smallStrong)
+                .foregroundStyle(AppTheme.Palette.text)
+                .padding(.horizontal, AppTheme.Space.s4)
+                .padding(.vertical, AppTheme.Space.s3)
+                .background(AppTheme.Palette.raised, in: Capsule())
+                .overlay(Capsule().stroke(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline))
+                .padding(.bottom, AppTheme.Space.s6)
                 .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
                 .accessibilityIdentifier("player.toast")
         }

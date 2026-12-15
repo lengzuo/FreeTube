@@ -46,195 +46,25 @@ struct PlayerControlsOverlay: View {
     #endif
     @Environment(SettingsStore.self) var store
     @Environment(\.dismiss) var dismiss
-    var isCompact = false
-
-    private var compactSpacerMinimum: CGFloat? {
-        isCompact ? 0 : nil
-    }
+    @Environment(\.playerControlStripHeight) var controlStripHeight
+    @Environment(\.playerShowsQuickAccessRow) var showsQuickAccessRow
+    var usesControlStrip: Bool { controlStripHeight > 0 }
 
     var body: some View {
-        VStack {
-            // Top bar: back + title
-            HStack {
-                #if os(tvOS)
-                tvOverlayControl(
-                    highlighted: highlightedControl == .back,
-                    scale: 1.5,
-                    shadowRadius: 12,
-                    identifier: "player.backButton",
-                    width: 64,
-                    height: 64
-                ) {
-                    Image(systemName: AppSymbol.chevronLeft)
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                }
-                #else
-                Button {
-                    #if os(iOS)
-                    if store.settings.miniPlayerEnabled { playerState.minimize() } else { playerState.stop() }
-                    #else
-                    vm.stop()
-                    withAnimation(.none) { dismiss() }
-                    #endif
-                } label: {
-                    Image(systemName: AppSymbol.chevronLeft)
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .padding(12)
-                        .background(.black.opacity(0.4))
-                        .clipShape(Circle())
-                }
-                .accessibilityIdentifier("player.backButton")
-                #endif
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(vm.playerInfo?.video.title ?? video.title)
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("player.titleLabel")
-                    let channelId = vm.playerInfo?.video.channelId ?? video.channelId
-                    let channelTitle = vm.playerInfo?.video.channelTitle ?? video.channelTitle
-                    #if os(tvOS)
-                    tvOverlayControl(
-                        highlighted: highlightedControl == .channel,
-                        scale: 1.5,
-                        shadowRadius: 12,
-                        identifier: "player.channelName",
-                        enabled: channelId?.isEmpty == false
-                    ) {
-                        Text(channelTitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
-                            .lineLimit(1)
-                    }
-                    #else
-                    Button {
-                        guard let cid = channelId, !cid.isEmpty else { return }
-                        #if os(iOS)
-                        // PlayerView is presented via fullScreenCover — there is no
-                        // NavigationStack, so setting channelDestination is a no-op.
-                        // Post the shared notification instead (same path as VideoCardView),
-                        // then dismiss the player so the parent can push ChannelView.
-                        NotificationCenter.default.post(
-                            name: .openChannel,
-                            object: nil,
-                            userInfo: ["channelId": cid]
-                        )
-                        dismiss()
-                        #else
-                        channelDestination = ChannelDestination(channelId: cid)
-                        #endif
-                    } label: {
-                        Text(channelTitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
-                            .lineLimit(1)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("player.channelName")
-                    .disabled(channelId == nil || channelId?.isEmpty == true)
-                    #endif
-                }
-                Spacer()
-                #if os(iOS)
-                // Picture-in-Picture button — shown when PiP is enabled in settings and supported on this device
-                if store.settings.pipEnabled, let pip = pipController {
-                    Button {
-                        if isPiPActive {
-                            pip.stopPictureInPicture()
-                        } else {
-                            pip.startPictureInPicture()
-                        }
-                    } label: {
-                        Image(systemName: isPiPActive ? "pip.exit" : "pip.enter")
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(.white)
-                            .padding(8)
-                            .background(.black.opacity(0.4))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("player.pipButton")
-                }
-                // AirPlay route picker
-                AirPlayRoutePickerView()
-                    .frame(width: 40, height: 40)
-                    .accessibilityIdentifier("player.airPlayButton")
-                #endif
-                // Share / Download menu
-                #if os(tvOS)
-                tvOverlayControl(
-                    highlighted: highlightedControl == .more,
-                    scale: 1.5,
-                    shadowRadius: 12,
-                    identifier: "player.moreButton",
-                    width: 64,
-                    height: 64
-                ) {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 18 * controlScale))
-                        .foregroundStyle(.white)
-                }
-                #else
-                Button {
-                    controlsLog.notice(
-                        "[menu] ... button tapped — controlsVisible=\(vm.controlsVisible) showMoreMenu=\(showMoreMenu)")
-                    showMoreMenu = true
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 18 * controlScale))
-                        .foregroundStyle(.white)
-                        .padding(8)
-                        .background(.black.opacity(0.4))
-                        .clipShape(Circle())
-                }
-                .accessibilityIdentifier("player.moreButton")
-                .buttonStyle(.plain)
-                #endif
+        VStack(spacing: usesControlStrip ? 0 : nil) {
+            if !usesControlStrip {
+                topBar
             }
-            .padding(.horizontal, 20)
-            #if os(tvOS)
-            .padding(.top, 0)
-            #else
-            .padding(.top, isCompact ? 0 : max(safeAreaInsets.top, 20))
-            #endif
 
-            Spacer(minLength: compactSpacerMinimum)
+            Spacer(minLength: usesControlStrip ? 0 : nil)
 
-            // Centre: rewind / play-pause / forward
-            HStack(spacing: 40) {
-                #if os(tvOS)
-                seekButton(
-                    symbol: "gobackward.\(store.settings.seekBackSeconds)",
-                    seconds: -Double(store.settings.seekBackSeconds),
-                    tvHighlighted: highlightedControl == .seekBack)
-                #else
-                seekButton(
-                    symbol: "gobackward.\(store.settings.seekBackSeconds)",
-                    seconds: -Double(store.settings.seekBackSeconds))
-                #endif
-                playPauseButton
-                #if os(tvOS)
-                seekButton(
-                    symbol: "goforward.\(store.settings.seekForwardSeconds)",
-                    seconds: Double(store.settings.seekForwardSeconds),
-                    tvHighlighted: highlightedControl == .seekForward)
-                #else
-                seekButton(
-                    symbol: "goforward.\(store.settings.seekForwardSeconds)",
-                    seconds: Double(store.settings.seekForwardSeconds))
-                #endif
-            }
-            .disabled(vm.isLoading)
-            .opacity(vm.isLoading ? 0.3 : 1)
+            centreTransport
 
-            Spacer(minLength: compactSpacerMinimum)
+            Spacer(minLength: usesControlStrip ? 0 : nil)
 
-            // Bottom: progress bar + prev/next
-            VStack(spacing: isCompact ? 0 : 8) {
+            VStack(spacing: usesControlStrip ? 0 : 8) {
                 // Current chapter title — shown whenever chapters are available
-                if !isCompact, let chapter = vm.currentChapter {
+                if let chapter = vm.currentChapter {
                     Text(chapter.title)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.white.opacity(0.9))
@@ -245,43 +75,43 @@ struct PlayerControlsOverlay: View {
                 }
                 progressBar
                 #if !os(tvOS)
-                if !isCompact {
-                    quickAccessButtonRow
-                }
+                fittingQuickAccessRow
                 #endif
                 HStack {
-                    // Previous video button
-                    #if os(tvOS)
-                    tvOverlayControl(
-                        highlighted: highlightedControl == .prevVideo,
-                        scale: 1.55,
-                        shadowRadius: 14,
-                        identifier: "player.prevBtn",
-                        enabled: vm.hasPrevious && !vm.isLoading,
-                        width: 64,
-                        height: 64
-                    ) {
-                        Image(systemName: AppSymbol.previousTrack)
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
+                    if !usesControlStrip {
+                        // Previous video button
+                        #if os(tvOS)
+                        tvOverlayControl(
+                            highlighted: highlightedControl == .prevVideo,
+                            scale: 1.55,
+                            shadowRadius: 14,
+                            identifier: AccessibilityID.PlayerStrip.standard.previous,
+                            enabled: vm.hasPrevious && !vm.isLoading,
+                            width: 64,
+                            height: 64
+                        ) {
+                            Image(systemName: AppSymbol.previousTrack)
+                                .font(.system(size: 18 * controlScale))
+                                .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
+                        }
+                        #else
+                        Button {
+                            vm.playPrevious()
+                        } label: {
+                            Image(systemName: AppSymbol.previousTrack)
+                                .font(.system(size: 18 * controlScale))
+                                .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
+                                #if os(iOS)
+                            .padding(8)
+                            .background(.black.opacity(0.4))
+                            .clipShape(Circle())
+                                #endif
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!vm.hasPrevious || vm.isLoading)
+                        .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.previous)
+                        #endif
                     }
-                    #else
-                    Button {
-                        vm.playPrevious()
-                    } label: {
-                        Image(systemName: AppSymbol.previousTrack)
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
-                            #if os(iOS)
-                        .padding(8)
-                        .background(.black.opacity(0.4))
-                        .clipShape(Circle())
-                            #endif
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!vm.hasPrevious || vm.isLoading)
-                    .accessibilityIdentifier("player.prevBtn")
-                    #endif
 
                     // Previous chapter button — only present when the video has chapters
                     if !vm.chapters.isEmpty {
@@ -384,40 +214,46 @@ struct PlayerControlsOverlay: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("player.audioOnlyButton")
+
+                    if usesControlStrip {
+                        topAccessories
+                    }
                     #endif
 
-                    // Next video button
-                    #if os(tvOS)
-                    tvOverlayControl(
-                        highlighted: highlightedControl == .nextVideo,
-                        scale: 1.55,
-                        shadowRadius: 14,
-                        identifier: "player.nextBtn",
-                        enabled: vm.hasNext,
-                        width: 64,
-                        height: 64
-                    ) {
-                        Image(systemName: AppSymbol.nextTrack)
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
+                    if !usesControlStrip {
+                        // Next video button
+                        #if os(tvOS)
+                        tvOverlayControl(
+                            highlighted: highlightedControl == .nextVideo,
+                            scale: 1.55,
+                            shadowRadius: 14,
+                            identifier: AccessibilityID.PlayerStrip.standard.next,
+                            enabled: vm.hasNext,
+                            width: 64,
+                            height: 64
+                        ) {
+                            Image(systemName: AppSymbol.nextTrack)
+                                .font(.system(size: 18 * controlScale))
+                                .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
+                        }
+                        #else
+                        Button {
+                            vm.playNext()
+                        } label: {
+                            Image(systemName: AppSymbol.nextTrack)
+                                .font(.system(size: 18 * controlScale))
+                                .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
+                                #if os(iOS)
+                            .padding(8)
+                            .background(.black.opacity(0.4))
+                            .clipShape(Circle())
+                                #endif
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!vm.hasNext)
+                        .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.next)
+                        #endif
                     }
-                    #else
-                    Button {
-                        vm.playNext()
-                    } label: {
-                        Image(systemName: AppSymbol.nextTrack)
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
-                            #if os(iOS)
-                        .padding(8)
-                        .background(.black.opacity(0.4))
-                        .clipShape(Circle())
-                            #endif
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!vm.hasNext)
-                    .accessibilityIdentifier("player.nextBtn")
-                    #endif
                 }
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.8))
@@ -427,11 +263,11 @@ struct PlayerControlsOverlay: View {
                 .padding(.horizontal, 20)
                 #endif
             }
-            .padding(.bottom, isCompact ? 4 : 20)
+            .padding(.bottom, usesControlStrip ? AppTheme.Space.s1 : 20)
         }
         .background(
             LinearGradient(
-                gradient: isCompact ? Self.compactScrim : Self.fullScrim,
+                colors: [.black.opacity(0.6), .clear, .clear, .black.opacity(0.6)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -451,6 +287,55 @@ struct PlayerControlsOverlay: View {
 // MARK: - Control element views
 
 extension PlayerControlsOverlay {
+
+    var topBar: some View {
+        HStack {
+            backAndTitle
+            Spacer()
+            #if os(iOS)
+            topAccessories
+            #endif
+            moreMenuButton
+        }
+        .padding(.horizontal, 20)
+        #if os(tvOS)
+        .padding(.top, 0)
+        #else
+        .padding(.top, max(safeAreaInsets.top, 20))
+        #endif
+    }
+
+    var centreTransport: some View {
+        HStack(spacing: 40) {
+            if !usesControlStrip {
+                #if os(tvOS)
+                seekButton(
+                    symbol: "gobackward.\(store.settings.seekBackSeconds)",
+                    seconds: -Double(store.settings.seekBackSeconds),
+                    tvHighlighted: highlightedControl == .seekBack)
+                #else
+                seekButton(
+                    symbol: "gobackward.\(store.settings.seekBackSeconds)",
+                    seconds: -Double(store.settings.seekBackSeconds))
+                #endif
+            }
+            playPauseButton
+            if !usesControlStrip {
+                #if os(tvOS)
+                seekButton(
+                    symbol: "goforward.\(store.settings.seekForwardSeconds)",
+                    seconds: Double(store.settings.seekForwardSeconds),
+                    tvHighlighted: highlightedControl == .seekForward)
+                #else
+                seekButton(
+                    symbol: "goforward.\(store.settings.seekForwardSeconds)",
+                    seconds: Double(store.settings.seekForwardSeconds))
+                #endif
+            }
+        }
+        .disabled(vm.isLoading)
+        .opacity(vm.isLoading ? 0.3 : 1)
+    }
 
     #if os(tvOS)
     /// The outer player routes remote input; labels avoid tvOS 26's forced Liquid Glass button chrome.
@@ -498,7 +383,7 @@ extension PlayerControlsOverlay {
             vm.togglePlayPause()
         } label: {
             playPauseIcon
-                .padding(12)
+                .padding(usesControlStrip ? 0 : 12)
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
@@ -523,7 +408,8 @@ extension PlayerControlsOverlay {
             scale: 1.55,
             shadowOpacity: 0.6,
             shadowRadius: 7,
-            identifier: seconds < 0 ? "player.seekBackButton" : "player.seekForwardButton",
+            identifier: seconds < 0
+                ? AccessibilityID.PlayerStrip.standard.seekBack : AccessibilityID.PlayerStrip.standard.seekForward,
             width: 72,
             height: 72
         ) {
@@ -538,7 +424,9 @@ extension PlayerControlsOverlay {
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
-        .accessibilityIdentifier(seconds < 0 ? "player.seekBackButton" : "player.seekForwardButton")
+        .accessibilityIdentifier(
+            seconds < 0
+                ? AccessibilityID.PlayerStrip.standard.seekBack : AccessibilityID.PlayerStrip.standard.seekForward)
         #endif
     }
 
@@ -689,13 +577,13 @@ extension PlayerControlsOverlay {
         GeometryReader { geo in
             let hPad: CGFloat = 20
             let trackW = geo.size.width - hPad * 2
-            ForEach(vm.sponsorSegments) { seg in
-                let x = hPad + trackW * CGFloat(seg.start / max(vm.duration, 1))
-                let w = trackW * CGFloat((seg.end - seg.start) / max(vm.duration, 1))
+            let marks = SegmentBarGeometry.marks(for: vm.sponsorSegments, duration: vm.duration)
+            ForEach(marks.indices, id: \.self) { index in
+                let width = trackW * CGFloat(marks[index].end - marks[index].start)
                 Rectangle()
-                    .fill(seg.category.color.opacity(0.8))
-                    .frame(width: max(w, 2), height: 4)
-                    .position(x: x + w / 2, y: geo.size.height / 2)
+                    .fill(marks[index].category.color.opacity(0.8))
+                    .frame(width: max(width, 2), height: 4)
+                    .position(x: hPad + trackW * CGFloat(marks[index].start) + width / 2, y: geo.size.height / 2)
             }
         }
     }
@@ -803,13 +691,12 @@ extension PlayerView {
                 Button {
                     vm.retryLoad()
                 } label: {
-                    Text("Try Again")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 8)
-                        .background(Color.white)
-                        .clipShape(Capsule())
+                    Text("Try Again", bundle: .module)
+                        .font(AppTheme.Typography.bodyStrong)
+                        .foregroundStyle(AppTheme.Palette.onAccent)
+                        .padding(.horizontal, AppTheme.Space.s5)
+                        .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
+                        .background(AppTheme.Palette.accentFill, in: Capsule())
                 }
                 .accessibilityIdentifier("player.retryButton")
             }
@@ -823,20 +710,6 @@ extension PlayerView {
         .padding()
         .accessibilityIdentifier(isIPBlock ? "player.ipBlockBanner" : "player.errorBanner")
     }
-}
-
-// MARK: - Control scrims
-
-extension PlayerControlsOverlay {
-    static let fullScrim = Gradient(colors: [.black.opacity(0.6), .clear, .clear, .black.opacity(0.6)])
-
-    static let compactScrim = Gradient(stops: [
-        .init(color: .black.opacity(0.8), location: 0),
-        .init(color: .black.opacity(0.6), location: 0.45),
-        .init(color: .clear, location: 0.6),
-        .init(color: .clear, location: 0.7),
-        .init(color: .black.opacity(0.6), location: 1),
-    ])
 }
 
 #if !os(tvOS)
@@ -904,14 +777,6 @@ extension PlayerControlsOverlay {
             ?? (vm.pendingQualityLabel.isEmpty ? "Auto" : vm.pendingQualityLabel)
     }
 
-    private var audioTrackLabel: String {
-        vm.selectedAudioTrack.map { $0.languageCode } ?? "Auto"
-    }
-
-    private var sleepTimerLabel: String {
-        vm.sleepTimerMinutes.map { "\($0) min" } ?? "Off"
-    }
-
     // MARK: - Single pill button
 
     @ViewBuilder
@@ -949,15 +814,164 @@ private struct SignInButtonView: View {
         Button {
             showSignIn = true
         } label: {
-            Text("Sign In")
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.black)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-                .background(Color.white)
-                .clipShape(Capsule())
+            Text("Sign In", bundle: .module)
+                .font(AppTheme.Typography.bodyStrong)
+                .foregroundStyle(AppTheme.Palette.onAccent)
+                .padding(.horizontal, AppTheme.Space.s5)
+                .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
+                .background(AppTheme.Palette.accentFill, in: Capsule())
         }
         .accessibilityIdentifier("player.signInButton")
         .sheet(isPresented: $showSignIn) { SignInView() }
+    }
+}
+
+extension PlayerControlsOverlay {
+    @ViewBuilder var backAndTitle: some View {
+        #if os(tvOS)
+        tvOverlayControl(
+            highlighted: highlightedControl == .back,
+            scale: 1.5,
+            shadowRadius: 12,
+            identifier: AccessibilityID.PlayerStrip.standard.back,
+            width: 64,
+            height: 64
+        ) {
+            Image(systemName: AppSymbol.chevronLeft)
+                .font(.title2)
+                .foregroundStyle(.white)
+        }
+        #else
+        Button {
+            #if os(iOS)
+            if store.settings.miniPlayerEnabled { playerState.minimize() } else { playerState.stop() }
+            #else
+            vm.stop()
+            withAnimation(.none) { dismiss() }
+            #endif
+        } label: {
+            Image(systemName: AppSymbol.chevronLeft)
+                .font(.title2)
+                .foregroundStyle(.white)
+                .padding(12)
+                .background(.black.opacity(0.4))
+                .clipShape(Circle())
+        }
+        .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.back)
+        #endif
+        VStack(alignment: .leading, spacing: 2) {
+            Text(vm.playerInfo?.video.title ?? video.title)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .accessibilityIdentifier(AccessibilityID.Player.titleLabel)
+            let channelId = vm.playerInfo?.video.channelId ?? video.channelId
+            let channelTitle = vm.playerInfo?.video.channelTitle ?? video.channelTitle
+            #if os(tvOS)
+            tvOverlayControl(
+                highlighted: highlightedControl == .channel,
+                scale: 1.5,
+                shadowRadius: 12,
+                identifier: AccessibilityID.Player.channelName,
+                enabled: channelId?.isEmpty == false
+            ) {
+                Text(channelTitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(1)
+            }
+            #else
+            Button {
+                guard let cid = channelId, !cid.isEmpty else { return }
+                #if os(iOS)
+                // PlayerView is presented via fullScreenCover — there is no
+                // NavigationStack, so setting channelDestination is a no-op.
+                // Post the shared notification instead (same path as VideoCardView),
+                // then dismiss the player so the parent can push ChannelView.
+                NotificationCenter.default.post(
+                    name: .openChannel,
+                    object: nil,
+                    userInfo: ["channelId": cid]
+                )
+                dismiss()
+                #else
+                channelDestination = ChannelDestination(channelId: cid)
+                #endif
+            } label: {
+                Text(channelTitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityID.Player.channelName)
+            .disabled(channelId == nil || channelId?.isEmpty == true)
+            #endif
+        }
+    }
+}
+
+#if os(iOS)
+extension PlayerControlsOverlay {
+    @ViewBuilder var topAccessories: some View {
+        // Picture-in-Picture button — shown when PiP is enabled in settings and supported on this device
+        if store.settings.pipEnabled, let pip = pipController {
+            Button {
+                if isPiPActive {
+                    pip.stopPictureInPicture()
+                } else {
+                    pip.startPictureInPicture()
+                }
+            } label: {
+                Image(systemName: isPiPActive ? "pip.exit" : "pip.enter")
+                    .font(.system(size: 18 * controlScale))
+                    .foregroundStyle(.white)
+                    .padding(8)
+                    .background(.black.opacity(0.4))
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityID.Player.pipButton)
+        }
+        // AirPlay route picker
+        AirPlayRoutePickerView()
+            .frame(width: 40, height: 40)
+            .accessibilityIdentifier(AccessibilityID.Player.airPlayButton)
+    }
+}
+#endif
+
+extension PlayerControlsOverlay {
+    @ViewBuilder var moreMenuButton: some View {
+        // Share / Download menu
+        #if os(tvOS)
+        tvOverlayControl(
+            highlighted: highlightedControl == .more,
+            scale: 1.5,
+            shadowRadius: 12,
+            identifier: AccessibilityID.PlayerStrip.standard.more,
+            width: 64,
+            height: 64
+        ) {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 18 * controlScale))
+                .foregroundStyle(.white)
+        }
+        #else
+        Button {
+            controlsLog.notice(
+                "[menu] ... button tapped — controlsVisible=\(vm.controlsVisible) showMoreMenu=\(showMoreMenu)")
+            showMoreMenu = true
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 18 * controlScale))
+                .foregroundStyle(.white)
+                .padding(8)
+                .background(.black.opacity(0.4))
+                .clipShape(Circle())
+        }
+        .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.more)
+        .buttonStyle(.plain)
+        #endif
     }
 }

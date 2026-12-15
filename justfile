@@ -36,6 +36,13 @@ doc-links:
 build:
     xcodebuild build -workspace {{workspace}} -scheme FreeTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
 
+# build a signed simulator app (an unsigned `just build` app cannot write to the Keychain), install it and start it
+run-sim:
+    xcodebuild build -workspace {{workspace}} -scheme FreeTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} CODE_SIGN_IDENTITY=- -quiet
+    xcrun simctl boot "{{sim}}" 2>/dev/null || true
+    xcrun simctl install "{{sim}}" {{derived}}/Build/Products/Debug-iphonesimulator/SmartTube.app
+    xcrun simctl launch "{{sim}}" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' {{derived}}/Build/Products/Debug-iphonesimulator/SmartTube.app/Info.plist)"
+
 build-tvos:
     xcodebuild build -workspace {{workspace}} -scheme "FreeTube TV" -destination "platform=tvOS Simulator,name={{tv_sim}}" -derivedDataPath {{derived}} CODE_SIGNING_ALLOWED=NO -quiet
 
