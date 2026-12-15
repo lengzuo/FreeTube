@@ -23,7 +23,7 @@ let authLog = CrashlyticsLogger(category: "Auth")
 //  4. Poll https://oauth2.googleapis.com/token every `interval` seconds until
 //     the user approves or cancels.
 //
-// No redirect URI, no registered client ID, no ASWebAuthenticationSession.
+// No redirect URI, no registered client ID.
 
 @MainActor
 @Observable
