@@ -14,6 +14,7 @@ public struct SearchView: View {
     @State private var channelDestination: ChannelDestination?
     @State private var showFilterSheet = false
     @FocusState private var isSearchFocused: Bool
+    @ScaledMetric(relativeTo: .callout) private var rowIconWidth: CGFloat = 20
     #if os(iOS)
     @Environment(PlayerRouter.self) private var playerRouter
     #endif
@@ -23,7 +24,7 @@ public struct SearchView: View {
     public var body: some View {
         VStack(spacing: 0) {
             searchBar
-            Divider()
+            Rectangle().fill(AppTheme.Palette.border).frame(height: AppTheme.Layout.hairline)
             if !vm.query.isEmpty {
                 filterChipsRow
             }
@@ -49,6 +50,7 @@ public struct SearchView: View {
                 #endif
             }
         }
+        .nightShiftPage()
         #if os(tvOS)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $selectedVideo) { video in
@@ -79,27 +81,38 @@ public struct SearchView: View {
 
     private var searchBar: some View {
         @Bindable var vm = vm
-        return HStack(spacing: 8) {
+        return HStack(spacing: AppTheme.Space.s2) {
             Image(systemName: AppSymbol.search)
-                .foregroundStyle(.secondary)
-            TextField("Search YouTube", text: $vm.query)
-                .focused($isSearchFocused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("search.bar")
-                #if os(iOS)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
+            TextField(
+                text: $vm.query,
+                prompt: Text("Search YouTube", bundle: .module).foregroundStyle(AppTheme.Palette.textMuted)
+            ) {
+                Text("Search YouTube", bundle: .module)
+            }
+            .font(AppTheme.Typography.body)
+            .foregroundStyle(AppTheme.Palette.text)
+            .focused($isSearchFocused)
+            .submitLabel(.search)
+            .autocorrectionDisabled()
+            .accessibilityIdentifier("search.bar")
+            #if os(iOS)
             .textInputAutocapitalization(.never)
-                #endif
-                .onSubmit {
-                    vm.search()
-                    isSearchFocused = false
-                }
+            #endif
+            .onSubmit {
+                vm.search()
+                isSearchFocused = false
+            }
             if !vm.query.isEmpty {
                 Button {
                     vm.query = ""
                 } label: {
                     Image(systemName: AppSymbol.xmarkCircle)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                        .frame(
+                            minWidth: AppTheme.Layout.minimumTouchTarget, minHeight: AppTheme.Layout.minimumTouchTarget
+                        )
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("search.clearButton")
@@ -111,15 +124,22 @@ public struct SearchView: View {
                     systemName: vm.filter.isDefault
                         ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
                 )
-                .foregroundStyle(vm.filter.isDefault ? .secondary : Color.accentColor)
+                .foregroundStyle(vm.filter.isDefault ? AppTheme.Palette.textSecondary : AppTheme.Palette.accent)
+                .frame(minWidth: AppTheme.Layout.minimumTouchTarget, minHeight: AppTheme.Layout.minimumTouchTarget)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("search.filterButton")
         }
-        .padding(10)
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-        .padding(.horizontal)
-        .padding(.vertical, 8)
+        .padding(.leading, AppTheme.Space.s3)
+        .padding(.trailing, AppTheme.Space.s1)
+        .background(AppTheme.Palette.surface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                .stroke(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline)
+        )
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
+        .padding(.vertical, AppTheme.Space.s2)
     }
 
     // MARK: - Active filter chips
@@ -128,7 +148,7 @@ public struct SearchView: View {
     private var filterChipsRow: some View {
         if !vm.filter.isDefault {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppTheme.Space.s2) {
                     if vm.filter.sortOrder != .relevance {
                         FilterChip(label: LocalizedStringKey(vm.filter.sortOrder.label)) {
                             var f = vm.filter
@@ -158,10 +178,10 @@ public struct SearchView: View {
                         }
                     }
                 }
-                .padding(.horizontal)
-                .padding(.vertical, 6)
+                .padding(.horizontal, AppTheme.Layout.pageMargin)
+                .padding(.vertical, AppTheme.Space.s2)
             }
-            Divider()
+            Rectangle().fill(AppTheme.Palette.border).frame(height: AppTheme.Layout.hairline)
         }
     }
 
@@ -177,7 +197,7 @@ public struct SearchView: View {
             .filter { !hideVideoPremieres || !$0.isUpcoming }
         return ScrollView {
             if vm.isLoading && vm.results.isEmpty {
-                ProgressView().frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
             }
             VideoGridSection(
                 videos: displayResults,
@@ -197,7 +217,7 @@ public struct SearchView: View {
                 loadMore: vm.loadMore
             )
             if vm.isLoading && !vm.results.isEmpty {
-                ProgressView().frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
             }
         }
         .accessibilityIdentifier("search.results")
@@ -215,27 +235,33 @@ public struct SearchView: View {
         return List {
             // History section — only shown when there are matching entries
             if !vm.filteredHistory.isEmpty {
-                Section(header: Text("Recent").font(.caption).foregroundStyle(.secondary)) {
+                Section(header: NightShiftSectionHeader(title: "Recent")) {
                     ForEach(vm.filteredHistory) { entry in
                         Button {
                             vm.query = entry.query
                             vm.search()
                             isSearchFocused = false
                         } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "clock")
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 20)
+                            HStack(spacing: AppTheme.Space.s3) {
+                                Image(systemName: AppSymbol.clock)
+                                    .foregroundStyle(AppTheme.Palette.textSecondary)
+                                    .frame(width: rowIconWidth)
                                 Text(entry.query)
-                                    .foregroundStyle(.primary)
+                                    .font(AppTheme.Typography.body)
+                                    .foregroundStyle(AppTheme.Palette.text)
                                 Spacer()
                                 #if os(iOS)
                                 Button {
                                     vm.removeHistoryEntry(entry.query)
                                 } label: {
                                     Image(systemName: AppSymbol.xmark)
-                                        .foregroundStyle(.secondary)
-                                        .font(.caption)
+                                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                                        .font(AppTheme.Typography.small)
+                                        .frame(
+                                            minWidth: AppTheme.Layout.minimumTouchTarget,
+                                            minHeight: AppTheme.Layout.minimumTouchTarget
+                                        )
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Remove \(entry.query) from history")
@@ -250,36 +276,47 @@ public struct SearchView: View {
                         vm.clearHistory()
                     } label: {
                         Text("Clear History")
-                            .font(.subheadline)
-                            .frame(maxWidth: .infinity)
+                            .font(AppTheme.Typography.body)
+                            .foregroundStyle(AppTheme.Palette.danger)
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.minimumTouchTarget)
                     }
                     .accessibilityIdentifier("search.history.clearAll")
+                    #if !os(tvOS)
+                    .listRowSeparator(.hidden, edges: .bottom)
+                    #endif
                 }
             }
 
             // Suggestions / Recommended section (existing behaviour)
-            Section(header: Text(suggestionsHeader).font(.caption).foregroundStyle(.secondary)) {
+            Section(header: NightShiftSectionHeader(title: LocalizedStringKey(suggestionsHeader))) {
                 ForEach(vm.suggestions, id: \.self) { suggestion in
                     Button {
                         vm.query = suggestion
                         vm.search()
                         isSearchFocused = false
                     } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: AppTheme.Space.s3) {
                             Image(systemName: AppSymbol.search)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 20)
+                                .foregroundStyle(AppTheme.Palette.textSecondary)
+                                .frame(width: rowIconWidth)
                             Text(suggestion)
-                                .foregroundStyle(.primary)
+                                .font(AppTheme.Typography.body)
+                                .foregroundStyle(AppTheme.Palette.text)
                             Spacer()
                             Button {
                                 vm.query = suggestion
                             } label: {
-                                Image(systemName: "arrow.up.left")
-                                    .foregroundStyle(.secondary)
-                                    .font(.caption)
+                                Image(systemName: AppSymbol.fillSearch)
+                                    .foregroundStyle(AppTheme.Palette.textSecondary)
+                                    .font(AppTheme.Typography.small)
+                                    .frame(
+                                        minWidth: AppTheme.Layout.minimumTouchTarget,
+                                        minHeight: AppTheme.Layout.minimumTouchTarget
+                                    )
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Fill search field with \(suggestion)", bundle: .module))
                         }
                         .contentShape(Rectangle())
                     }
@@ -288,6 +325,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.plain)
+        .nightShiftList()
         .accessibilityIdentifier("search.suggestionsContainer")
         // Tapping empty list space (outside a row) must dismiss the keyboard.
         // Task #202: the resultsView and noResultsView already had this gesture
@@ -297,31 +335,11 @@ public struct SearchView: View {
         .onTapGesture { isSearchFocused = false }
     }
 
-    private var placeholderView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: AppSymbol.search)
-                .font(.system(size: 60))
-                .foregroundStyle(.secondary)
-            Text("Search for videos, channels & playlists")
-                .font(.headline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
-    }
-
     private var noResultsView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: AppSymbol.questionCircle)
-                .font(.system(size: 60))
-                .foregroundStyle(.secondary)
-            Text("No results for \"\(vm.query)\"")
-                .font(.headline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        NightShiftEmptyStateView(
+            symbol: AppSymbol.questionCircle,
+            title: "No results for \"\(vm.query)\""
+        )
         #if os(iOS)
         .contentShape(Rectangle())
         .onTapGesture { isSearchFocused = false }
@@ -336,18 +354,20 @@ private struct FilterChip: View {
     let onRemove: () -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
-            Text(label)
-                .font(.caption)
-            Button(action: onRemove) {
+        Button(action: onRemove) {
+            HStack(spacing: AppTheme.Space.s1) {
+                Text(label, bundle: .module)
+                    .font(AppTheme.Typography.smallStrong)
                 Image(systemName: AppSymbol.xmark)
-                    .font(.caption2)
+                    .font(AppTheme.Typography.small)
             }
+            .padding(.horizontal, AppTheme.Space.s3)
+            .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
+            .background(AppTheme.Palette.accentFill, in: Capsule())
+            .foregroundStyle(AppTheme.Palette.onAccent)
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.tint.opacity(0.15), in: Capsule())
-        .foregroundStyle(.tint)
+        .buttonStyle(.plain)
     }
 }
 
@@ -378,6 +398,7 @@ struct SearchFilterSheet: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }
+                .nightShiftRow()
 
                 Section("Upload date") {
                     Picker("Upload date", selection: $draft.uploadDate) {
@@ -388,6 +409,7 @@ struct SearchFilterSheet: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }
+                .nightShiftRow()
 
                 Section(String(localized: "search.filter.type", bundle: .module)) {
                     Picker(String(localized: "search.filter.type", bundle: .module), selection: $draft.type) {
@@ -398,6 +420,7 @@ struct SearchFilterSheet: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }
+                .nightShiftRow()
 
                 Section("Duration") {
                     Picker("Duration", selection: $draft.duration) {
@@ -408,7 +431,9 @@ struct SearchFilterSheet: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }
+                .nightShiftRow()
             }
+            .nightShiftList()
             .navigationTitle("Search filters")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

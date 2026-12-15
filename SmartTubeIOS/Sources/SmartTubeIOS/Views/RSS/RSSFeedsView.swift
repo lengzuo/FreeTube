@@ -25,12 +25,18 @@ struct RSSFeedsView: View {
             // Inline header — shown because LibraryView hides the navigation bar globally.
             HStack {
                 Text("RSS Feeds")
-                    .font(.headline)
+                    .font(AppTheme.Typography.h4)
+                    .foregroundStyle(AppTheme.Palette.text)
                 Spacer()
                 Button {
                     showManageFeeds = true
                 } label: {
                     Image(systemName: "list.bullet.indent")
+                        .foregroundStyle(AppTheme.Palette.text)
+                        .frame(
+                            minWidth: AppTheme.Layout.minimumTouchTarget, minHeight: AppTheme.Layout.minimumTouchTarget
+                        )
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Manage RSS Feeds")
                 .accessibilityIdentifier("rss.manageFeedsButton")
@@ -38,18 +44,23 @@ struct RSSFeedsView: View {
                     showAddFeed = true
                 } label: {
                     Image(systemName: "plus")
+                        .foregroundStyle(AppTheme.Palette.text)
+                        .frame(
+                            minWidth: AppTheme.Layout.minimumTouchTarget, minHeight: AppTheme.Layout.minimumTouchTarget
+                        )
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Add RSS Feed")
                 .accessibilityIdentifier("rss.addFeedButton")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            Divider()
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+            NightShiftDivider()
             #endif
 
             Group {
                 if vm.isLoading && vm.videos.isEmpty {
                     ProgressView()
+                        .tint(AppTheme.Palette.accent)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if vm.videos.isEmpty {
                     emptyState
@@ -58,6 +69,7 @@ struct RSSFeedsView: View {
                 }
             }
         }
+        .nightShiftPage()
         .sheet(isPresented: $showAddFeed, onDismiss: { vm.load() }) {
             AddRSSFeedView()
         }
@@ -80,27 +92,13 @@ struct RSSFeedsView: View {
     // MARK: - Empty State
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "dot.radiowaves.left.and.right")
-                .font(.system(size: 56))
-                .foregroundStyle(.secondary)
-            Text("No RSS Feeds")
-                .font(.title3)
-                .fontWeight(.semibold)
-            Text("Add a YouTube channel RSS feed to see videos here.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-            Button {
-                showAddFeed = true
-            } label: {
-                Label("Add RSS Feed", systemImage: "plus")
-            }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("rss.emptyAddFeedButton")
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        NightShiftEmptyStateView(
+            symbol: "dot.radiowaves.left.and.right",
+            title: "No RSS Feeds",
+            subtitle: "Add a YouTube channel RSS feed to see videos here.",
+            actionTitle: "Add RSS Feed",
+            actionIdentifier: "rss.emptyAddFeedButton"
+        ) { showAddFeed = true }
     }
 
     // MARK: - Video List
@@ -125,7 +123,7 @@ struct RSSFeedsView: View {
                 }
             )
             if vm.isLoading {
-                ProgressView().frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
             }
         }
     }

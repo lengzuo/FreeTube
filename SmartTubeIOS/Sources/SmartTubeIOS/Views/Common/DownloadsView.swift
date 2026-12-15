@@ -34,11 +34,12 @@ struct DownloadsView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Downloads")
-                    .font(.headline)
+                    .font(AppTheme.Typography.h4)
+                    .foregroundStyle(AppTheme.Palette.text)
                 Spacer()
             }
-            .padding(.horizontal)
-            .padding(.vertical, 12)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+            .padding(.vertical, AppTheme.Space.s3)
 
             if downloadStore.entries.isEmpty {
                 emptyState
@@ -51,6 +52,7 @@ struct DownloadsView: View {
                                 playerState.play(video: entry.video)
                             }
                             .accessibilityIdentifier("downloads.videoRow.\(entry.videoId)")
+                            .nightShiftRow()
                     }
                     .onDelete { indexSet in
                         let sorted = downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }
@@ -60,8 +62,10 @@ struct DownloadsView: View {
                     }
                 }
                 .listStyle(.plain)
+                .nightShiftList()
             }
         }
+        .nightShiftPage()
         .alert(
             "Delete Download",
             isPresented: Binding(
@@ -89,20 +93,11 @@ struct DownloadsView: View {
     #endif
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "arrow.down.to.line.circle")
-                .font(.system(size: 52))
-                .foregroundStyle(.secondary)
-            Text("No Downloaded Videos")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-            Text("Download a video from the player to watch it offline.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        NightShiftEmptyStateView(
+            symbol: "arrow.down.to.line.circle",
+            title: "No Downloaded Videos",
+            subtitle: "Download a video from the player to watch it offline."
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("downloads.emptyState")
     }
@@ -138,39 +133,40 @@ private struct DownloadedVideoRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppTheme.Space.s3) {
             AsyncImage(url: entry.thumbnailURL) { phase in
                 switch phase {
                 case .success(let image):
                     image.resizable().aspectRatio(contentMode: .fill)
                 default:
-                    Rectangle().foregroundStyle(.secondary.opacity(0.3))
+                    Rectangle().foregroundStyle(AppTheme.Palette.raised)
                 }
             }
             .frame(width: 100, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text(entry.title)
-                    .font(.subheadline)
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                     .lineLimit(2)
                 Text(entry.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 8) {
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
+                HStack(spacing: AppTheme.Space.s2) {
                     if !durationDescription.isEmpty {
                         Text(durationDescription)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Palette.textMuted)
                     }
                     if !fileSizeDescription.isEmpty {
                         Text(fileSizeDescription)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Palette.textMuted)
                     }
                     Text(Self.dateFormatter.string(from: entry.downloadedAt))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textMuted)
                 }
             }
             Spacer()

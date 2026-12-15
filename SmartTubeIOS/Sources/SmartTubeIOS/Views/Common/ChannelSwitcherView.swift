@@ -14,30 +14,33 @@ struct ChannelSwitcherView: View {
     var body: some View {
         Group {
             if !auth.isSignedIn {
-                ContentUnavailableView {
-                    Label("Not Signed In", systemImage: AppSymbol.channel)
-                } description: {
-                    Text("Sign in to switch between your channels.")
-                } actions: {
-                    Button("Sign in with Google") { showSignIn = true }
-                }
+                NightShiftEmptyStateView(
+                    symbol: AppSymbol.channel,
+                    title: "Not Signed In",
+                    subtitle: "Sign in to switch between your channels.",
+                    actionTitle: "Sign in with Google"
+                ) { showSignIn = true }
             } else if auth.channels.isEmpty {
                 if isLoading {
                     ProgressView()
+                        .tint(AppTheme.Palette.accent)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ContentUnavailableView(
-                        "No Channels",
-                        systemImage: AppSymbol.channel,
-                        description: Text("Could not load the channels of this account.")
+                    NightShiftEmptyStateView(
+                        symbol: AppSymbol.channel,
+                        title: "No Channels",
+                        subtitle: "Could not load the channels of this account."
                     )
                 }
             } else {
                 List(auth.channels.filter(\.isPrimary) + auth.channels.filter { !$0.isPrimary }) { channel in
                     channelRow(channel)
+                        .nightShiftRow()
                 }
+                .nightShiftList()
             }
         }
+        .nightShiftPage()
         .navigationTitle("Channel")
         .sheet(isPresented: $showSignIn) { SignInView() }
         .task(id: auth.isSignedIn) {
@@ -51,32 +54,34 @@ struct ChannelSwitcherView: View {
         Button {
             auth.selectChannel(channel)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: AppTheme.Space.s3) {
                 AsyncImage(url: channel.avatarURL) { phase in
                     if case .success(let image) = phase {
                         image.resizable().scaledToFill()
                     } else {
-                        Circle().fill(Color.secondary.opacity(0.3))
-                            .overlay(Image(systemName: "person.fill").foregroundStyle(.secondary))
+                        Circle().fill(AppTheme.Palette.raised)
+                            .overlay(Image(systemName: "person.fill").foregroundStyle(AppTheme.Palette.textSecondary))
                     }
                 }
                 .frame(width: 40, height: 40)
                 .clipShape(Circle())
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                     Text(channel.name)
-                        .foregroundStyle(.primary)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Palette.text)
                     if channel.isPrimary {
-                        Text("Primary account")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text("Primary account", bundle: .module)
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Palette.textSecondary)
                     }
                 }
                 Spacer()
                 if channel.pageId == auth.activePageId {
                     Image(systemName: AppSymbol.checkmark)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppTheme.Palette.accent)
                 }
             }
+            .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

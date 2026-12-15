@@ -31,36 +31,92 @@ extension PlayerView {
             Color.black.opacity(0.5)
                 .ignoresSafeArea()
                 .onTapGesture { showQualityPicker = false }
-            VStack(spacing: 0) {
-                HStack {
-                    Button("Cancel") { showQualityPicker = false }
-                        #if os(tvOS)
-                    .buttonStyle(PickerHeaderButtonStyle())
-                        #endif
-                        .padding()
-                    Spacer()
-                    Text("Quality")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Color.clear.frame(width: 70, height: 44)
+            qualityPickerPanel
+                .frame(maxWidth: moreMenuPortraitWidth)
+                .background(.regularMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .accessibilityIdentifier(AccessibilityID.Player.qualityPicker)
+                .task {
+                    // Fix 2A: pre-warm all quality tiers the moment the picker opens so that
+                    // by the time the user taps a resolution, tracks are cached (< 100ms switch).
+                    await vm.prefetchAllQualityTracks()
                 }
-                Divider()
-                ScrollView {
-                    VStack(spacing: 0) {
+                #if os(tvOS)
+            .focusScope(qualityPickerNamespace)
+            .onExitCommand {
+                pickerLog.notice("[qualityPicker] onExitCommand fired — dismissing")
+                showQualityPicker = false
+            }
+                #endif
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+        }
+        .ignoresSafeArea()
+    }
+
+    var qualityPickerPanel: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Cancel") { showQualityPicker = false }
+                    #if os(tvOS)
+                .buttonStyle(PickerHeaderButtonStyle())
+                    #endif
+                    .padding()
+                Spacer()
+                Text("Quality")
+                    .fontWeight(.semibold)
+                Spacer()
+                Color.clear.frame(width: 70, height: 44)
+            }
+            Divider()
+            ScrollView {
+                VStack(spacing: 0) {
+                    Button {
+                        pickerLog.notice(
+                            "[qualityPicker] selected Auto (was: \(vm.selectedFormat?.qualityLabel ?? "Auto"))")
+                        vm.selectFormat(nil)
+                        showQualityPicker = false
+                        qualityToastMessage = "Auto quality"
+                    } label: {
+                        HStack {
+                            Text("Auto")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if vm.selectedFormat == nil {
+                                Image(systemName: AppSymbol.checkmark)
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.plain)
+                    #if os(tvOS)
+                    .prefersDefaultFocus(in: qualityPickerNamespace)
+                    #endif
+                    Divider()
+                    ForEach(vm.availableFormats) { fmt in
                         Button {
                             pickerLog.notice(
-                                "[qualityPicker] selected Auto (was: \(vm.selectedFormat?.qualityLabel ?? "Auto"))")
-                            vm.selectFormat(nil)
+                                "[qualityPicker] selected \(fmt.qualityLabel) (was: \(vm.selectedFormat?.qualityLabel ?? "Auto"))"
+                            )
+                            vm.selectFormat(fmt)
                             showQualityPicker = false
-                            qualityToastMessage = "Auto quality"
+                            qualityToastMessage = "\(fmt.qualityLabel) · may take up to 30s"
                         } label: {
                             HStack {
-                                Text("Auto")
+                                Text(fmt.qualityLabel)
                                     .foregroundStyle(.primary)
+                                if !fmt.codecShortLabel.isEmpty {
+                                    Text(fmt.codecShortLabel)
+                                        .foregroundStyle(.secondary)
+                                        .font(.caption)
+                                }
                                 Spacer()
-                                if vm.selectedFormat == nil {
+                                if vm.selectedFormat?.id == fmt.id {
                                     Image(systemName: AppSymbol.checkmark)
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(.tint)
                                 }
                             }
                             .contentShape(Rectangle())
@@ -68,72 +124,20 @@ extension PlayerView {
                             .padding(.vertical, 12)
                         }
                         .buttonStyle(.plain)
-                        #if os(tvOS)
-                        .prefersDefaultFocus(in: qualityPickerNamespace)
-                        #endif
+                        // Explicit accessibility label keeps XCTest queries like
+                        // `label BEGINSWITH "720p"` working even when the button HStack
+                        // contains multiple Text views (e.g. the codec short label).
+                        .accessibilityLabel(fmt.qualityLabel)
                         Divider()
-                        ForEach(vm.availableFormats) { fmt in
-                            Button {
-                                pickerLog.notice(
-                                    "[qualityPicker] selected \(fmt.qualityLabel) (was: \(vm.selectedFormat?.qualityLabel ?? "Auto"))"
-                                )
-                                vm.selectFormat(fmt)
-                                showQualityPicker = false
-                                qualityToastMessage = "\(fmt.qualityLabel) · may take up to 30s"
-                            } label: {
-                                HStack {
-                                    Text(fmt.qualityLabel)
-                                        .foregroundStyle(.primary)
-                                    if !fmt.codecShortLabel.isEmpty {
-                                        Text(fmt.codecShortLabel)
-                                            .foregroundStyle(.secondary)
-                                            .font(.caption)
-                                    }
-                                    Spacer()
-                                    if vm.selectedFormat?.id == fmt.id {
-                                        Image(systemName: AppSymbol.checkmark)
-                                            .foregroundStyle(Color.accentColor)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                                .padding(.horizontal)
-                                .padding(.vertical, 12)
-                            }
-                            .buttonStyle(.plain)
-                            // Explicit accessibility label keeps XCTest queries like
-                            // `label BEGINSWITH "720p"` working even when the button HStack
-                            // contains multiple Text views (e.g. the codec short label).
-                            .accessibilityLabel(fmt.qualityLabel)
-                            Divider()
-                        }
                     }
                 }
-                .frame(maxHeight: 320)
-                #if os(tvOS)
-                .prefersDefaultFocus(in: qualityPickerNamespace)
-                .focused($qualityPickerFocused)
-                #endif
             }
-            .frame(maxWidth: moreMenuPortraitWidth)
-            .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .accessibilityIdentifier("player.qualityPicker")
-            .task {
-                // Fix 2A: pre-warm all quality tiers the moment the picker opens so that
-                // by the time the user taps a resolution, tracks are cached (< 100ms switch).
-                await vm.prefetchAllQualityTracks()
-            }
+            .frame(maxHeight: 320)
             #if os(tvOS)
-            .focusScope(qualityPickerNamespace)
-            .onExitCommand {
-                pickerLog.notice("[qualityPicker] onExitCommand fired — dismissing")
-                showQualityPicker = false
-            }
+            .prefersDefaultFocus(in: qualityPickerNamespace)
+            .focused($qualityPickerFocused)
             #endif
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
         }
-        .ignoresSafeArea()
     }
 
     // MARK: - Speed picker overlay
@@ -143,67 +147,71 @@ extension PlayerView {
             Color.black.opacity(0.5)
                 .ignoresSafeArea()
                 .onTapGesture { showSpeedPicker = false }
-            VStack(spacing: 0) {
-                HStack {
-                    Button("Cancel") { showSpeedPicker = false }
-                        #if os(tvOS)
-                    .buttonStyle(PickerHeaderButtonStyle())
-                        #endif
-                        .padding()
-                    Spacer()
-                    Text("Playback Speed")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Color.clear.frame(width: 70, height: 44)
-                }
-                Divider()
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(AppSettings.availableSpeeds, id: \.self) { (speed: Double) in
-                            Button {
-                                store.settings.playbackSpeed = speed
-                                vm.setPlaybackSpeed(speed)
-                                showSpeedPicker = false
-                            } label: {
-                                HStack {
-                                    Text(speed == 1.0 ? "Normal (1\u{d7})" : "\(speed, specifier: "%.2g")\u{d7}")
-                                        .foregroundStyle(.primary)
-                                    Spacer()
-                                    if abs(store.settings.playbackSpeed - speed) < 0.01 {
-                                        Image(systemName: AppSymbol.checkmark)
-                                            .foregroundStyle(Color.accentColor)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                                .padding(.horizontal)
-                                .padding(.vertical, 12)
-                            }
-                            .buttonStyle(.plain)
-                            Divider()
-                        }
-                    }
-                }
-                .frame(maxHeight: 320)
+            speedPickerPanel
+                .frame(maxWidth: moreMenuPortraitWidth)
+                .background(.regularMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .accessibilityIdentifier(AccessibilityID.Player.speedPicker)
                 #if os(tvOS)
-                .prefersDefaultFocus(in: speedPickerNamespace)
-                .focused($speedPickerFocused)
-                #endif
-            }
-            .frame(maxWidth: moreMenuPortraitWidth)
-            .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .accessibilityIdentifier("player.speedPicker")
-            #if os(tvOS)
             .focusScope(speedPickerNamespace)
             .onExitCommand {
                 pickerLog.notice("[speedPicker] onExitCommand fired — dismissing")
                 showSpeedPicker = false
             }
-            #endif
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
+                #endif
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
         }
         .ignoresSafeArea()
+    }
+
+    var speedPickerPanel: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Cancel") { showSpeedPicker = false }
+                    #if os(tvOS)
+                .buttonStyle(PickerHeaderButtonStyle())
+                    #endif
+                    .padding()
+                Spacer()
+                Text("Playback Speed")
+                    .fontWeight(.semibold)
+                Spacer()
+                Color.clear.frame(width: 70, height: 44)
+            }
+            Divider()
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(AppSettings.availableSpeeds, id: \.self) { (speed: Double) in
+                        Button {
+                            store.settings.playbackSpeed = speed
+                            vm.setPlaybackSpeed(speed)
+                            showSpeedPicker = false
+                        } label: {
+                            HStack {
+                                Text(speed == 1.0 ? "Normal (1\u{d7})" : "\(speed, specifier: "%.2g")\u{d7}")
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                if abs(store.settings.playbackSpeed - speed) < 0.01 {
+                                    Image(systemName: AppSymbol.checkmark)
+                                        .foregroundStyle(.tint)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                            .padding(.horizontal)
+                            .padding(.vertical, 12)
+                        }
+                        .buttonStyle(.plain)
+                        Divider()
+                    }
+                }
+            }
+            .frame(maxHeight: 320)
+            #if os(tvOS)
+            .prefersDefaultFocus(in: speedPickerNamespace)
+            .focused($speedPickerFocused)
+            #endif
+        }
     }
 
     // MARK: - Sleep timer picker overlay
@@ -213,32 +221,75 @@ extension PlayerView {
             Color.black.opacity(0.5)
                 .ignoresSafeArea()
                 .onTapGesture { showSleepTimerPicker = false }
+            sleepTimerPickerPanel
+                .frame(maxWidth: moreMenuPortraitWidth)
+                .background(.regularMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .accessibilityIdentifier(AccessibilityID.Player.sleepTimerPicker)
+                #if os(tvOS)
+            .focusScope(sleepTimerNamespace)
+            .onExitCommand {
+                pickerLog.notice("[sleepTimerPicker] onExitCommand fired — dismissing")
+                showSleepTimerPicker = false
+            }
+                #endif
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+        }
+        .ignoresSafeArea()
+    }
+
+    var sleepTimerPickerPanel: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Cancel") { showSleepTimerPicker = false }
+                    #if os(tvOS)
+                .buttonStyle(PickerHeaderButtonStyle())
+                    #endif
+                    .padding()
+                Spacer()
+                Text("Sleep Timer")
+                    .fontWeight(.semibold)
+                Spacer()
+                Color.clear.frame(width: 70, height: 44)
+            }
+            Divider()
             VStack(spacing: 0) {
-                HStack {
-                    Button("Cancel") { showSleepTimerPicker = false }
-                        #if os(tvOS)
-                    .buttonStyle(PickerHeaderButtonStyle())
-                        #endif
-                        .padding()
-                    Spacer()
-                    Text("Sleep Timer")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Color.clear.frame(width: 70, height: 44)
+                Button {
+                    vm.setSleepTimer(minutes: nil)
+                    showSleepTimerPicker = false
+                } label: {
+                    HStack {
+                        Text("Off")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if vm.sleepTimerMinutes == nil {
+                            Image(systemName: AppSymbol.checkmark)
+                                .foregroundStyle(.tint)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .padding(.horizontal)
+                    .padding(.vertical, 12)
                 }
+                .buttonStyle(.plain)
+                #if os(tvOS)
+                .prefersDefaultFocus(in: sleepTimerNamespace)
+                .focused($sleepTimerPickerFocused)
+                #endif
                 Divider()
-                VStack(spacing: 0) {
+                ForEach(PlaybackViewModel.sleepTimerOptions, id: \.self) { mins in
                     Button {
-                        vm.setSleepTimer(minutes: nil)
+                        vm.setSleepTimer(minutes: mins)
                         showSleepTimerPicker = false
                     } label: {
                         HStack {
-                            Text("Off")
+                            Text("\(mins) min")
                                 .foregroundStyle(.primary)
                             Spacer()
-                            if vm.sleepTimerMinutes == nil {
+                            if vm.sleepTimerMinutes == mins {
                                 Image(systemName: AppSymbol.checkmark)
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(.tint)
                             }
                         }
                         .contentShape(Rectangle())
@@ -246,50 +297,11 @@ extension PlayerView {
                         .padding(.vertical, 12)
                     }
                     .buttonStyle(.plain)
-                    #if os(tvOS)
-                    .prefersDefaultFocus(in: sleepTimerNamespace)
-                    .focused($sleepTimerPickerFocused)
-                    #endif
                     Divider()
-                    ForEach(PlaybackViewModel.sleepTimerOptions, id: \.self) { mins in
-                        Button {
-                            vm.setSleepTimer(minutes: mins)
-                            showSleepTimerPicker = false
-                        } label: {
-                            HStack {
-                                Text("\(mins) min")
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if vm.sleepTimerMinutes == mins {
-                                    Image(systemName: AppSymbol.checkmark)
-                                        .foregroundStyle(Color.accentColor)
-                                }
-                            }
-                            .contentShape(Rectangle())
-                            .padding(.horizontal)
-                            .padding(.vertical, 12)
-                        }
-                        .buttonStyle(.plain)
-                        Divider()
-                    }
                 }
-                .frame(maxHeight: 320)
             }
-            .frame(maxWidth: moreMenuPortraitWidth)
-            .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .accessibilityIdentifier("player.sleepTimerPicker")
-            #if os(tvOS)
-            .focusScope(sleepTimerNamespace)
-            .onExitCommand {
-                pickerLog.notice("[sleepTimerPicker] onExitCommand fired — dismissing")
-                showSleepTimerPicker = false
-            }
-            #endif
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
+            .frame(maxHeight: 320)
         }
-        .ignoresSafeArea()
     }
 
     // MARK: - Caption picker overlay
@@ -299,34 +311,81 @@ extension PlayerView {
             Color.black.opacity(0.5)
                 .ignoresSafeArea()
                 .onTapGesture { showCaptionPicker = false }
-            VStack(spacing: 0) {
-                HStack {
-                    Button("Cancel") { showCaptionPicker = false }
-                        #if os(tvOS)
-                    .buttonStyle(PickerHeaderButtonStyle())
-                        #endif
-                        .padding()
-                    Spacer()
-                    Text("Captions")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Color.clear.frame(width: 70, height: 44)
-                }
-                Divider()
-                ScrollView {
-                    VStack(spacing: 0) {
-                        // Off row
+            captionPickerPanel
+                .frame(maxWidth: moreMenuPortraitWidth)
+                .background(.regularMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .accessibilityIdentifier(AccessibilityID.Player.captionPicker)
+                #if os(tvOS)
+            .focusScope(captionPickerNamespace)
+            .onExitCommand { showCaptionPicker = false }
+                #endif
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+        }
+        .ignoresSafeArea()
+    }
+
+    var captionPickerPanel: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Cancel") { showCaptionPicker = false }
+                    #if os(tvOS)
+                .buttonStyle(PickerHeaderButtonStyle())
+                    #endif
+                    .padding()
+                Spacer()
+                Text("Captions")
+                    .fontWeight(.semibold)
+                Spacer()
+                Color.clear.frame(width: 70, height: 44)
+            }
+            Divider()
+            ScrollView {
+                VStack(spacing: 0) {
+                    // Off row
+                    Button {
+                        vm.selectCaption(nil)
+                        showCaptionPicker = false
+                    } label: {
+                        HStack {
+                            Text("Off")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if vm.selectedCaption == nil {
+                                Image(systemName: AppSymbol.checkmark)
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(AccessibilityID.Player.captionPickerOff)
+                    #if os(tvOS)
+                    .prefersDefaultFocus(in: captionPickerNamespace)
+                    #endif
+                    Divider()
+                    ForEach(vm.availableCaptions) { track in
                         Button {
-                            vm.selectCaption(nil)
+                            vm.selectCaption(track)
                             showCaptionPicker = false
                         } label: {
                             HStack {
-                                Text("Off")
-                                    .foregroundStyle(.primary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(track.name)
+                                        .foregroundStyle(.primary)
+                                    if track.isAutoGenerated {
+                                        Text("Auto-generated")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
                                 Spacer()
-                                if vm.selectedCaption == nil {
+                                if vm.selectedCaption?.id == track.id {
                                     Image(systemName: AppSymbol.checkmark)
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(.tint)
                                 }
                             }
                             .contentShape(Rectangle())
@@ -334,59 +393,16 @@ extension PlayerView {
                             .padding(.vertical, 12)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("player.captionPicker.off")
-                        #if os(tvOS)
-                        .prefersDefaultFocus(in: captionPickerNamespace)
-                        #endif
+                        .accessibilityIdentifier(AccessibilityID.Player.captionPickerTrack(id: track.id))
                         Divider()
-                        ForEach(vm.availableCaptions) { track in
-                            Button {
-                                vm.selectCaption(track)
-                                showCaptionPicker = false
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(track.name)
-                                            .foregroundStyle(.primary)
-                                        if track.isAutoGenerated {
-                                            Text("Auto-generated")
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                    Spacer()
-                                    if vm.selectedCaption?.id == track.id {
-                                        Image(systemName: AppSymbol.checkmark)
-                                            .foregroundStyle(Color.accentColor)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                                .padding(.horizontal)
-                                .padding(.vertical, 12)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("player.captionPicker.track.\(track.id)")
-                            Divider()
-                        }
                     }
                 }
-                .frame(maxHeight: 360)
-                #if os(tvOS)
-                .focused($captionPickerFocused)
-                #endif
             }
-            .frame(maxWidth: moreMenuPortraitWidth)
-            .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .accessibilityIdentifier("player.captionPicker")
+            .frame(maxHeight: 360)
             #if os(tvOS)
-            .focusScope(captionPickerNamespace)
-            .onExitCommand { showCaptionPicker = false }
+            .focused($captionPickerFocused)
             #endif
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
         }
-        .ignoresSafeArea()
     }
 
     // MARK: - Audio track picker overlay
@@ -396,34 +412,82 @@ extension PlayerView {
             Color.black.opacity(0.5)
                 .ignoresSafeArea()
                 .onTapGesture { showAudioTrackPicker = false }
-            VStack(spacing: 0) {
-                HStack {
-                    Button("Cancel") { showAudioTrackPicker = false }
-                        #if os(tvOS)
-                    .buttonStyle(PickerHeaderButtonStyle())
-                        #endif
-                        .padding()
-                    Spacer()
-                    Text("Audio Track")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Color.clear.frame(width: 70, height: 44)
-                }
-                Divider()
-                ScrollView {
-                    VStack(spacing: 0) {
-                        // "Auto" row — resets to HLS default and clears the saved preference
+            audioTrackPickerPanel
+                .frame(maxWidth: moreMenuPortraitWidth)
+                .background(.regularMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(AccessibilityID.Player.audioTrackPicker)
+                #if os(tvOS)
+            .focusScope(audioTrackPickerNamespace)
+            .onExitCommand { showAudioTrackPicker = false }
+                #endif
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+        }
+        .ignoresSafeArea()
+    }
+
+    var audioTrackPickerPanel: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Cancel") { showAudioTrackPicker = false }
+                    #if os(tvOS)
+                .buttonStyle(PickerHeaderButtonStyle())
+                    #endif
+                    .padding()
+                Spacer()
+                Text("Audio Track")
+                    .fontWeight(.semibold)
+                Spacer()
+                Color.clear.frame(width: 70, height: 44)
+            }
+            Divider()
+            ScrollView {
+                VStack(spacing: 0) {
+                    // "Auto" row — resets to HLS default and clears the saved preference
+                    Button {
+                        vm.selectAudioTrack(nil)
+                        showAudioTrackPicker = false
+                    } label: {
+                        HStack {
+                            Text("Auto")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if vm.selectedAudioTrack == nil {
+                                Image(systemName: AppSymbol.checkmark)
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(AccessibilityID.Player.audioTrackPickerAuto)
+                    #if os(tvOS)
+                    .prefersDefaultFocus(in: audioTrackPickerNamespace)
+                    #endif
+                    Divider()
+                    ForEach(vm.availableAudioTracks) { track in
                         Button {
-                            vm.selectAudioTrack(nil)
+                            vm.selectAudioTrack(track)
                             showAudioTrackPicker = false
                         } label: {
                             HStack {
-                                Text("Auto")
-                                    .foregroundStyle(.primary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(track.name)
+                                        .foregroundStyle(.primary)
+                                    if track.isOriginal {
+                                        Text("Original")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
                                 Spacer()
-                                if vm.selectedAudioTrack == nil {
+                                if vm.selectedAudioTrack?.id == track.id {
                                     Image(systemName: AppSymbol.checkmark)
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(.tint)
                                 }
                             }
                             .contentShape(Rectangle())
@@ -431,63 +495,53 @@ extension PlayerView {
                             .padding(.vertical, 12)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("player.audioTrackPicker.auto")
-                        #if os(tvOS)
-                        .prefersDefaultFocus(in: audioTrackPickerNamespace)
-                        #endif
+                        .accessibilityIdentifier(AccessibilityID.Player.audioTrackPickerTrack(id: track.id))
                         Divider()
-                        ForEach(vm.availableAudioTracks) { track in
-                            Button {
-                                vm.selectAudioTrack(track)
-                                showAudioTrackPicker = false
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(track.name)
-                                            .foregroundStyle(.primary)
-                                        if track.isOriginal {
-                                            Text("Original")
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                    Spacer()
-                                    if vm.selectedAudioTrack?.id == track.id {
-                                        Image(systemName: AppSymbol.checkmark)
-                                            .foregroundStyle(Color.accentColor)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                                .padding(.horizontal)
-                                .padding(.vertical, 12)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("player.audioTrackPicker.track.\(track.id)")
-                            Divider()
-                        }
                     }
                 }
-                .frame(maxHeight: 360)
-                #if os(tvOS)
-                .focused($audioTrackPickerFocused)
-                #endif
             }
-            .frame(maxWidth: moreMenuPortraitWidth)
-            .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("player.audioTrackPicker")
+            .frame(maxHeight: 360)
             #if os(tvOS)
-            .focusScope(audioTrackPickerNamespace)
-            .onExitCommand { showAudioTrackPicker = false }
+            .focused($audioTrackPickerFocused)
             #endif
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
         }
-        .ignoresSafeArea()
     }
 
     // MARK: - Share sheet
+
+    @ViewBuilder var moreMenuShareRow: some View {
+        #if os(iOS)
+        if let url = (vm.playerInfo?.video ?? video).shareURL {
+            Group {
+                if usesControlStrip {
+                    ShareLink(item: url) { moreMenuShareLabel }
+                } else {
+                    Button {
+                        showMoreMenu = false
+                        presentShareSheet(url: url)
+                    } label: {
+                        moreMenuShareLabel
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier(AccessibilityID.Player.moreMenuShareRow)
+            Divider()
+        }
+        #endif
+    }
+
+    private var moreMenuShareLabel: some View {
+        Label {
+            Text("Share", bundle: .module)
+        } icon: {
+            Image(systemName: AppSymbol.share)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .contentShape(Rectangle())
+    }
 
     #if os(iOS)
     func presentShareSheet(url: URL) {

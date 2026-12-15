@@ -60,6 +60,7 @@ public struct LibraryView: View {
         Group {
             libraryContent
         }
+        .nightShiftPage()
         #if os(iOS) || os(tvOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -119,15 +120,21 @@ public struct LibraryView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("library.chipBar")
             #else
-            Picker("Library Section", selection: $selectedSection) {
-                ForEach(LibrarySection.allCases) { sec in
-                    Text(sec.rawValue).tag(sec)
-                        .accessibilityIdentifier("library.picker.\(sec.rawValue.lowercased())")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppTheme.Space.s2) {
+                    ForEach(LibrarySection.allCases) { sec in
+                        NightShiftChip(
+                            title: sec.rawValue,
+                            isSelected: selectedSection == sec,
+                            identifier: "library.picker.\(sec.rawValue.lowercased())"
+                        ) { selectedSection = sec }
+                    }
                 }
+                .padding(.horizontal, AppTheme.Layout.pageMargin)
+                .padding(.vertical, AppTheme.Space.s1)
             }
-            .pickerStyle(.segmented)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("library.sectionPicker")
-            .padding()
             #endif
 
             Group {
@@ -138,7 +145,7 @@ public struct LibraryView: View {
                 } else if !auth.isSignedIn && selectedSection != .subscriptions {
                     segmentSignInPrompt
                 } else if browseVM.isLoading && browseVM.videoGroups.flatMap({ $0.videos }).isEmpty {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if browseVM.videoGroups.flatMap({ $0.videos }).isEmpty && !browseVM.isLoading {
                     emptyLibraryView
                 } else {
@@ -154,7 +161,7 @@ public struct LibraryView: View {
                         #endif
 
                         if browseVM.isLoading && videos.isEmpty {
-                            ProgressView().frame(maxWidth: .infinity).padding()
+                            ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
                         }
                         if selectedSection == .playlists, queueVideosCount > 0 {
                             currentQueueRow
@@ -187,7 +194,7 @@ public struct LibraryView: View {
                         #endif
 
                         if browseVM.isLoading && !videos.isEmpty {
-                            ProgressView().frame(maxWidth: .infinity).padding()
+                            ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
                         }
                     }
                     .refreshable {
@@ -258,27 +265,26 @@ public struct LibraryView: View {
     }
 
     @ViewBuilder private var currentQueueRow: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppTheme.Space.s3) {
             Image(systemName: "list.number")
-                .font(.title2)
+                .font(AppTheme.Typography.h4)
                 .frame(width: 44, height: 44)
-                .foregroundStyle(Color.accentColor)
-            VStack(alignment: .leading, spacing: 2) {
+                .foregroundStyle(AppTheme.Palette.accent)
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text("Current Queue")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.primary)
+                    .font(AppTheme.Typography.bodyStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                 Text("\(queueVideosCount) video\(queueVideosCount == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
             }
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
+        .padding(.vertical, AppTheme.Space.s2)
         .contentShape(Rectangle())
         .onTapGesture {
             selectedPlaylist = Video(
@@ -288,51 +294,41 @@ public struct LibraryView: View {
             )
         }
         .accessibilityIdentifier("library.currentQueueRow")
-        Divider().padding(.horizontal)
+        Rectangle().fill(AppTheme.Palette.border).frame(height: AppTheme.Layout.hairline)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
     }
 
     @ViewBuilder private var emptyLibraryView: some View {
         if !auth.isSignedIn && selectedSection == .subscriptions {
-            VStack(spacing: 16) {
-                Image(systemName: "person.badge.plus")
-                    .font(.system(size: 60))
-                    .foregroundStyle(.secondary)
-                Text("Follow channels to see their latest videos here")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Button("Search") {
-                    NotificationCenter.default.post(name: .navigateToSearch, object: nil)
-                }
-                .buttonStyle(.borderedProminent)
+            NightShiftEmptyStateView(
+                symbol: "person.badge.plus",
+                title: "Follow channels to see their latest videos here",
+                actionTitle: "Search"
+            ) {
+                NotificationCenter.default.post(name: .navigateToSearch, object: nil)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            VStack(spacing: 16) {
-                Image(systemName: AppSymbol.stackLayers)
-                    .font(.system(size: 60))
-                    .foregroundStyle(.secondary)
-                Text("Nothing here yet")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            NightShiftEmptyStateView(symbol: AppSymbol.stackLayers, title: "Nothing here yet")
         }
     }
 
     private var segmentSignInPrompt: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppTheme.Space.s4) {
             Image(systemName: AppSymbol.personCircleQuestion)
-                .font(.system(size: 60))
-                .foregroundStyle(.secondary)
+                .font(AppTheme.Typography.h1)
+                .foregroundStyle(AppTheme.Palette.textMuted)
             Text("Sign in to see your \(selectedSection.rawValue.lowercased())")
-                .font(.headline)
-                .foregroundStyle(.secondary)
-            NavigationLink("Sign In") {
+                .font(AppTheme.Typography.bodyStrong)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
+                .multilineTextAlignment(.center)
+            NavigationLink {
                 SignInView()
+            } label: {
+                Text("Sign In")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.primaryAction)
         }
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

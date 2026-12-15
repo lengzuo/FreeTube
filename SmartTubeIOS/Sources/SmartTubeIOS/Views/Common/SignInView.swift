@@ -31,9 +31,11 @@ public struct SignInView: View {
                     loadingView
                 }
             }
+            .nightShiftPage()
             .navigationTitle("Sign In")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(AppTheme.Palette.background, for: .navigationBar)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -176,12 +178,13 @@ public struct SignInView: View {
     // MARK: - Loading screen
 
     private var loadingView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppTheme.Space.s4) {
             ProgressView()
                 .controlSize(.large)
+                .tint(AppTheme.Palette.accent)
             Text("Connecting to Google…")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(AppTheme.Typography.body)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -217,21 +220,22 @@ public struct SignInView: View {
 
     private func activationView(info: AuthService.ActivationInfo) -> some View {
         ScrollView {
-            VStack(spacing: 28) {
-                Spacer(minLength: 20)
+            VStack(spacing: AppTheme.Space.s5) {
+                Spacer(minLength: AppTheme.Space.s4)
 
                 Image(systemName: AppSymbol.tvMediabox)
-                    .font(.system(size: 64))
-                    .foregroundStyle(.red)
+                    .font(AppTheme.Typography.h1)
+                    .foregroundStyle(AppTheme.Palette.accent)
 
-                VStack(spacing: 6) {
+                VStack(spacing: AppTheme.Space.s2) {
                     Text("Activate SmartTube")
-                        .font(.title2).fontWeight(.bold)
+                        .font(AppTheme.Typography.h3)
+                        .foregroundStyle(AppTheme.Palette.text)
                     Text(
                         "On this device, tap the button below — the sign-in page opens with your code already filled in."
                     )
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
                     .multilineTextAlignment(.center)
                 }
 
@@ -248,17 +252,18 @@ public struct SignInView: View {
                     Label("Open Activation Page", systemImage: "arrow.up.right")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.primaryAction)
 
                 // ── Or: scan from another device ────────────────────────────
-                HStack(spacing: 8) {
-                    Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
+                HStack(spacing: AppTheme.Space.s2) {
+                    Rectangle().fill(AppTheme.Palette.border).frame(height: AppTheme.Layout.hairline)
                     Text("Or scan from another device")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                    Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .layoutPriority(1)
+                    Rectangle().fill(AppTheme.Palette.border).frame(height: AppTheme.Layout.hairline)
                 }
 
                 // QR code — scan to open the activation URL with code pre-filled
@@ -266,21 +271,26 @@ public struct SignInView: View {
                     .frame(width: 180, height: 180)
                     .padding(8)
                     .background(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
 
                 Text("Scan to open activation page")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
 
                 // User code box
                 Text(info.userCode)
-                    .font(.system(size: 42, weight: .bold, design: .monospaced))
-                    .tracking(6)
-                    .padding(.vertical, 20)
-                    .padding(.horizontal, 32)
-                    .background(Color.secondary.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .font(AppTheme.Typography.h1.monospaced())
+                    .foregroundStyle(AppTheme.Palette.text)
+                    .tracking(AppTheme.Space.s1)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .padding(.vertical, AppTheme.Space.s5)
+                    .padding(.horizontal, AppTheme.Space.s6)
+                    .background(AppTheme.Palette.surface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.large))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.large)
+                            .stroke(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline)
+                    )
 
                 Button {
                     #if os(iOS)
@@ -292,7 +302,7 @@ public struct SignInView: View {
                 } label: {
                     Label("Copy Code", systemImage: AppSymbol.copyDoc)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.secondaryAction)
 
                 // Countdown
                 CountdownView(expiresAt: info.expiresAt) {
@@ -300,25 +310,26 @@ public struct SignInView: View {
                     Task { await auth.beginSignIn() }
                 }
 
-                VStack(spacing: 8) {
-                    ProgressView()
+                VStack(spacing: AppTheme.Space.s2) {
+                    ProgressView().tint(AppTheme.Palette.accent)
                     Text("Waiting for authorisation…")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
                 }
-                .padding(.top, 8)
+                .padding(.top, AppTheme.Space.s2)
 
                 Button(role: .cancel) {
                     auth.cancelSignIn()
                 } label: {
                     Text("Use a different account")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
+                        .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
                 }
 
-                Spacer(minLength: 20)
+                Spacer(minLength: AppTheme.Space.s4)
             }
-            .padding()
+            .padding(AppTheme.Layout.pageMargin)
         }
     }
 }
@@ -341,7 +352,7 @@ struct QRCodeView: View {
             Image(systemName: AppSymbol.qrcode)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.Palette.textSecondary)
         }
     }
 
@@ -382,12 +393,12 @@ private struct CountdownView: View {
         Group {
             if remaining > 0 {
                 Label(timeString, systemImage: AppSymbol.clock)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.textSecondary)
             } else {
                 Text("Code expired")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Palette.danger)
             }
         }
         .task {

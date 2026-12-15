@@ -80,8 +80,8 @@ struct ShortsRowSection: View {
                         .accessibilityIdentifier("shorts.card.\(video.id)")
                 }
             }
-            .padding(.horizontal)
-            .padding(.top, 4)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+            .padding(.top, AppTheme.Space.s1)
             // Bottom padding gives the scroll indicator room to render without
             // being clipped by fixedSize(vertical: true) below.
             .padding(.bottom, 12)
@@ -145,8 +145,8 @@ struct ShortsRowSection: View {
                         .accessibilityIdentifier("shorts.card.\(video.id)")
                 }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 4)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+            .padding(.vertical, AppTheme.Space.s1)
         }
         .accessibilityIdentifier(accessibilityID)
         .accessibilityValue("\(videos.count)")

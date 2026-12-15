@@ -182,21 +182,25 @@ extension InnerTubeAPI {
             webBody["videoId"] = videoId
             let tvData = try await postTV(endpoint: "next", body: tvBody)
             let webData = try await post(endpoint: "next", body: webBody)
-            let videos = parseRelatedVideos(from: webData)  // WEB client has compactVideoRenderer; TV client does not
+            let related = parseRelatedVideos(from: webData)  // the TV client response has no related list
             let status = parseLikeStatus(from: tvData)
             let chapters = parseChapters(from: webData)
             tubeLog.notice(
-                "fetchNextInfo (auth) → related=\(videos.count, privacy: .public) chapters=\(chapters.count, privacy: .public)"
+                "fetchNextInfo (auth) → related=\(related.videos.count, privacy: .public) chapters=\(chapters.count, privacy: .public)"
             )
-            return NextInfo(relatedVideos: videos, likeStatus: status, chapters: chapters)
+            return NextInfo(
+                relatedVideos: related.videos, likeStatus: status, chapters: chapters,
+                relatedContinuationToken: related.continuationToken, details: parseWatchDetails(from: webData))
         } else {
             let data = try await post(endpoint: "next", body: tvBody)
-            let videos = parseRelatedVideos(from: data)
+            let related = parseRelatedVideos(from: data)
             let chapters = parseChapters(from: data)
             tubeLog.notice(
-                "fetchNextInfo (anon) → related=\(videos.count, privacy: .public) chapters=\(chapters.count, privacy: .public)"
+                "fetchNextInfo (anon) → related=\(related.videos.count, privacy: .public) chapters=\(chapters.count, privacy: .public)"
             )
-            return NextInfo(relatedVideos: videos, likeStatus: .none, chapters: chapters)
+            return NextInfo(
+                relatedVideos: related.videos, likeStatus: .none, chapters: chapters,
+                relatedContinuationToken: related.continuationToken, details: parseWatchDetails(from: data))
         }
     }
 
@@ -223,6 +227,34 @@ extension InnerTubeAPI {
     }
 
     // MARK: - Private social parsers
+
+    func parseWatchDetails(from json: [String: Any]) -> WatchDetails? {
+        let watchNext = (json["contents"] as? [String: Any])?["twoColumnWatchNextResults"] as? [String: Any]
+        let results = (watchNext?["results"] as? [String: Any])?["results"] as? [String: Any]
+        let items = results?["contents"] as? [[String: Any]] ?? []
+        let primary = items.lazy.compactMap { $0["videoPrimaryInfoRenderer"] as? [String: Any] }.first
+        let secondary = items.lazy.compactMap { $0["videoSecondaryInfoRenderer"] as? [String: Any] }.first
+        guard let primary,
+            let title = (primary["title"] as? [String: Any]).flatMap { extractText($0) }, !title.isEmpty
+        else { return nil }
+        let owner = (secondary?["owner"] as? [String: Any])?["videoOwnerRenderer"] as? [String: Any]
+        let ownerTitle = owner?["title"] as? [String: Any]
+        let channelRun = (ownerTitle?["runs"] as? [[String: Any]])?.first
+        let channelId =
+            ((channelRun?["navigationEndpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any])?["browseId"]
+            as? String
+        let viewCountText =
+            (((primary["viewCount"] as? [String: Any])?["videoViewCountRenderer"] as? [String: Any])?["viewCount"]
+            as? [String: Any]).flatMap { extractText($0) }
+        let description = (secondary?["attributedDescription"] as? [String: Any])?["content"] as? String
+        return WatchDetails(
+            title: title,
+            channelTitle: ownerTitle.flatMap { extractText($0) } ?? "",
+            channelId: channelId,
+            viewCount: viewCountText.flatMap { extractNumber($0) },
+            publishedTimeText: (primary["relativeDateText"] as? [String: Any]).flatMap { extractText($0) },
+            description: description?.isEmpty == false ? description : nil)
+    }
 
     /// Parses the user's current like/dislike state from a `/next` response.
     ///
@@ -268,19 +300,78 @@ extension InnerTubeAPI {
     }
 
     /// Parses related / suggested videos from a `/next` response.
-    /// Related videos appear as `compactVideoRenderer` in `secondaryResults`.
-    private func parseRelatedVideos(from json: [String: Any]) -> [Video] {
-        var videos: [Video] = []
-        var rendererKeysFound: Set<String> = []
+    /// The WEB client lists them in `secondaryResults` as `lockupViewModel` (older responses: `compactVideoRenderer`),
+    /// followed by one `continuationItemRenderer` that holds the token for the next page. The items may sit inside an
+    /// `itemSectionRenderer`, and the token may sit only in the renderer's "Show more" button.
+    func parseRelatedVideos(from json: [String: Any]) -> RelatedVideosPage {
+        let watchNext = (json["contents"] as? [String: Any])?["twoColumnWatchNextResults"] as? [String: Any]
+        let secondary = (watchNext?["secondaryResults"] as? [String: Any])?["secondaryResults"] as? [String: Any]
+        if let items = secondary?["results"] as? [[String: Any]] {
+            return parseRelatedItems(items)
+        }
+        return RelatedVideosPage(videos: collectRelatedVideos(in: json), continuationToken: nil)
+    }
+
+    func parseRelatedContinuation(from json: [String: Any]) -> RelatedVideosPage {
+        let endpoints = json["onResponseReceivedEndpoints"] as? [[String: Any]] ?? []
+        let items = endpoints.flatMap { endpoint in
+            (endpoint["appendContinuationItemsAction"] as? [String: Any])?["continuationItems"] as? [[String: Any]]
+                ?? []
+        }
+        return parseRelatedItems(items)
+    }
+
+    private func parseRelatedItems(_ items: [[String: Any]]) -> RelatedVideosPage {
+        let token = relatedContinuationToken(in: items)
+        let videos = collectRelatedVideos(in: items)
+        tubeLog.notice(
+            "[parseRelatedVideos] found=\(videos.count, privacy: .public) hasContinuation=\(token != nil, privacy: .public)"
+        )
+        return RelatedVideosPage(videos: videos, continuationToken: token)
+    }
+
+    private func relatedContinuationToken(in items: [[String: Any]]) -> String? {
+        var token: String?
         func walk(_ obj: Any, depth: Int = 0) {
             guard depth < 50 else { return }
             if let dict = obj as? [String: Any] {
-                // Collect any *Renderer keys for diagnostics
-                for k in dict.keys where k.hasSuffix("Renderer") { rendererKeysFound.insert(k) }
-                if let r = dict["compactVideoRenderer"] as? [String: Any],
-                    let v = parseVideoRenderer(r)
+                if let renderer = dict["continuationItemRenderer"] as? [String: Any] {
+                    token = continuationToken(of: renderer) ?? token
+                } else {
+                    for value in dict.values { walk(value, depth: depth + 1) }
+                }
+            } else if let arr = obj as? [Any] {
+                for item in arr { walk(item, depth: depth + 1) }
+            }
+        }
+        walk(items)
+        return token
+    }
+
+    private func continuationToken(of renderer: [String: Any]) -> String? {
+        let endpoint = renderer["continuationEndpoint"] as? [String: Any]
+        let buttonRenderer = (renderer["button"] as? [String: Any])?["buttonRenderer"] as? [String: Any]
+        let command =
+            endpoint?["continuationCommand"] as? [String: Any]
+            ?? (buttonRenderer?["command"] as? [String: Any])?["continuationCommand"] as? [String: Any]
+        return command?["token"] as? String
+    }
+
+    private func collectRelatedVideos(in json: Any) -> [Video] {
+        var videos: [Video] = []
+        func walk(_ obj: Any, depth: Int = 0) {
+            guard depth < 50 else { return }
+            if let dict = obj as? [String: Any] {
+                if let renderer = dict["compactVideoRenderer"] as? [String: Any],
+                    let video = parseVideoRenderer(renderer)
                 {
-                    videos.append(v)
+                    videos.append(video)
+                } else if let lockup = dict["lockupViewModel"] as? [String: Any] {
+                    if lockup["contentType"] as? String == "LOCKUP_CONTENT_TYPE_VIDEO",
+                        let video = parseLockupViewModel(lockup)
+                    {
+                        videos.append(video)
+                    }
                 } else {
                     for value in dict.values { walk(value, depth: depth + 1) }
                 }
@@ -289,10 +380,7 @@ extension InnerTubeAPI {
             }
         }
         walk(json)
-        tubeLog.notice(
-            "[parseRelatedVideos] found=\(videos.count, privacy: .public) rendererKeys=\(rendererKeysFound.sorted().joined(separator: ","), privacy: .public)"
-        )
-        return Array(videos.prefix(25))
+        return videos
     }
 
     /// Parses video chapters from a `/next` response.

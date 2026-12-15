@@ -134,6 +134,9 @@ final class TOSPlayerViewModel: NSObject {
 
     /// Populated by `fetchRelatedVideos()` once the "ready" bridge message fires.
     var relatedVideos: [Video] = []
+    var hasLoadedRelatedVideos = false
+    let relatedPager: RelatedVideosPager
+    var watchDetails: WatchDetails?
     /// Populated alongside `relatedVideos` — same `fetchNextInfo`/cache round trip
     /// already fetches chapters, so there's no extra network cost to also keep them (#10).
     var chapters: [Chapter] = []
@@ -191,6 +194,7 @@ final class TOSPlayerViewModel: NSObject {
     /// Guards against re-triggering a skip within the same segment.
     /// Mutated by `checkSponsorSkip(at:)` in TOSPlayerViewModel+SponsorBlock.swift.
     var activeSkipEnd: Double? = nil
+    var manuallySkippedSegment: SponsorSegment? = nil
     /// Set when an auto-skip seek is fired; cleared once a subsequent "tick" confirms
     /// where playback landed (or times out). `seekTo` is a fire-and-forget JS eval with
     /// no completion callback, so the "after" time can only be observed asynchronously
@@ -292,6 +296,7 @@ final class TOSPlayerViewModel: NSObject {
             api: api,
             logError: { msg in tosLog.error("[likeDislike] \(msg)") }
         )
+        self.relatedPager = RelatedVideosPager(api: api)
         self.comments = CommentsController(
             api: api,
             logError: { msg in tosLog.error("[comments] \(msg)") }
@@ -576,6 +581,7 @@ final class TOSPlayerViewModel: NSObject {
 
     func seekTo(_ seconds: Double) {
         let target = Self.clampedSeekTarget(currentTime: currentTime, delta: seconds - currentTime, duration: duration)
+        manuallySkippedSegment = nil
         recordSeek(to: target, from: currentTime)
         eval(
             "seekTo(\(seconds))",

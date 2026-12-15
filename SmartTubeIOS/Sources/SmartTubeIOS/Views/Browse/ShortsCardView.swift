@@ -35,30 +35,30 @@ struct ShortsCardView: View {
 
             // Dark gradient + title overlay at the bottom.
             LinearGradient(
-                colors: [.clear, .black.opacity(0.75)],
+                colors: [.clear, AppTheme.Palette.scrim],
                 startPoint: .center,
                 endPoint: .bottom
             )
             .overlay(alignment: .bottomLeading) {
                 Text(video.title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.white)
+                    .font(AppTheme.Typography.smallStrong)
+                    .foregroundStyle(AppTheme.Palette.text)
                     .lineLimit(2)
-                    .padding(8)
+                    .padding(AppTheme.Space.s2)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
         .overlay(alignment: .bottomTrailing) {
             let dur = video.formattedDuration
             if !dur.isEmpty {
                 Text(dur)
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
-                    .background(.black.opacity(0.75))
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                    .padding(6)
+                    .font(AppTheme.Typography.smallStrong)
+                    .padding(.horizontal, AppTheme.Space.s1)
+                    .padding(.vertical, AppTheme.Space.s1 / 2)
+                    .background(AppTheme.Palette.track)
+                    .foregroundStyle(AppTheme.Palette.text)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall))
+                    .padding(AppTheme.Space.s2)
             }
         }
         .contentShape(Rectangle())

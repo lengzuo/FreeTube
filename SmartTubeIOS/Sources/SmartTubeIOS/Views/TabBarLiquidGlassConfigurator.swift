@@ -33,8 +33,21 @@ struct TabBarLiquidGlassConfigurator: UIViewRepresentable {
             let appearance = UITabBarAppearance()
             if disableLiquidGlass {
                 appearance.configureWithOpaqueBackground()
+                appearance.backgroundColor = UIColor(AppTheme.Palette.background)
+                appearance.shadowColor = UIColor(AppTheme.Palette.border)
             } else {
                 appearance.configureWithDefaultBackground()
+            }
+            let normal = UIColor(AppTheme.Palette.textSecondary)
+            let selected = UIColor(AppTheme.Palette.accent)
+            for layout in [
+                appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
+                appearance.compactInlineLayoutAppearance,
+            ] {
+                layout.normal.iconColor = normal
+                layout.normal.titleTextAttributes = [.foregroundColor: normal]
+                layout.selected.iconColor = selected
+                layout.selected.titleTextAttributes = [.foregroundColor: selected]
             }
             tabBar.standardAppearance = appearance
             tabBar.scrollEdgeAppearance = appearance

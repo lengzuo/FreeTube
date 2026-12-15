@@ -10,8 +10,8 @@ import SwiftUI
 // focus engine; this reads exactly like every other tvOS/iOS PIN pad).
 
 struct PINKeypadView: View {
-    let title: String
-    var subtitle: String? = nil
+    let title: LocalizedStringKey
+    var subtitle: LocalizedStringKey? = nil
     var errorMessage: String? = nil
     /// Fired once exactly `pinLength` digits have been entered. The caller is
     /// responsible for calling `clear()` (via the returned reset) if the PIN was wrong.
@@ -22,30 +22,31 @@ struct PINKeypadView: View {
     @State private var digits: [Int] = []
 
     var body: some View {
-        VStack(spacing: 24) {
-            VStack(spacing: 8) {
-                Text(title)
-                    .font(.title2.bold())
+        VStack(spacing: AppTheme.Space.s5) {
+            VStack(spacing: AppTheme.Space.s2) {
+                Text(title, bundle: .module)
+                    .font(AppTheme.Typography.h3)
+                    .foregroundStyle(AppTheme.Palette.text)
                 if let subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(subtitle, bundle: .module)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Palette.textSecondary)
                 }
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Palette.danger)
                         .accessibilityIdentifier("pinKeypad.errorMessage")
                 }
             }
             .multilineTextAlignment(.center)
 
-            HStack(spacing: 16) {
+            HStack(spacing: AppTheme.Space.s4) {
                 ForEach(0..<pinLength, id: \.self) { index in
                     Circle()
-                        .strokeBorder(.secondary, lineWidth: 1.5)
-                        .background(Circle().fill(index < digits.count ? Color.primary : .clear))
-                        .frame(width: 16, height: 16)
+                        .strokeBorder(AppTheme.Palette.textSecondary, lineWidth: 1.5)
+                        .background(Circle().fill(index < digits.count ? AppTheme.Palette.accent : .clear))
+                        .frame(width: AppTheme.Space.s4, height: AppTheme.Space.s4)
                 }
             }
             .accessibilityIdentifier("pinKeypad.dots")
@@ -53,6 +54,8 @@ struct PINKeypadView: View {
             keypad
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .nightShiftPage()
         .onChange(of: errorMessage) { _, newValue in
             if newValue != nil { digits.removeAll() }
         }
@@ -65,9 +68,9 @@ struct PINKeypadView: View {
             [7, 8, 9],
             [nil, 0, -1],  // -1 == delete
         ]
-        return VStack(spacing: 16) {
+        return VStack(spacing: AppTheme.Space.s4) {
             ForEach(rows.indices, id: \.self) { rowIndex in
-                HStack(spacing: 16) {
+                HStack(spacing: AppTheme.Space.s4) {
                     ForEach(rows[rowIndex].indices, id: \.self) { colIndex in
                         keyButton(for: rows[rowIndex][colIndex])
                     }
@@ -80,15 +83,16 @@ struct PINKeypadView: View {
     private func keyButton(for value: Int?) -> some View {
         switch value {
         case nil:
-            Color.clear.frame(width: 64, height: 64)
+            Color.clear.frame(width: AppTheme.Space.s10, height: AppTheme.Space.s10)
         case -1:
             Button {
                 guard !digits.isEmpty else { return }
                 digits.removeLast()
             } label: {
                 Image(systemName: "delete.left")
-                    .font(.title2)
-                    .frame(width: 64, height: 64)
+                    .font(AppTheme.Typography.h3)
+                    .foregroundStyle(AppTheme.Palette.text)
+                    .frame(width: AppTheme.Space.s10, height: AppTheme.Space.s10)
             }
             .accessibilityIdentifier("pinKeypad.delete")
         case .some(let digit):
@@ -96,9 +100,10 @@ struct PINKeypadView: View {
                 appendDigit(digit)
             } label: {
                 Text("\(digit)")
-                    .font(.title2)
-                    .frame(width: 64, height: 64)
-                    .background(Circle().fill(.secondary.opacity(0.15)))
+                    .font(AppTheme.Typography.h3)
+                    .foregroundStyle(AppTheme.Palette.text)
+                    .frame(width: AppTheme.Space.s10, height: AppTheme.Space.s10)
+                    .background(Circle().fill(AppTheme.Palette.raised))
             }
             .accessibilityIdentifier("pinKeypad.digit\(digit)")
         }
