@@ -1,4 +1,7 @@
 import Foundation
+import os
+
+private let keychainLog = Logger(subsystem: appSubsystem, category: "Auth")
 
 // MARK: - TokenManager
 //
@@ -190,7 +193,7 @@ public actor TokenManager {
             kSecAttrService: service,
             kSecAttrAccount: key,
         ]
-        SecItemDelete(deleteQuery as CFDictionary)
+        logFailure(of: "delete", key: key, status: SecItemDelete(deleteQuery as CFDictionary))
         guard let value, let data = value.data(using: .utf8) else { return }
         let addQuery: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
@@ -199,7 +202,7 @@ public actor TokenManager {
             kSecValueData: data,
             kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlock,
         ]
-        SecItemAdd(addQuery as CFDictionary, nil)
+        logFailure(of: "add", key: key, status: SecItemAdd(addQuery as CFDictionary, nil))
     }
 
     private static func kcDelete(service: String, key: String) {
@@ -208,6 +211,13 @@ public actor TokenManager {
             kSecAttrService: service,
             kSecAttrAccount: key,
         ]
-        SecItemDelete(query as CFDictionary)
+        logFailure(of: "delete", key: key, status: SecItemDelete(query as CFDictionary))
+    }
+
+    private static func logFailure(of operation: String, key: String, status: OSStatus) {
+        guard status != errSecSuccess, status != errSecItemNotFound else { return }
+        keychainLog.error(
+            "Keychain \(operation, privacy: .public) failed for \(key, privacy: .public): OSStatus \(status, privacy: .public)"
+        )
     }
 }
