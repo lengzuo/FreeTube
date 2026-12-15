@@ -34,7 +34,6 @@ final class ActivationBrowserSession: NSObject, ASWebAuthenticationPresentationC
         return activeScene?.keyWindow ?? ASPresentationAnchor()
     }
 
-    // The system can call the completion handler off the main thread, so it must not be main-actor isolated.
     nonisolated private static let ignoreCompletion: @Sendable (URL?, Error?) -> Void = { _, _ in }
 }
 #endif

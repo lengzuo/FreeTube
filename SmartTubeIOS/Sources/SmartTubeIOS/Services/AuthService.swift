@@ -23,9 +23,7 @@ let authLog = CrashlyticsLogger(category: "Auth")
 //  4. Poll https://oauth2.googleapis.com/token every `interval` seconds until
 //     the user approves or cancels.
 //
-// No redirect URI and no registered client ID. On iOS the activation page opens in an
-// in-app ASWebAuthenticationSession (ActivationBrowserSession) so the app stays in front
-// and this poll continues; the session never calls back.
+// No redirect URI, no registered client ID.
 
 @MainActor
 @Observable

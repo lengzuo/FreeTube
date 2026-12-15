@@ -78,8 +78,6 @@ public struct SignInView: View {
     private func openActivationPage(info: AuthService.ActivationInfo) {
         let url = URL(string: activationQRURL(info: info)) ?? info.verificationURL
         #if os(macOS)
-        // ASWebAuthenticationSession must not be used on macOS: it crashed with
-        // _dispatch_assert_queue_fail when the user closed Safari.
         NSWorkspace.shared.open(url)
         #elseif os(iOS) && !targetEnvironment(macCatalyst)
         activationBrowser.open(url)
