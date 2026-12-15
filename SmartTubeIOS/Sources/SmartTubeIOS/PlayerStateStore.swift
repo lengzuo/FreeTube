@@ -5,7 +5,7 @@ import Observation
 import SmartTubeIOSCore
 import OSLog
 
-private let storeLog = Logger(subsystem: "com.void.smarttube.app", category: "PlayerStateStore")
+private let storeLog = Logger(subsystem: "com.pehban.freetube", category: "PlayerStateStore")
 
 // MARK: - PersistentPlayerHostView
 
@@ -98,20 +98,79 @@ public final class PlayerStateStore {
     /// between full-screen and mini-player containers via UIView.addSubview.
     let playerHostView: PersistentPlayerHostView
 
+    // MARK: - Layer link
+    //
+    // This store is the only writer of `playerHostView.playerLayer.player`. The layer
+    // has the player only while video is visible: not in audio-only mode, and not in
+    // the background unless Picture in Picture shows it. Detaching the layer in the
+    // background is Apple's pattern for audio that keeps playing from a video item.
+
+    /// True from the moment PiP will start until it stops.
+    var isPiPActive = false {
+        didSet { syncLayerLink() }
+    }
+    private(set) var isInBackground = false
+
+    var layerShouldShowVideo: Bool {
+        !vm.isAudioOnlyMode && (!isInBackground || isPiPActive)
+    }
+
     // MARK: - Init
 
     public init(api: InnerTubeAPI) {
         let vm = PlaybackViewModel(api: api)
         self.vm = vm
-        let hostView = PersistentPlayerHostView()
-        hostView.playerLayer.player = vm.player
-        self.playerHostView = hostView
+        self.playerHostView = PersistentPlayerHostView()
+        syncLayerLink()
+        observeAudioOnlyMode()
+        observeAppLifecycle()
+    }
+
+    func syncLayerLink() {
+        let player = layerShouldShowVideo ? vm.player : nil
+        let changed = playerHostView.playerLayer.player !== player
+        if changed { playerHostView.playerLayer.player = player }
+        let link = player == nil ? "detached" : "attached"
+        storeLog.notice(
+            "[layerLink] player \(link, privacy: .public)\(changed ? "" : " (unchanged)", privacy: .public) — background=\(self.isInBackground) pip=\(self.isPiPActive) audioOnly=\(self.vm.isAudioOnlyMode) rate=\(self.vm.player.rate) time=\(String(format: "%.1f", self.vm.player.currentTime().seconds), privacy: .public)s"
+        )
+    }
+
+    private func observeAudioOnlyMode() {
+        withObservationTracking {
+            _ = vm.isAudioOnlyMode
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.syncLayerLink()
+                self?.observeAudioOnlyMode()
+            }
+        }
+    }
+
+    private func observeAppLifecycle() {
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification)
+            {
+                guard let self else { return }
+                self.isInBackground = true
+                self.syncLayerLink()
+            }
+        }
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(
+                named: UIApplication.willEnterForegroundNotification)
+            {
+                guard let self else { return }
+                self.isInBackground = false
+                self.syncLayerLink()
+            }
+        }
     }
 
     // MARK: - Actions
 
     /// Load `video` (if not already loaded) and present the full-screen player.
-    public func play(video: Video) {
+    public func play(video: Video, startTime: TimeInterval? = nil) {
         storeLog.notice(
             "[PlayerStateStore] play — id=\(video.id) currentPresentation=\(String(describing: self.presentation))")
         // Stamp intended_video_id immediately — before load() runs and before the
@@ -124,8 +183,8 @@ public final class PlayerStateStore {
         //   3. Not playing — item is parked (fix12 park path): stop() keeps the
         //      AVPlayerItem alive but pauses and sets isPlaying=false. On re-tap,
         //      call load() so the park fast-path in PlaybackViewModel resumes it.
-        if vm.currentVideoId != video.id || vm.player.currentItem == nil || !vm.isPlaying {
-            vm.load(video: video)
+        if vm.currentVideoId != video.id || vm.player.currentItem == nil || !vm.isPlaying || startTime != nil {
+            vm.load(video: video, startTime: startTime)
         }
         currentVideo = video
         presentation = .fullScreen

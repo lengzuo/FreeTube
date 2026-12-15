@@ -79,7 +79,7 @@ extension PlayerView {
     // Extracted from bodyWithLifecycleModifiers so the Swift type-checker handles each
     // property in a separate inference scope (compiler error: "unable to type-check
     // this expression in reasonable time").
-    private var playerContentView: some View {
+    var playerContentView: some View {
         GeometryReader { geo in
             ZStack {
                 VStack(spacing: 0) {
@@ -95,8 +95,8 @@ extension PlayerView {
                         )
                         .ignoresSafeArea()
                         .accessibilityHidden(true)
-                        // Audio-only mode: overlay the thumbnail over the (hidden) player layer.
-                        // The AVPlayerLayer stays in the hierarchy so PiP attachment is undisturbed.
+                        // Audio-only mode: the layer has no player (PlayerStateStore.syncLayerLink),
+                        // so the thumbnail covers the empty layer.
                         if vm.isAudioOnlyMode {
                             audioOnlyThumbnailOverlay
                         }
@@ -283,7 +283,7 @@ extension PlayerView {
                         sponsorSkipToast
 
                         // Caption cue overlay — shown when a track is selected and a cue is active
-                        if let cue = vm.currentCaptionCue {
+                        if !showTranscript, let cue = vm.currentCaptionCue {
                             VStack(spacing: 0) {
                                 Spacer()
                                 CaptionCueView(text: cue.text)
@@ -339,7 +339,9 @@ extension PlayerView {
                 }
 
                 // Picker / sheet overlays — see PlayerView+Overlays.swift
+                #if os(tvOS)
                 overlayStack
+                #endif
             }
         }
         .background(Color.black.ignoresSafeArea())
@@ -612,12 +614,12 @@ extension PlayerView {
             tvosPlayerChangeModifiers
                 .toolbar(.hidden, for: .tabBar)
             #elseif os(iOS)
-            playerContentView
+            playerStage
                 .navigationBarHidden(true)
                 .statusBarHidden(!usesControlStrip)
                 .toolbar(.hidden, for: .tabBar)
             #else
-            playerContentView
+            playerStage
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             #endif
         }
@@ -798,21 +800,7 @@ extension PlayerView {
         // to ever become true. Creating it at view-appear time (before any item
         // is loaded) means it stays permanently inert.
         .onChange(of: vm.isPlaying) { _, playing in
-            let pipUITestingOverride = ProcessInfo.processInfo.arguments.contains("--uitesting-enable-pip")
-            guard playing, pipController == nil,
-                playerLayer.player != nil,
-                store.settings.pipEnabled,
-                pipUITestingOverride || AVPictureInPictureController.isPictureInPictureSupported()
-            else { return }
-            let pip = AVPictureInPictureController(playerLayer: playerLayer)
-            pip?.canStartPictureInPictureAutomaticallyFromInline = true
-            let delegate = PiPDelegate(
-                onActiveChange: { active in isPiPActive = active },
-                onDidStart: { vm.updateNowPlayingInfo() }
-            )
-            pip?.delegate = delegate
-            pipDelegate = delegate
-            pipController = pip
+            if playing { createPiPControllerIfPossible() }
         }
         // When PiP ends (user returns to app), release the stale controller so the
         // next background exit creates a fresh one attached to the current playerLayer.
@@ -900,12 +888,12 @@ extension PlayerView {
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("OK")))
         }
         #endif
-        // Intercept smarttube://seek/<seconds> links emitted by timestamp spans in
+        // Intercept freetube://seek/<seconds> links emitted by timestamp spans in
         // descriptions and comments, and forward them to the player seek function.
         .environment(
             \.openURL,
             OpenURLAction { url in
-                if url.scheme == "smarttube", url.host == "seek",
+                if url.scheme == "freetube", url.host == "seek",
                     let seconds = TimeInterval(url.lastPathComponent)
                 {
                     vm.seek(to: seconds)
@@ -927,6 +915,7 @@ extension PlayerView {
             video: video,
             controlScale: controlScale,
             showMoreMenu: $showMoreMenu,
+            showTranscript: $showTranscript,
             channelDestination: $channelDestination,
             pipController: $pipController,
             isPiPActive: $isPiPActive,
@@ -954,6 +943,7 @@ extension PlayerView {
             video: video,
             controlScale: controlScale,
             showMoreMenu: $showMoreMenu,
+            showTranscript: $showTranscript,
             channelDestination: $channelDestination,
             vm: vm,
             showQualityPicker: $showQualityPicker,

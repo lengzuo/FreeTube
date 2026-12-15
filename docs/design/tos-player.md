@@ -95,8 +95,8 @@ iOS simulator produces 0 tests and a false "TEST SUCCEEDED"):
 
 ```bash
 xcodebuild test-without-building \
-  -workspace SmartTube.xcworkspace \
-  -scheme SmartTube \
+  -workspace FreeTube.xcworkspace \
+  -scheme FreeTube \
   -destination "id=00008132-0016591E3CFB801C" \
   -only-testing:SmartTubeUITests/TOSPlayerUITests/testTOSPlayerPlaysFirstHomeVideo \
   -resultBundlePath /tmp/tos-test-$(date +%s).xcresult

@@ -82,5 +82,20 @@ enum AccessibilityID {
         static let chaptersRow = "tosPlayer.moreMenu.chaptersRow"
         static let loopRow = "tosPlayer.moreMenu.loopRow"
         static let sleepTimerRow = "tosPlayer.moreMenu.sleepTimerRow"
+        static let audioOnlyRow = "tosPlayer.moreMenu.audioOnlyRow"
+    }
+
+    enum Transcript {
+        static let button = "player.transcriptButton"
+        static let moreMenuRow = "player.moreMenu.transcriptRow"
+        static let panel = "player.transcript.panel"
+        static let closeButton = "player.transcript.closeButton"
+        static let followButton = "player.transcript.followButton"
+
+        static func row(_ index: Int) -> String { "player.transcript.row.\(index)" }
+    }
+
+    enum Settings {
+        static let audioOnlyToggle = "settings.audioOnlyToggle"
     }
 }

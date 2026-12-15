@@ -69,7 +69,7 @@ public final class PlaybackViewModel {
             // time) instead of ~1.6 s (accessibility overhead).
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.player.ready" as CFString),
+                CFNotificationName("com.pehban.freetube.player.ready" as CFString),
                 nil, nil, true
             )
             checkWrongVideoOnFirstPlay()
@@ -132,9 +132,13 @@ public final class PlaybackViewModel {
     /// The last stream URL handed to AVPlayer (primary or fallback). Stamped onto
     /// Crashlytics non-fatal reports so the exact URL that failed is visible.
     var lastAttemptedStreamURL: URL?
+    /// Called when this view model gives up on a video before any item became ready,
+    /// so the router can reopen the video in the TOS player (ADR-0010).
+    public var onLoadFailure: ((Video, AVPlayerLoadFailure) -> Void)?
     public var error: Error? {
         didSet {
             guard let error else { return }
+            reportLoadFailureIfNothingPlayed()
             let nsError = error as NSError
             // Transient connectivity errors are expected in poor-network conditions and are
             // not actionable via Crashlytics. Logging them caused a spike in non-fatal events
@@ -158,7 +162,7 @@ public final class PlaybackViewModel {
             // APIError.ipBlocked is handled with a dedicated non-fatal in the loading path
             // (vpn_ip_block=true) — skip double-logging here.
             if let apiError = error as? APIError {
-                if case .unavailable = apiError { return }
+                if apiError.isUnplayableResponse { return }
                 if case .ipBlocked = apiError { return }
             }
             playerLog.recordNonFatal(
@@ -197,8 +201,9 @@ public final class PlaybackViewModel {
     /// the video thumbnail in place of the player layer. Updated from `AppSettings.audioOnlyMode`.
     public var isAudioOnlyMode: Bool = false
     /// `true` when an actual audio-only AVPlayerItem (not HLS) is the current item.
-    /// Used by `toggleAudioOnlyLive` to decide whether to reload HLS on turn-off.
     var audioOnlyItemActive: Bool = false
+    /// True once an item of the current load reached `.readyToPlay`; `load` resets it.
+    var didBecomeReady = false
 
     // MARK: - Captions (forwarded to CaptionsManager)
     // MARK: - Audio tracks (forwarded to AudioTrackManager)
@@ -344,6 +349,9 @@ public final class PlaybackViewModel {
     public static let sleepTimerOptions: [Int] = [15, 30, 45, 60]
     /// Position to seek to once the AVPlayerItem is ready.
     var savedPositionToRestore: TimeInterval? = nil
+    /// Start position asked for by the caller of `load(video:startTime:)`. It wins over
+    /// the position stored in watch history.
+    var requestedStartTime: TimeInterval?
     /// Manages watch-history state: position saving, playback-started ping,
     /// and watchtime segment reporting. See WatchtimeTracker.
     var tracker: WatchtimeTracker
@@ -599,7 +607,7 @@ extension PlaybackViewModel: QualityEventHandler {
 
     /// Fires once per `load()` cycle when `isPlaying` transitions to `true`.
     /// Compares `currentVideo.id` against `intendedVideoId` set at `load()` time.
-    /// On mismatch: records a `SmartTube.WrongVideo` non-fatal to Crashlytics and
+    /// On mismatch: records a `FreeTube.WrongVideo` non-fatal to Crashlytics and
     /// shows the user a toast so they know a report was filed automatically.
     private func checkWrongVideoOnFirstPlay() {
         guard pendingWrongVideoCheck else { return }

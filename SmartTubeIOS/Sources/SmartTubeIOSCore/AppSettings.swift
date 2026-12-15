@@ -191,6 +191,19 @@ public struct AppSettings: Codable {
     /// Increment when a breaking schema change requires a migration step.
     public var settingsVersion: Int
 
+    /// Version 2 turned background playback on by default (ADR-0010).
+    public static let currentSettingsVersion = 2
+
+    /// Applies the one-time steps for stores written by an older schema version.
+    /// Before version 2 the default of `backgroundPlaybackEnabled` was false, so the step
+    /// turns it on once; a choice the user makes after the migration is kept.
+    public func migrated() -> AppSettings {
+        var result = self
+        if result.settingsVersion < 2 { result.backgroundPlaybackEnabled = true }
+        result.settingsVersion = max(result.settingsVersion, Self.currentSettingsVersion)
+        return result
+    }
+
     // MARK: Types
 
     /// Canonical ordered list of selectable playback speeds — single source of truth.
@@ -252,7 +265,7 @@ public struct AppSettings: Codable {
         playbackSpeed = 1.0
         autoplayEnabled = true
         subtitlesLanguage = nil
-        backgroundPlaybackEnabled = false
+        backgroundPlaybackEnabled = true
         landscapeAlwaysPlay = false
         pipEnabled = true
         miniPlayerEnabled = true
@@ -310,7 +323,7 @@ public struct AppSettings: Codable {
         #else
         useTOSPlayerOnMac = false
         #endif
-        settingsVersion = 1
+        settingsVersion = Self.currentSettingsVersion
     }
 }
 

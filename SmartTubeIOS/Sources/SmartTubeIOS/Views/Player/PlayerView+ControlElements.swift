@@ -21,6 +21,9 @@ struct PlayerControlsOverlay: View {
     let video: Video
     let controlScale: CGFloat
     @Binding var showMoreMenu: Bool
+    #if !os(tvOS)
+    @Binding var showTranscript: Bool
+    #endif
     @Binding var channelDestination: ChannelDestination?
 
     #if os(iOS)
@@ -719,6 +722,12 @@ extension PlayerControlsOverlay {
 
     @ViewBuilder var quickAccessButtonRow: some View {
         HStack(spacing: 8) {
+            quickAccessButton(
+                systemImage: AppSymbol.transcript,
+                label: "Transcript",
+                accessibilityId: AccessibilityID.Transcript.button
+            ) { showTranscript.toggle() }
+
             quickAccessButton(
                 systemImage: "speedometer",
                 label: speedLabel,

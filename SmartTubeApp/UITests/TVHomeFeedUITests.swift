@@ -6,8 +6,8 @@ import XCTest
 // Verifies the tvOS Home Feed tab: chip bar presence, video card population,
 // no error banner on launch, Subscriptions chip navigation, and return to Home.
 //
-// Run against the "Smart Tube" tvOS scheme:
-//   xcodebuild test -workspace SmartTube.xcworkspace -scheme "Smart Tube"
+// Run against the "FreeTube TV" tvOS scheme:
+//   xcodebuild test -workspace FreeTube.xcworkspace -scheme "FreeTube TV"
 //     -destination "id=30E83929-0C67-4572-82C4-FE0F228EA835"
 //     -only-testing:SmartTubeTVUITests/TVHomeFeedUITests
 

@@ -19,6 +19,7 @@ extension PlaybackViewModel {
             let seconds = time.seconds
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                if self.player.currentItem?.status == .readyToPlay { self.markItemReady() }
                 // Don't overwrite the slider position or trigger SponsorBlock auto-seeks
                 // while the user is scrubbing. Auto-seeks call seek() → showControls() →
                 // scheduleControlsHide(), which cancels and restarts the 4 s hide-timer
@@ -72,7 +73,7 @@ extension PlaybackViewModel {
                     if self.firstRapidStallTime == nil { self.firstRapidStallTime = Date() }
                     let t = Int(self.currentTime)
                     let stallError = NSError(
-                        domain: "SmartTube.PlaybackStall",
+                        domain: "FreeTube.PlaybackStall",
                         code: 1,
                         userInfo: [
                             NSLocalizedDescriptionKey:
@@ -111,7 +112,7 @@ extension PlaybackViewModel {
                                 "[rateObserver] rapid stall loop — \(recoveryCount) stalls in \(Int(elapsed))s — escalating to exhaustiveRetry"
                             )
                             let loopError = NSError(
-                                domain: "SmartTube.PlaybackStall",
+                                domain: "FreeTube.PlaybackStall",
                                 code: 2,
                                 userInfo: [
                                     NSLocalizedDescriptionKey:

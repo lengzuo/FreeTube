@@ -37,7 +37,7 @@ extension PlayerControlsOverlay {
 
 #if os(iOS)
 enum PlayerStripSheet: CaseIterable, Identifiable {
-    case moreMenu, speed, quality, captions, audioTrack, sleepTimer, description, comments
+    case moreMenu, speed, quality, captions, audioTrack, sleepTimer, description, comments, transcript
 
     var id: Self { self }
 }
@@ -88,6 +88,7 @@ extension PlayerView {
         case .sleepTimer: $showSleepTimerPicker
         case .description: $showDescriptionSheet
         case .comments: $showCommentsSheet
+        case .transcript: $showTranscript
         }
     }
 
@@ -115,6 +116,11 @@ extension PlayerView {
                 accessibilityId: AccessibilityID.Player.commentsSheet,
                 onDismiss: { showCommentsSheet = false }
             )
+        case .transcript:
+            transcriptPanel
+                .padding(.top, AppTheme.Space.s3)
+                .playerStripSheetStyle()
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
     }
 

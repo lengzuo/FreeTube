@@ -312,3 +312,35 @@ private func hlsMediaLineIsOriginalAudio(_ line: String) -> Bool {
     return data.range(of: Data("original".utf8)) != nil
         && data.range(of: Data("dubbed".utf8)) == nil
 }
+
+// MARK: - Audio rendition
+
+/// Returns the URL of the audio-only media playlist that the highest-bandwidth variant
+/// of the master playlist uses (`AUDIO="<group>"` → `#EXT-X-MEDIA:TYPE=AUDIO`), or nil
+/// when the master has no separate audio playlist.
+public func parseHLSBestAudioPlaylistURL(from manifest: String, baseURL: URL) -> URL? {
+    let lines = manifest.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+    var audioURLByGroup: [String: URL] = [:]
+    var bestGroup: (bandwidth: Int, group: String)?
+    for line in lines {
+        if line.hasPrefix("#EXT-X-MEDIA:"), hlsAttribute("TYPE", in: line) == "AUDIO",
+            let group = hlsAttribute("GROUP-ID", in: line), let uri = hlsAttribute("URI", in: line),
+            let url = URL(string: uri, relativeTo: baseURL)?.absoluteURL
+        {
+            audioURLByGroup[group] = url
+        } else if line.hasPrefix("#EXT-X-STREAM-INF:"), let group = hlsAttribute("AUDIO", in: line) {
+            let bandwidth = hlsAttribute("BANDWIDTH", in: line).flatMap(Int.init) ?? 0
+            if bandwidth > (bestGroup?.bandwidth ?? -1) { bestGroup = (bandwidth, group) }
+        }
+    }
+    if let group = bestGroup?.group, let url = audioURLByGroup[group] { return url }
+    return audioURLByGroup.values.first
+}
+
+private func hlsAttribute(_ name: String, in line: String) -> String? {
+    let pattern = "(?:[:,])" + NSRegularExpression.escapedPattern(for: name) + #"=("[^"]*"|[^,]*)"#
+    guard let range = line.range(of: pattern, options: .regularExpression) else { return nil }
+    let match = line[range]
+    guard let equals = match.firstIndex(of: "=") else { return nil }
+    return String(match[match.index(after: equals)...]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+}

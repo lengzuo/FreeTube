@@ -9,11 +9,11 @@ import SwiftUI
 public struct CaptionCueView: View {
     public let text: String
 
-    private var fontSize: CGFloat {
+    private var font: Font {
         #if os(tvOS)
-        36
+        .headline
         #else
-        17
+        .title3.weight(.semibold)
         #endif
     }
 
@@ -47,7 +47,8 @@ public struct CaptionCueView: View {
 
     public var body: some View {
         Text(text)
-            .font(.system(size: fontSize, weight: .semibold))
+            .font(font)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
             .padding(.horizontal, textHorizontalPadding)

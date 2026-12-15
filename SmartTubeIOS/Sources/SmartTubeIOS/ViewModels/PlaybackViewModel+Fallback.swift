@@ -95,11 +95,10 @@ extension PlaybackViewModel {
             await probeStreamMethod(method, video: video)
             return
         }
-        #if os(tvOS)
-        // tvOS cannot use the WKWebView/BotGuard recovery available on iOS/macOS.
         // Current yt-dlp uses VISIONOS as its primary JS-less Apple client. After
         // seeding a normal YouTube webpage session it returns token-free HLS with
-        // H.264 through 1080p, which AVPlayer handles natively on Apple TV.
+        // H.264 through 1080p, which AVPlayer plays natively on every Apple platform.
+        // The iOS client often answers SABR-only, so this step runs first everywhere.
         do {
             let visionInfo = try await api.fetchPlayerInfoVisionOS(videoId: video.id)
             if await tryAllStreams(
@@ -115,7 +114,6 @@ extension PlaybackViewModel {
         } catch {
             playerLog.notice("[VisionOS] player request failed: \(error) — continuing legacy fallbacks")
         }
-        #endif
         #if canImport(WebKit)
         // Phase -1a: Cached WKWebView HLS URL shortcut — skip 5–9 s extraction when the
         // master manifest URL for this video was stored by a prior session or neighbour
@@ -2890,7 +2888,7 @@ extension PlaybackViewModel {
 
 #if targetEnvironment(simulator)
 /// Minimal `AVAssetResourceLoaderDelegate` that serves a pre-rewritten HLS variant playlist
-/// via a custom `smarttubehls://` URL scheme. Simulator-only.
+/// via a custom `freetubehls://` URL scheme. Simulator-only.
 ///
 /// Background: `AVURLAsset(url: file://)` + `AVURLAssetHTTPHeaderFieldsKey` hangs indefinitely
 /// in `.unknown` status — AVFoundation never transitions to `.readyToPlay` on the Simulator.
@@ -2903,10 +2901,10 @@ private final class HLSVariantProxy: NSObject, AVAssetResourceLoaderDelegate, @u
         self.playlistData = playlistContent.data(using: .utf8) ?? Data()
     }
 
-    /// Returns a unique `smarttubehls://` URL. Each call produces a new value to prevent caching.
+    /// Returns a unique `freetubehls://` URL. Each call produces a new value to prevent caching.
     static func makeProxyURL() -> URL {
         let ts = UInt64(Date().timeIntervalSince1970 * 1_000)
-        return URL(string: "smarttubehls://variant/\(ts).m3u8")!
+        return URL(string: "freetubehls://variant/\(ts).m3u8")!
     }
 
     // MARK: - AVAssetResourceLoaderDelegate

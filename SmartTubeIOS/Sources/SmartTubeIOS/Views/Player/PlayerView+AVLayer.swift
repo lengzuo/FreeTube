@@ -104,10 +104,32 @@ struct PlayerAVLayerView: UIViewRepresentable {
 final class PiPDelegate: NSObject, AVPictureInPictureControllerDelegate {
     private let onActiveChange: (Bool) -> Void
     private let onDidStart: (() -> Void)?
+    private let onWillStart: (() -> Void)?
+    private let onFailedToStart: (() -> Void)?
 
-    init(onActiveChange: @escaping (Bool) -> Void, onDidStart: (() -> Void)? = nil) {
+    init(
+        onActiveChange: @escaping (Bool) -> Void,
+        onDidStart: (() -> Void)? = nil,
+        onWillStart: (() -> Void)? = nil,
+        onFailedToStart: (() -> Void)? = nil
+    ) {
         self.onActiveChange = onActiveChange
         self.onDidStart = onDidStart
+        self.onWillStart = onWillStart
+        self.onFailedToStart = onFailedToStart
+    }
+
+    /// Fires before the app enters the background, so the layer stays attached
+    /// while an automatic PiP start takes over the video.
+    func pictureInPictureControllerWillStartPictureInPicture(_ controller: AVPictureInPictureController) {
+        onWillStart?()
+    }
+
+    func pictureInPictureController(
+        _ controller: AVPictureInPictureController,
+        failedToStartPictureInPictureWithError error: Error
+    ) {
+        onFailedToStart?()
     }
 
     func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {

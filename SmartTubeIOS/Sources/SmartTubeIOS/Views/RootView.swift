@@ -2,7 +2,7 @@ import OSLog
 import SmartTubeIOSCore
 import SwiftUI
 
-private let rootLog = Logger(subsystem: "com.void.smarttube.app", category: "RootView")
+private let rootLog = Logger(subsystem: "com.pehban.freetube", category: "RootView")
 
 // MARK: - RootView
 //
@@ -244,14 +244,14 @@ struct MainTabView: View {
         }
         #if os(iOS)
         // App Intents / Spotlight (see AppEntry.handleOpenURL).
-        .onReceive(NotificationCenter.default.publisher(for: .smartTubeOpenSearch)) { note in
+        .onReceive(NotificationCenter.default.publisher(for: .freeTubeOpenSearch)) { note in
             guard let query = note.userInfo?["query"] as? String else { return }
             selectedTab = .search
             searchVM.query = query
             searchVM.search()
         }
         // HomeView picks the section itself (it owns the chip selection).
-        .onReceive(NotificationCenter.default.publisher(for: .smartTubeOpenSection)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .freeTubeOpenSection)) { _ in
             selectedTab = .home
         }
         // Reserve vertical space so scrollable tab content is not hidden under the
@@ -324,6 +324,11 @@ struct MainTabView: View {
                         rootLog.notice(
                             "[RootView] TOS sign-in required for videoId=\(video.id) — opening the standard player")
                         tosState.markFallback(videoId: video.id)
+                        guard playerRouter.engine(for: video) == .avPlayer else {
+                            rootLog.notice(
+                                "[RootView] AVPlayer already failed for \(video.id) — keeping the TOS error")
+                            return
+                        }
                         playerRouter.open(video: video, api: api)
                         return
                     }
@@ -426,7 +431,7 @@ struct MainSidebarView: View {
                     Label(section.rawValue, systemImage: section.icon)
                         .tag(section)
                 }
-                .navigationTitle("SmartTube")
+                .navigationTitle("FreeTube")
                 if auth.isSignedIn {
                     Divider()
                     HStack {

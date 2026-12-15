@@ -161,6 +161,7 @@ enum AppSymbol {
     static let download = "arrow.down.to.line"
     static let watchLater = "clock.badge"
     static let audioOnly = "waveform.circle"
+    static let transcript = "text.alignleft"
     static let fillSearch = "arrow.up.left"
     static let removeCircle = "minus.circle.fill"
 

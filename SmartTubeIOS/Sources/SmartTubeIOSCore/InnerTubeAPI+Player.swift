@@ -623,6 +623,12 @@ extension InnerTubeAPI {
 
     // MARK: - Private player helpers
 
+    /// `isLiveContent` stays true after a stream ends, so only `isLive` marks a stream
+    /// that is live now.
+    static func isLiveNow(_ videoDetails: [String: Any]?) -> Bool {
+        videoDetails?["isLive"] as? Bool ?? false
+    }
+
     private func parsePlayerInfo(from json: [String: Any], videoId: String) throws -> PlayerInfo {
         let videoDetails = json["videoDetails"] as? [String: Any]
         let title = videoDetails?["title"] as? String ?? ""
@@ -630,7 +636,7 @@ extension InnerTubeAPI {
         let description = videoDetails?["shortDescription"] as? String
         let durationStr = videoDetails?["lengthSeconds"] as? String
         let duration = durationStr.flatMap { Double($0) }
-        let isLive = videoDetails?["isLiveContent"] as? Bool ?? false
+        let isLive = Self.isLiveNow(videoDetails)
         let viewCount = (videoDetails?["viewCount"] as? String).flatMap { Int($0) }
         let thumbURL = ((videoDetails?["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]])?
             .last.flatMap { $0["url"] as? String }.flatMap { URL(string: $0) }
@@ -807,14 +813,10 @@ extension InnerTubeAPI {
         guard hlsURL != nil || !formats.isEmpty else {
             throw APIError.unavailable("This video is unavailable")
         }
-        // If streamingData is present but every format URL is nil, the server returned
-        // cipher-protected URLs that we cannot decode (signatureCipher / cipher fields).
-        // Treat this as unavailable so the caller's fallback chain (Android client) fires
-        // rather than surfacing a confusing "No stream URL" decoding error.
         let hasAnyURL = hlsURL != nil || formats.contains { $0.url != nil }
         if !hasAnyURL {
-            tubeLog.error("❌ parsePlayerInfo: streamingData present but all format URLs are nil (cipher-protected?)")
-            throw APIError.unavailable("Stream URLs require decryption — not supported by this client")
+            tubeLog.error("❌ parsePlayerInfo: streamingData has no HLS and no format URL (SABR-only or ciphered)")
+            throw APIError.noDirectStreamURLs
         }
         let endCards = parseEndCards(from: json)
         tubeLog.notice("parsePlayerInfo: endCards=\(endCards.count, privacy: .public)")

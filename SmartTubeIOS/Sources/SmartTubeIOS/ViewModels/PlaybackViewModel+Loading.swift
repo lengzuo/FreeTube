@@ -13,7 +13,8 @@ private let playerLog = CrashlyticsLogger(category: "Player")
 
 extension PlaybackViewModel {
 
-    public func load(video: Video) {
+    public func load(video: Video, startTime: TimeInterval? = nil) {
+        requestedStartTime = startTime
         playerLog.notice(
             "[load] load() called — id=\(video.id) currentVideo=\(self.currentVideo?.id ?? "nil") isLoading=\(self.isLoading) player.item=\(self.player.currentItem != nil)"
         )
@@ -59,6 +60,8 @@ extension PlaybackViewModel {
         // Expected: <0.1s in-app → ~0.5s reported (XCTest polling overhead only).
         if let parked = parkedVideoId,
             parked == video.id,
+            startTime == nil,
+            audioOnlyItemActive == isAudioOnlyMode,
             let parkedItem = player.currentItem,
             parkedItem.status == .readyToPlay
         {
@@ -150,6 +153,8 @@ extension PlaybackViewModel {
         duration = 0
         error = nil
         playerInfo = nil
+        audioOnlyItemActive = false
+        didBecomeReady = false
         controlsVisible = false
         controlsTimer?.cancel()
         seekDebounceTask?.cancel()
@@ -472,6 +477,7 @@ extension PlaybackViewModel {
                         guard let self, !Task.isCancelled else { return }
                         switch status {
                         case .readyToPlay:
+                            self.markItemReady()
                             playerLog.notice(
                                 "[benchmark] readyToPlay — local-file — videoId=\(video.id) title=\(video.title)")
                             self.loadAudioTracks(from: item)
@@ -512,7 +518,7 @@ extension PlaybackViewModel {
                             "[stall] AVPlayerItemPlaybackStalled at t=\(t)s stall#\(self.stallCount) video=\(self.currentVideo?.id ?? "unknown")"
                         )
                         let stallError = NSError(
-                            domain: "SmartTube.PlaybackStall",
+                            domain: "FreeTube.PlaybackStall",
                             code: 0,
                             userInfo: [
                                 NSLocalizedDescriptionKey:
@@ -628,6 +634,17 @@ extension PlaybackViewModel {
             // Fetch player info using the iOS client (unauthenticated).
             // If YouTube returns UNPLAYABLE/LOGIN_REQUIRED and the user is signed in,
             // automatically retry with the authenticated TV client before showing an error.
+            if isAudioOnlyMode {
+                if await loadAudioOnlyFirst(video: video, cached: cached) {
+                    startAudioOnlySession(
+                        video: video, cached: cached, cachedTrackingURLs: cachedTrackingURLs,
+                        authTrackingTask: authTrackingTask)
+                    return
+                }
+                guard currentVideo?.id == video.id, !Task.isCancelled else { return }
+                announceNoAudioOnlySource(for: video)
+            }
+
             let info: PlayerInfo
             if let cachedInfo = cached.playerInfo {
                 playerLog.notice(
@@ -653,7 +670,7 @@ extension PlaybackViewModel {
                         // this is a user-side network condition, not an app bug.
                         playerLog.error("⚠️ iOS client detected IP block — reason: \(reason)")
                         throw error
-                    } else if case APIError.unavailable = error, hasAuthToken {
+                    } else if (error as? APIError)?.isUnplayableResponse == true, hasAuthToken {
                         playerLog.notice("⚠️ iOS client returned unavailable — retrying with authenticated TV client")
                         do {
                             var tvInfo = try await api.fetchPlayerInfoAuthenticated(videoId: video.id)
@@ -673,8 +690,7 @@ extension PlaybackViewModel {
                             }
                             info = tvInfo
                         } catch {
-                            if case APIError.unavailable = error {
-                                // TV client also returned unavailable / cipher-protected formats.
+                            if (error as? APIError)?.isUnplayableResponse == true {
                                 // Fall through to the Android client as a last resort.
                                 playerLog.notice("⚠️ TV client also unavailable — retrying with Android client")
                                 info = try await api.fetchPlayerInfoAndroid(videoId: video.id)
@@ -756,7 +772,11 @@ extension PlaybackViewModel {
 
             // Restore saved watch position (mirrors VideoStateController)
             let savedState = await VideoStateStore.shared.state(for: video.id)
-            if let pos = savedState?.position, pos > 5 {
+            if let start = requestedStartTime, start > 0 {
+                savedPositionToRestore = start
+                requestedStartTime = nil
+                playerLog.notice("Starting at requested position \(Int(start))s for \(video.id)")
+            } else if let pos = savedState?.position, pos > 5 {
                 savedPositionToRestore = pos
                 playerLog.notice("Restoring position \(Int(pos))s for \(video.id)")
             }
@@ -886,6 +906,7 @@ extension PlaybackViewModel {
                     guard let self, !Task.isCancelled else { return }
                     switch status {
                     case .readyToPlay:
+                        self.markItemReady()
                         let elapsedMs = Int(Date().timeIntervalSince(self.videoLoadStartedAt) * 1000)
                         self.timeToPlayMs = elapsedMs
                         playerLog.notice(
@@ -1021,7 +1042,7 @@ extension PlaybackViewModel {
                         "[stall] AVPlayerItemPlaybackStalled at t=\(t)s stall#\(self.stallCount) video=\(self.currentVideo?.id ?? "unknown")"
                     )
                     let stallError = NSError(
-                        domain: "SmartTube.PlaybackStall",
+                        domain: "FreeTube.PlaybackStall",
                         code: 0,
                         userInfo: [
                             NSLocalizedDescriptionKey:
@@ -1065,10 +1086,6 @@ extension PlaybackViewModel {
                     }
                 }
             }
-
-            // Audio-only mode: if enabled, replace the HLS item with an audio-only asset.
-            // Falls back to HLS (already in player) on any failure. No-op when disabled.
-            await loadAudioOnlyItemIfEnabled()
 
             #if canImport(UIKit)
             // Re-register lock screen commands before starting playback.
@@ -1149,6 +1166,8 @@ extension PlaybackViewModel {
                     shouldRetryWithFallback = hasAuthToken
                 case .httpError(403):
                     shouldRetryWithFallback = hasAuthToken
+                case .noDirectStreamURLs:
+                    shouldRetryWithFallback = true
                 default:
                     shouldRetryWithFallback = false
                 }

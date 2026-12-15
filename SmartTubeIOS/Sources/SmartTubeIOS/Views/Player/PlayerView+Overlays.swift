@@ -193,6 +193,9 @@ extension PlayerView {
             moreMenuQueueShuffleRow
             moreMenuDownloadRow
             moreMenuCaptionsRow
+            #if !os(tvOS)
+            moreMenuTranscriptRow
+            #endif
             moreMenuAudioTrackRow
             moreMenuDescriptionRow
             moreMenuCommentsRow
@@ -481,6 +484,26 @@ extension PlayerView {
         Divider()
         #endif
     }
+
+    #if !os(tvOS)
+    @ViewBuilder private var moreMenuTranscriptRow: some View {
+        Button {
+            showMoreMenu = false
+            showTranscript = true
+        } label: {
+            HStack {
+                Label("Transcript", systemImage: AppSymbol.transcript)
+                Spacer()
+            }
+            .padding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier(AccessibilityID.Transcript.moreMenuRow)
+        Divider()
+    }
+    #endif
 
     @ViewBuilder private var moreMenuCaptionsRow: some View {
         if !vm.availableCaptions.isEmpty {

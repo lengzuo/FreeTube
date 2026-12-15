@@ -227,6 +227,8 @@ public struct SettingsView: View {
 
             Toggle("Autoplay next video", isOn: $store.settings.autoplayEnabled)
             Toggle("Background Playback", isOn: $store.settings.backgroundPlaybackEnabled)
+            Toggle("Audio only", isOn: $store.settings.audioOnlyMode)
+                .accessibilityIdentifier(AccessibilityID.Settings.audioOnlyToggle)
             #if !os(iOS)
             Toggle("Prefer H.264 Codec", isOn: $store.settings.preferH264)
                 .accessibilityIdentifier("settings.preferH264Toggle")
@@ -259,7 +261,7 @@ public struct SettingsView: View {
             NightShiftSectionHeader(title: "General")
         } footer: {
             Text(
-                "Watch history is saved on this device. SmartTube also tries to report watches to your YouTube account, but YouTube may not always record them."
+                "Watch history is saved on this device. FreeTube also tries to report watches to your YouTube account, but YouTube may not always record them."
             )
         }
         .nightShiftRow()
@@ -512,7 +514,7 @@ private struct GitHubQRView: View {
                         .font(.system(size: 56))
                         .foregroundStyle(.white)
 
-                    Text("SmartTube on GitHub")
+                    Text("FreeTube on GitHub")
                         .font(.largeTitle).fontWeight(.bold)
 
                     Text("Scan the QR code with your phone to view the project on GitHub.")
