@@ -72,7 +72,7 @@ public final class AuthService {
     var tokenExpiry: Date?
     var pollTask: Task<Void, Never>?
 
-    var credentialsFetcher = YouTubeClientCredentialsFetcher()
+    let dependencies: AuthDependencies
     // `openid` scope: required so that the token exchange response includes an id_token whose
     // `sub` claim is the numeric Gaia ID. Google's current Multilogin endpoint uses
     // `Authorization: MultiBearer {token}:{gaiaId}` and requires the numeric Gaia ID.
@@ -100,8 +100,13 @@ public final class AuthService {
     static let tokenURL = URL(string: "https://oauth2.googleapis.com/token")!
     static let accountsListURL = URL(string: "https://www.youtube.com/youtubei/v1/account/accounts_list")!
 
-    public init() {
-        tokenManager = TokenManager()
+    public convenience init() {
+        self.init(tokenManager: TokenManager(), dependencies: .live())
+    }
+
+    init(tokenManager: TokenManager, dependencies: AuthDependencies) {
+        self.tokenManager = tokenManager
+        self.dependencies = dependencies
         loadFromKeychain()
         // UI-testing override: treat the session as signed-in so the home feed
         // renders its full shelves (including the injected Shorts row) without
@@ -149,7 +154,7 @@ public final class AuthService {
         pendingActivation = nil
         authLog.notice("beginSignIn() — fetching credentials…")
 
-        let creds = await credentialsFetcher.credentials()
+        let creds = await dependencies.credentials()
         authLog.notice("Using clientId: \(creds.clientId)")
 
         do {
@@ -219,7 +224,7 @@ public final class AuthService {
         guard expiry.timeIntervalSinceNow < 5 * 60 else { return }
         guard let refresh = refreshToken else { return }
         authLog.notice("refreshIfNeeded() — token expires soon, refreshing")
-        let creds = await credentialsFetcher.credentials()
+        let creds = await dependencies.credentials()
         do {
             try await refreshAccessToken(refreshToken: refresh, creds: creds)
         } catch {
@@ -299,7 +304,7 @@ public final class AuthService {
     public func validAccessToken() async throws -> String {
         if let t = accessToken, let exp = tokenExpiry, exp > Date() { return t }
         guard let refresh = refreshToken else { throw AuthError.notSignedIn }
-        let creds = await credentialsFetcher.credentials()
+        let creds = await dependencies.credentials()
         try await retryWithBackoff(maxAttempts: 2) { [self] in
             try await refreshAccessToken(refreshToken: refresh, creds: creds)
         }
@@ -315,11 +320,12 @@ public final class AuthService {
         guard let expiry = tokenExpiry, refreshToken != nil else { return }
         let delay = max(expiry.timeIntervalSinceNow - 5 * 60, 0)
         authLog.notice("scheduleProactiveRefresh() — refreshing in \(Int(delay))s")
+        let sleep = dependencies.sleep
         tokenRefreshTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            try? await sleep(delay)
             guard !Task.isCancelled, let self else { return }
             guard self.isSignedIn, let refresh = self.refreshToken else { return }
-            let creds = await self.credentialsFetcher.credentials()
+            let creds = await self.dependencies.credentials()
             do {
                 try await self.refreshAccessToken(refreshToken: refresh, creds: creds)
                 authLog.notice("scheduleProactiveRefresh() — token refreshed ✅")

@@ -16,7 +16,7 @@ extension AuthService {
             "grant_type": "refresh_token",
         ])
 
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await dependencies.send(req)
         let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
 
         // Detect permanent refresh-token failures (revoked, expired, invalid credentials).
