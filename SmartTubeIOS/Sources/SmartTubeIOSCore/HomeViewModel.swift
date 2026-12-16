@@ -146,6 +146,9 @@ public final class HomeViewModel {
 
     private let api: any InnerTubeAPIProtocol
     private var loadTask: Task<Void, Never>?
+    private var loadMoreMergedTask: Task<Void, Never>?
+    private var pageTasks: [String: Task<Bool, Never>] = [:]
+    private static let maxPagesPerScroll = 5
     private var hideObserverTasks: [Task<Void, Never>] = []
     /// Tracks whether a non-nil auth token has been set. Used to distinguish a
     /// sign-in event (nil → non-nil) from a token refresh (non-nil → new non-nil)
@@ -205,6 +208,7 @@ public final class HomeViewModel {
     public func cancel() {
         loadTask?.cancel()
         shortsPreloadTask?.cancel()
+        cancelPaging()
         hideObserverTasks.forEach { $0.cancel() }
     }
 
@@ -213,6 +217,7 @@ public final class HomeViewModel {
     public func load() {
         loadTask?.cancel()
         shortsPreloadTask?.cancel()
+        cancelPaging()
         loadedAt = nil
         isRefreshing = true
         shortsVideos = []
@@ -305,49 +310,70 @@ public final class HomeViewModel {
 
     // MARK: - Pagination
 
-    public func loadMore(sectionId: String) {
-        guard let idx = sections.firstIndex(where: { $0.id == sectionId }),
-            let token = sections[idx].nextPageToken,
-            !sections[idx].isLoadingMore,
-            !sections[idx].isLoading
-        else { return }
-        sections[idx].isLoadingMore = true
-        let type = sections[idx].section.type
-        Task {
-            let (newVideos, nextToken) = await HomeViewModel.fetchMoreVideos(type: type, token: token, api: api)
-            if let idx = sections.firstIndex(where: { $0.id == sectionId }) {
-                // Use a growing set so IDs that appear multiple times within
-                // newVideos itself (same page returning the same video twice)
-                // are also caught — not just duplicates against existing videos.
-                var seenIds = Set(sections[idx].videos.map(\.id))
-                let deduplicated = newVideos.filter { seenIds.insert($0.id).inserted }
-                sections[idx].videos.append(contentsOf: deduplicated)
-                // NOTE: Do NOT sort after appending. The YouTube subscription feed API
-                // returns pages in reverse-chronological order — page N+1 videos are
-                // always older than page N. Sorting the entire array after each append
-                // reorders existing items in SwiftUI's ForEach / mergedVideos interleave,
-                // which breaks the LazyVGrid scroll position (content shifts under the
-                // user's offset, making previously-seen cards reappear and the list
-                // appear to jump back).
-                //
-                // Stable-append to mergedVideos: only add videos not already present,
-                // preserving all existing card positions.
-                let existingMergedIds = Set(mergedVideos.map(\.id))
-                let newForMerged = deduplicated.filter { !existingMergedIds.contains($0.id) }
-                mergedVideos.append(contentsOf: newForMerged)
-                sections[idx].nextPageToken = nextToken
-                sections[idx].isLoadingMore = false
+    /// The view asks again only when its last card changes, so one call must add a card if it can.
+    public func loadMoreMerged() {
+        guard loadMoreMergedTask == nil else { return }
+        loadMoreMergedTask = Task {
+            let initialCount = homeRegularVideos.count
+            for _ in 0..<Self.maxPagesPerScroll {
+                let didLoad = await loadNextPageOfAllSections()
+                guard !Task.isCancelled else { return }
+                guard didLoad, homeRegularVideos.count == initialCount else { break }
             }
+            loadMoreMergedTask = nil
         }
     }
 
-    /// Called by the merged home feed when the user scrolls near the bottom.
-    /// Pages both the recommended and subscriptions sections simultaneously so
-    /// the interleaved list keeps growing evenly.
-    public func loadMoreMerged() {
-        for state in sections where state.section.type == .home || state.section.type == .subscriptions {
-            loadMore(sectionId: state.id)
-        }
+    private func loadNextPageOfAllSections() async -> Bool {
+        let tasks = sections.compactMap { nextPageTask(sectionId: $0.id) }
+        var didLoad = false
+        for task in tasks where await task.value { didLoad = true }
+        return didLoad
+    }
+
+    private func nextPageTask(sectionId: String) -> Task<Bool, Never>? {
+        if let running = pageTasks[sectionId] { return running }
+        guard let state = sections.first(where: { $0.id == sectionId }),
+            let token = state.nextPageToken, !state.isLoading
+        else { return nil }
+        let task = Task { await fetchNextPage(of: state.section, token: token) }
+        pageTasks[sectionId] = task
+        return task
+    }
+
+    /// A failed request must keep the token, so the next scroll tries the same page again.
+    private func fetchNextPage(of section: BrowseSection, token: String) async -> Bool {
+        setLoadingMore(true, sectionId: section.id)
+        let page = await HomeViewModel.fetchMoreVideos(type: section.type, token: token, api: api)
+        guard !Task.isCancelled else { return false }
+        pageTasks[section.id] = nil
+        setLoadingMore(false, sectionId: section.id)
+        guard let page else { return false }
+        append(page, sectionId: section.id)
+        return true
+    }
+
+    private func setLoadingMore(_ isLoadingMore: Bool, sectionId: String) {
+        guard let idx = sections.firstIndex(where: { $0.id == sectionId }) else { return }
+        sections[idx].isLoadingMore = isLoadingMore
+    }
+
+    /// Appends without sorting: a reorder would move cards under the user's scroll position.
+    private func append(_ page: (videos: [Video], nextPageToken: String?), sectionId: String) {
+        guard let idx = sections.firstIndex(where: { $0.id == sectionId }) else { return }
+        var sectionIds = Set(sections[idx].videos.map(\.id))
+        let newVideos = page.videos.filter { sectionIds.insert($0.id).inserted }
+        sections[idx].videos.append(contentsOf: newVideos)
+        sections[idx].nextPageToken = page.nextPageToken
+        let mergedIds = Set(mergedVideos.map(\.id))
+        mergedVideos.append(contentsOf: newVideos.filter { !mergedIds.contains($0.id) })
+    }
+
+    private func cancelPaging() {
+        loadMoreMergedTask?.cancel()
+        loadMoreMergedTask = nil
+        pageTasks.values.forEach { $0.cancel() }
+        pageTasks = [:]
     }
 
     /// Called by the view when the user scrolls to the last card in the Shorts row.
@@ -404,19 +430,14 @@ public final class HomeViewModel {
             }
         }
         // Phase 2: one subs page when search is exhausted or returned nothing new.
-        if let idx = sections.firstIndex(where: { $0.section.type == .subscriptions }),
-            let token = sections[idx].nextPageToken
+        if let subs = sections.first(where: { $0.section.type == .subscriptions }),
+            let task = nextPageTask(sectionId: subs.id)
         {
-            homeLog.notice("fetchOneShortsPage subs: fetching token=\(String(token.prefix(16)))\u{2026}")
-            let more = await Self.fetchMoreVideos(type: .subscriptions, token: token, api: api)
-            let existingIDs = Set(sections[idx].videos.map(\.id))
-            let newVideos = more.0.filter { !existingIDs.contains($0.id) }
-            sections[idx].videos.append(contentsOf: newVideos)
-            sections[idx].nextPageToken = more.1
-            let newShorts = newVideos.filter { $0.isShort }.count
-            homeLog.notice(
-                "fetchOneShortsPage subs: added \(newVideos.count) (\(newShorts) shorts) hasMore=\(more.1 != nil)")
-            return !newVideos.isEmpty
+            let previousCount = subs.videos.count
+            guard await task.value else { return false }
+            let newCount = sections.first { $0.id == subs.id }?.videos.count ?? 0
+            homeLog.notice("fetchOneShortsPage subs: added \(newCount - previousCount)")
+            return newCount > previousCount
         }
         return false
     }
@@ -543,7 +564,7 @@ public final class HomeViewModel {
 
     private static func fetchMoreVideos(
         type: BrowseSection.SectionType, token: String, api: any InnerTubeAPIProtocol
-    ) async -> ([Video], String?) {
+    ) async -> (videos: [Video], nextPageToken: String?)? {
         do {
             switch type {
             case .subscriptions:
@@ -570,7 +591,7 @@ public final class HomeViewModel {
             }
         } catch {
             homeLog.error("HomeViewModel loadMore \(String(describing: type)): \(error.localizedDescription)")
-            return ([], nil)
+            return nil
         }
     }
 }

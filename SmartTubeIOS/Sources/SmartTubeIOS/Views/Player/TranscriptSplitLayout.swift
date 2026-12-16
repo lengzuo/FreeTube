@@ -17,10 +17,28 @@ struct TranscriptSplitLayout<Player: View, Panel: View>: View {
                         .frame(width: sidePanelWidth(geo.size.width))
                 }
             }
+            .background { if isPanelPresented { Color.black.ignoresSafeArea() } }
         }
     }
 
     private func sidePanelWidth(_ totalWidth: CGFloat) -> CGFloat {
         min(max(totalWidth * sidePanelWidthFraction, sidePanelWidths.lowerBound), sidePanelWidths.upperBound)
+    }
+}
+
+struct TOSPlayerStage<Player: View, Strip: View>: View {
+    let panel: AnyView?
+    @ViewBuilder let player: Player
+    @ViewBuilder let strip: Strip
+
+    var body: some View {
+        TranscriptSplitLayout(isPanelPresented: panel != nil) {
+            VStack(spacing: 0) {
+                player
+                strip
+            }
+        } panel: {
+            panel
+        }
     }
 }

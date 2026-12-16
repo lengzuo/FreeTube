@@ -6,7 +6,7 @@ import UIKit
 enum PortraitControlStripLayout {
     static let maximumTypeSize = DynamicTypeSize.xxxLarge
     static let disabledOpacity: Double = 0.4
-    static let speedLabelMinimumScale: CGFloat = 0.7
+    static let labelMinimumScale: CGFloat = 0.7
     private static let baseHeight: CGFloat = 52
 
     static func height(for typeSize: DynamicTypeSize) -> CGFloat {
@@ -30,6 +30,7 @@ struct PortraitControlStrip<Trailing: View>: View {
     let onSeekBack: () -> Void
     let onSeekForward: () -> Void
     let onNext: () -> Void
+    let onFullScreen: () -> Void
     @ViewBuilder let trailing: Trailing
 
     @Environment(\.playerControlStripHeight) private var height
@@ -56,6 +57,9 @@ struct PortraitControlStrip<Trailing: View>: View {
                 identifier: identifiers.next, isEnabled: hasNext, action: onNext)
             Spacer(minLength: 0)
             trailing
+            stripButton(
+                symbol: AppSymbol.fullScreen, label: Text("Full screen", bundle: .module),
+                identifier: identifiers.fullScreen, color: AppTheme.Palette.accent, action: onFullScreen)
         }
         .padding(.horizontal, AppTheme.Space.s1)
         .frame(height: height)
@@ -65,12 +69,13 @@ struct PortraitControlStrip<Trailing: View>: View {
     }
 
     private func stripButton(
-        symbol: String, label: Text, identifier: String, isEnabled: Bool = true, action: @escaping () -> Void
+        symbol: String, label: Text, identifier: String, isEnabled: Bool = true,
+        color: Color = AppTheme.Palette.text, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(AppTheme.Typography.h4)
-                .foregroundStyle(AppTheme.Palette.text)
+                .foregroundStyle(color)
                 .frame(
                     width: AppTheme.Layout.minimumTouchTarget, height: AppTheme.Layout.minimumTouchTarget
                 )
@@ -80,29 +85,6 @@ struct PortraitControlStrip<Trailing: View>: View {
         .opacity(isEnabled ? 1 : PortraitControlStripLayout.disabledOpacity)
         .accessibilityLabel(label)
         .accessibilityIdentifier(identifier)
-    }
-}
-
-struct PortraitStripSpeedLabel: View {
-    let speed: Double
-
-    static func title(for speed: Double) -> Text {
-        speed == 1.0
-            ? Text("Normal (1\u{d7})", bundle: .module)
-            : Text("\(speed, specifier: "%.2g")\u{d7}", bundle: .module)
-    }
-
-    var body: some View {
-        Self.title(for: speed)
-            .font(AppTheme.Typography.smallStrong)
-            .foregroundStyle(AppTheme.Palette.text)
-            .lineLimit(1)
-            .minimumScaleFactor(PortraitControlStripLayout.speedLabelMinimumScale)
-            .padding(.horizontal, AppTheme.Space.s3)
-            .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
-            .background(AppTheme.Palette.raised, in: Capsule())
-            .overlay(Capsule().strokeBorder(AppTheme.Palette.border))
-            .contentShape(Capsule())
     }
 }
 

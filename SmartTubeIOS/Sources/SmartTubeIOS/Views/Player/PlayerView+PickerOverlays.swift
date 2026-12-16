@@ -23,6 +23,32 @@ private let pickerLog = CrashlyticsLogger(category: "PlayerMenu")
 //   • presentShareSheet(url:)    — UIActivityViewController (iOS only)
 
 extension PlayerView {
+    func pickerListHeight(_ overlayHeight: CGFloat) -> CGFloat {
+        #if os(iOS)
+        .infinity
+        #else
+        overlayHeight
+        #endif
+    }
+
+    @ViewBuilder private func pickerHeader(_ title: LocalizedStringKey, onDismiss: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        PlayerStripSheetHeader(title: Text(title, bundle: .module), onDismiss: onDismiss)
+        #else
+        HStack {
+            Button("Cancel", action: onDismiss)
+                #if os(tvOS)
+            .buttonStyle(PickerHeaderButtonStyle())
+                #endif
+                .padding()
+            Spacer()
+            Text(title)
+                .fontWeight(.semibold)
+            Spacer()
+            Color.clear.frame(width: 70, height: 44)
+        }
+        #endif
+    }
 
     // MARK: - Quality picker overlay
 
@@ -56,18 +82,7 @@ extension PlayerView {
 
     var qualityPickerPanel: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("Cancel") { showQualityPicker = false }
-                    #if os(tvOS)
-                .buttonStyle(PickerHeaderButtonStyle())
-                    #endif
-                    .padding()
-                Spacer()
-                Text("Quality")
-                    .fontWeight(.semibold)
-                Spacer()
-                Color.clear.frame(width: 70, height: 44)
-            }
+            pickerHeader("Quality") { showQualityPicker = false }
             Divider()
             ScrollView {
                 VStack(spacing: 0) {
@@ -132,7 +147,7 @@ extension PlayerView {
                     }
                 }
             }
-            .frame(maxHeight: 320)
+            .frame(maxHeight: pickerListHeight(320))
             #if os(tvOS)
             .prefersDefaultFocus(in: qualityPickerNamespace)
             .focused($qualityPickerFocused)
@@ -167,18 +182,7 @@ extension PlayerView {
 
     var speedPickerPanel: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("Cancel") { showSpeedPicker = false }
-                    #if os(tvOS)
-                .buttonStyle(PickerHeaderButtonStyle())
-                    #endif
-                    .padding()
-                Spacer()
-                Text("Playback Speed")
-                    .fontWeight(.semibold)
-                Spacer()
-                Color.clear.frame(width: 70, height: 44)
-            }
+            pickerHeader("Playback Speed") { showSpeedPicker = false }
             Divider()
             ScrollView {
                 VStack(spacing: 0) {
@@ -189,7 +193,7 @@ extension PlayerView {
                             showSpeedPicker = false
                         } label: {
                             HStack {
-                                Text(speed == 1.0 ? "Normal (1\u{d7})" : "\(speed, specifier: "%.2g")\u{d7}")
+                                PlaybackSpeedText.title(for: speed)
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 if abs(store.settings.playbackSpeed - speed) < 0.01 {
@@ -206,7 +210,7 @@ extension PlayerView {
                     }
                 }
             }
-            .frame(maxHeight: 320)
+            .frame(maxHeight: pickerListHeight(320))
             #if os(tvOS)
             .prefersDefaultFocus(in: speedPickerNamespace)
             .focused($speedPickerFocused)
@@ -241,18 +245,7 @@ extension PlayerView {
 
     var sleepTimerPickerPanel: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("Cancel") { showSleepTimerPicker = false }
-                    #if os(tvOS)
-                .buttonStyle(PickerHeaderButtonStyle())
-                    #endif
-                    .padding()
-                Spacer()
-                Text("Sleep Timer")
-                    .fontWeight(.semibold)
-                Spacer()
-                Color.clear.frame(width: 70, height: 44)
-            }
+            pickerHeader("Sleep Timer") { showSleepTimerPicker = false }
             Divider()
             VStack(spacing: 0) {
                 Button {
@@ -300,7 +293,7 @@ extension PlayerView {
                     Divider()
                 }
             }
-            .frame(maxHeight: 320)
+            .frame(maxHeight: pickerListHeight(320))
         }
     }
 
@@ -328,18 +321,7 @@ extension PlayerView {
 
     var captionPickerPanel: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("Cancel") { showCaptionPicker = false }
-                    #if os(tvOS)
-                .buttonStyle(PickerHeaderButtonStyle())
-                    #endif
-                    .padding()
-                Spacer()
-                Text("Captions")
-                    .fontWeight(.semibold)
-                Spacer()
-                Color.clear.frame(width: 70, height: 44)
-            }
+            pickerHeader("Captions") { showCaptionPicker = false }
             Divider()
             ScrollView {
                 VStack(spacing: 0) {
@@ -398,7 +380,7 @@ extension PlayerView {
                     }
                 }
             }
-            .frame(maxHeight: 360)
+            .frame(maxHeight: pickerListHeight(360))
             #if os(tvOS)
             .focused($captionPickerFocused)
             #endif
@@ -430,18 +412,7 @@ extension PlayerView {
 
     var audioTrackPickerPanel: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("Cancel") { showAudioTrackPicker = false }
-                    #if os(tvOS)
-                .buttonStyle(PickerHeaderButtonStyle())
-                    #endif
-                    .padding()
-                Spacer()
-                Text("Audio Track")
-                    .fontWeight(.semibold)
-                Spacer()
-                Color.clear.frame(width: 70, height: 44)
-            }
+            pickerHeader("Audio Track") { showAudioTrackPicker = false }
             Divider()
             ScrollView {
                 VStack(spacing: 0) {
@@ -500,7 +471,7 @@ extension PlayerView {
                     }
                 }
             }
-            .frame(maxHeight: 360)
+            .frame(maxHeight: pickerListHeight(360))
             #if os(tvOS)
             .focused($audioTrackPickerFocused)
             #endif

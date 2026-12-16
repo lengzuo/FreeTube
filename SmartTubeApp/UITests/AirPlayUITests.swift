@@ -5,9 +5,8 @@ import XCTest
 // UI tests for AirPlay support in the FreeTube player.
 //
 // What's tested:
-//   • The AirPlay button (player.airPlayButton) is visible in the player controls overlay.
+//   • The AirPlay row (player.airPlayButton) is in the more menu.
 //   • Tapping the button opens the route picker sheet without crashing.
-//   • The button is visible alongside (not replacing) the PiP button.
 //
 // What cannot be tested on simulator:
 //   • Actual AirPlay routing — requires a physical AirPlay-compatible device on the same network.
@@ -49,14 +48,13 @@ final class AirPlayUITests: XCTestCase {
         }
     }
 
-    /// Taps the player to reveal the controls overlay.
-    private func showControls() {
-        let playPause = app.buttons["player.playPauseButton"].firstMatch
-        for _ in 0..<5 {
-            if playPause.exists { return }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            Thread.sleep(forTimeInterval: 1.5)
-        }
+    private func openMoreMenu() {
+        let moreButton = app.buttons["player.moreButton"].firstMatch
+        XCTAssertTrue(moreButton.waitForExistence(timeout: 10))
+        moreButton.tap()
+        let menu = app.otherElements["player.moreMenu.panel"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !airPlayButton.isHittable { menu.swipeUp() }
     }
 
     private var airPlayButton: XCUIElement {
@@ -68,43 +66,13 @@ final class AirPlayUITests: XCTestCase {
         return app.otherElements["player.airPlayButton"].firstMatch
     }
 
-    private var pipButton: XCUIElement {
-        app.buttons["player.pipButton"].firstMatch
-    }
-
     // MARK: - Tests
 
-    /// Verifies the AirPlay button is present in the player controls overlay.
-    func testAirPlayButtonVisible() throws {
+    func testAirPlayRowIsInMoreMenu() throws {
         try openPlayer()
-        showControls()
-        // Re-tap to ensure controls remain visible: the overlay auto-dismisses
-        // and `showControls()` may have been called just before it hid again.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        Thread.sleep(forTimeInterval: 0.5)
-        guard airPlayButton.waitForExistence(timeout: 8) else {
-            try captureAndSkip(
-                "player.airPlayButton not found — AVRoutePickerView may not be "
-                    + "accessible on this simulator configuration (controls may have dismissed)", in: app)
-        }
-    }
-
-    /// Verifies the AirPlay button and PiP button coexist in the controls overlay.
-    func testAirPlayButtonAndPiPButtonCoexist() throws {
-        try openPlayer()
-        showControls()
-        guard airPlayButton.waitForExistence(timeout: 5) else {
-            try captureAndSkip("player.airPlayButton not found — controls may not have appeared", in: app)
-        }
-        guard pipButton.waitForExistence(timeout: 3) else {
-            try captureAndSkip("player.pipButton not found — PiP may not be supported on this simulator", in: app)
-        }
-        // Both must be in the same screen region (top-right area).
-        let airPlayFrame = airPlayButton.frame
-        let pipFrame = pipButton.frame
-        XCTAssertFalse(
-            airPlayFrame.intersects(pipFrame),
-            "player.airPlayButton and player.pipButton must not overlap")
+        openMoreMenu()
+        XCTAssertTrue(airPlayButton.isHittable)
+        XCTAssertGreaterThanOrEqual(airPlayButton.frame.height, 44)
     }
 
     /// Verifies that tapping the AirPlay button does not crash the app.
@@ -112,7 +80,7 @@ final class AirPlayUITests: XCTestCase {
     /// (no AirPlay-capable devices present). Dismiss it by tapping outside.
     func testAirPlayButtonTapDoesNotCrash() throws {
         try openPlayer()
-        showControls()
+        openMoreMenu()
         guard airPlayButton.waitForExistence(timeout: 5) else {
             try captureAndSkip("player.airPlayButton not found — cannot test tap behaviour", in: app)
         }
@@ -131,7 +99,7 @@ final class AirPlayUITests: XCTestCase {
     /// Verifies the player continues playing after the AirPlay button is tapped and dismissed.
     func testPlaybackContinuesAfterAirPlayButtonDismissed() throws {
         try openPlayer()
-        showControls()
+        openMoreMenu()
         guard airPlayButton.waitForExistence(timeout: 5) else {
             try captureAndSkip("player.airPlayButton not found — cannot test playback continuity", in: app)
         }

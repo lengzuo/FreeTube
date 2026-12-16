@@ -144,6 +144,9 @@ public struct AppSettings: Codable {
     /// `nil` means captions are off. Set implicitly when the user picks a caption track in the player.
     /// Applied automatically to each new video on load.
     public var preferredCaptionLanguage: String?
+    /// `nil` uses the default size of the device.
+    public var captionTextSize: CaptionTextSize?
+    public var captionBackground: CaptionBackground
 
     // MARK: DeArrow
     public var deArrowEnabled: Bool
@@ -215,6 +218,24 @@ public struct AppSettings: Codable {
     public static let availableGridColumnCounts: ClosedRange<Int> = 1...3
 
     /// `.system` keeps the `AccentColor` asset from the app bundle.
+    public enum CaptionTextSize: String, Codable, CaseIterable, Sendable {
+        case extraSmall, small, standard, large, extraLarge
+
+        public var scale: Double {
+            switch self {
+            case .extraSmall: 0.7
+            case .small: 0.85
+            case .standard: 1
+            case .large: 1.25
+            case .extraLarge: 1.5
+            }
+        }
+    }
+
+    public enum CaptionBackground: String, Codable, CaseIterable, Sendable {
+        case none, dark, black, white, yellow, blue
+    }
+
     public enum AccentColorChoice: String, Codable, CaseIterable, Sendable {
         case system, red, orange, yellow, green, mint, teal, blue, indigo, purple, pink
     }
@@ -313,6 +334,8 @@ public struct AppSettings: Codable {
         blockedChannels = [:]
         preferredAudioLanguage = nil
         preferredCaptionLanguage = nil
+        captionTextSize = nil
+        captionBackground = .dark
         deArrowEnabled = false
         poTokenServiceURL = nil
         audioOnlyMode = false
@@ -390,6 +413,8 @@ extension AppSettings {
         case blockedChannels
         case preferredAudioLanguage
         case preferredCaptionLanguage
+        case captionTextSize = "captionTextSizeChoice"
+        case captionBackground
         case deArrowEnabled
         case poTokenServiceURL
         case audioOnlyMode
@@ -436,10 +461,14 @@ extension AppSettings {
         accentColor = c.safeDecode(AccentColorChoice.self, forKey: .accentColor, default: d.accentColor)
         let columns = Self.availableGridColumnCounts
         gridColumnsPortrait = min(
-            max(c.safeDecode(Int.self, forKey: .gridColumnsPortrait, default: d.gridColumnsPortrait), columns.lowerBound),
+            max(
+                c.safeDecode(Int.self, forKey: .gridColumnsPortrait, default: d.gridColumnsPortrait), columns.lowerBound
+            ),
             columns.upperBound)
         gridColumnsLandscape = min(
-            max(c.safeDecode(Int.self, forKey: .gridColumnsLandscape, default: d.gridColumnsLandscape), columns.lowerBound),
+            max(
+                c.safeDecode(Int.self, forKey: .gridColumnsLandscape, default: d.gridColumnsLandscape),
+                columns.lowerBound),
             columns.upperBound)
         enabledSections = c.safeDecode(
             [BrowseSection.SectionType].self, forKey: .enabledSections, default: d.enabledSections)
@@ -457,6 +486,9 @@ extension AppSettings {
             String?.self, forKey: .preferredAudioLanguage, default: d.preferredAudioLanguage)
         preferredCaptionLanguage = c.safeDecode(
             String?.self, forKey: .preferredCaptionLanguage, default: d.preferredCaptionLanguage)
+        captionTextSize = c.safeDecode(CaptionTextSize?.self, forKey: .captionTextSize, default: d.captionTextSize)
+        captionBackground = c.safeDecode(
+            CaptionBackground.self, forKey: .captionBackground, default: d.captionBackground)
         deArrowEnabled = c.safeDecode(Bool.self, forKey: .deArrowEnabled, default: d.deArrowEnabled)
         poTokenServiceURL = c.safeDecode(URL?.self, forKey: .poTokenServiceURL, default: d.poTokenServiceURL)
         audioOnlyMode = c.safeDecode(Bool.self, forKey: .audioOnlyMode, default: d.audioOnlyMode)

@@ -5,13 +5,26 @@ import SwiftUI
 extension PlayerView {
 
     var playerStage: some View {
-        TranscriptSplitLayout(isPanelPresented: showTranscript && !usesControlStrip) {
+        TranscriptSplitLayout(isPanelPresented: isSidePanelPresented) {
             playerContentView
         } panel: {
+            #if os(iOS)
+            sidePanel
+            #else
             transcriptPanel
+            #endif
         }
         .background(Color.black.ignoresSafeArea())
+        #if os(iOS)
+        .playerPanelBelowVideo(
+            isPresented: usesControlStrip && presentedStripSheet.wrappedValue != nil,
+            onDismiss: { presentedStripSheet.wrappedValue = nil },
+            panel: { panelBelowVideo }
+        )
+        .task { await openSleepTimerPickerForUITesting() }
+        #else
         .overlay { ZStack { overlayStack } }
+        #endif
         .onChange(of: showTranscript) {
             if showTranscript {
                 selectTranscriptCaption()
@@ -23,6 +36,14 @@ extension PlayerView {
             if showTranscript { selectTranscriptCaption() }
         }
         .onDisappear { vm.captionsManager.endTranscriptSelection() }
+    }
+
+    private var isSidePanelPresented: Bool {
+        #if os(iOS)
+        !usesControlStrip && presentedStripSheet.wrappedValue != nil
+        #else
+        showTranscript
+        #endif
     }
 
     private var isTranscriptLoading: Bool {

@@ -42,12 +42,19 @@ struct WatchPageView<Player: View, ProgressBar: View>: View {
             let isLandscape = geo.size.width > geo.size.height
             let insets = geo.safeAreaInsets
             let stripHeight = isLandscape ? 0 : PortraitControlStripLayout.height(for: dynamicTypeSize)
+            let videoHeight = geo.size.width / Self.playerAspectRatio
             VStack(spacing: 0) {
                 player
-                    .frame(
-                        height: isLandscape ? nil : geo.size.width / Self.playerAspectRatio + stripHeight
-                    )
+                    .frame(height: isLandscape ? nil : videoHeight + stripHeight)
                     .environment(\.playerControlStripHeight, stripHeight)
+                    .environment(
+                        \.playerPanelArea,
+                        PlayerPanelArea(
+                            top: videoHeight,
+                            height: geo.size.height + insets.bottom - Self.safeAreaDetachGap - videoHeight,
+                            bottomInset: insets.bottom)
+                    )
+                    .zIndex(1)
                 if !isLandscape {
                     progressBar
                 }

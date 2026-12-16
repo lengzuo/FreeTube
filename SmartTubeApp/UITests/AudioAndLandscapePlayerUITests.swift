@@ -50,12 +50,8 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
         let overlayPred = NSPredicate(format: "identifier == 'player.audioOnlyOverlay'")
         let overlay = app.descendants(matching: .any).matching(overlayPred).firstMatch
         if overlay.waitForExistence(timeout: 2) {
-            // Show controls then tap the audio-only button to disable.
-            showControls()
-            let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-            if audioOnlyBtn.waitForExistence(timeout: 3) {
-                audioOnlyBtn.tap()
-            }
+            openMoreMenu()
+            audioOnlyRow.tap()
             // Wait for overlay to disappear before proceeding.
             let gone = NSPredicate(format: "exists == false")
             let exp = XCTNSPredicateExpectation(predicate: gone, object: overlay)
@@ -82,38 +78,37 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
         }
     }
 
-    /// Ensures player controls are visible by tapping centre until the audio-only button
-    /// is hittable. Mirrors the loop pattern in PlayerAndMiniPlayerUITests.showControls().
-    private func showControls() {
-        let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-        for _ in 0..<5 {
-            if audioOnlyBtn.exists { return }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            Thread.sleep(forTimeInterval: 1.5)
-        }
+    private var audioOnlyRow: XCUIElement { app.buttons["player.moreMenu.audioOnlyRow"].firstMatch }
+
+    private func openMoreMenu() {
+        guard !audioOnlyRow.exists else { return }
+        let moreButton = app.buttons["player.moreButton"].firstMatch
+        XCTAssertTrue(moreButton.waitForExistence(timeout: 5))
+        moreButton.tap()
+        XCTAssertTrue(audioOnlyRow.waitForExistence(timeout: 5), "The more menu must have an Audio-Only row")
+        revealInMenu(audioOnlyRow)
+    }
+
+    private func revealInMenu(_ row: XCUIElement) {
+        let menu = app.otherElements["player.moreMenu.panel"].firstMatch
+        for _ in 0..<4 where !row.isHittable { menu.swipeUp() }
     }
 
     // MARK: - Tests (from AudioOnlyMenuRowUITests)
 
-    /// The Audio-Only button must appear in the player bottom-bar on-screen controls.
+    /// The Audio-Only row must be in the more menu.
     func testAudioOnlyRowExistsInMoreMenu() throws {
         try waitForPlayer()
-        showControls()
-        let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-        XCTAssertTrue(
-            audioOnlyBtn.waitForExistence(timeout: 5),
-            "player.audioOnlyButton must be present in the player bottom-bar controls")
+        openMoreMenu()
+        XCTAssertTrue(audioOnlyRow.isHittable)
+        app.buttons["player.panelCloseButton"].firstMatch.tap()
     }
 
     /// Tapping Audio-Only must not crash the app.
     func testAudioOnlyRowToggleDoesNotCrash() throws {
         try waitForPlayer()
-        showControls()
-        let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-        guard audioOnlyBtn.waitForExistence(timeout: 5) else {
-            try captureAndSkip("player.audioOnlyButton not visible — skipping toggle test", in: app)
-        }
-        audioOnlyBtn.tap()
+        openMoreMenu()
+        audioOnlyRow.tap()
         // Verify the app didn't crash — no player.view identifier exists; use app.state.
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(
@@ -124,16 +119,12 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
     /// Tapping Audio-Only ON must show the thumbnail overlay on the current video.
     func testAudioOnlyButtonShowsOverlayOnCurrentVideo() throws {
         try waitForPlayer()
-        showControls()
-        let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-        guard audioOnlyBtn.waitForExistence(timeout: 5) else {
-            try captureAndSkip("player.audioOnlyButton not visible — skipping overlay test", in: app)
-        }
+        openMoreMenu()
         // setUp ensures audio-only is OFF, so overlay must not exist yet.
         let overlayPred = NSPredicate(format: "identifier == 'player.audioOnlyOverlay'")
         let overlay = app.descendants(matching: .any).matching(overlayPred).firstMatch
         XCTAssertFalse(overlay.exists, "Overlay must not be visible before enabling audio-only")
-        audioOnlyBtn.tap()
+        audioOnlyRow.tap()
         XCTAssertTrue(
             overlay.waitForExistence(timeout: 15),
             "player.audioOnlyOverlay must appear after enabling audio-only on current video")
@@ -142,13 +133,9 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
     /// Tapping Audio-Only OFF must hide the thumbnail overlay on the current video.
     func testAudioOnlyButtonHidesOverlayOnCurrentVideo() throws {
         try waitForPlayer()
-        showControls()
-        let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-        guard audioOnlyBtn.waitForExistence(timeout: 5) else {
-            try captureAndSkip("player.audioOnlyButton not visible — skipping overlay hide test", in: app)
-        }
+        openMoreMenu()
         // Turn audio-only ON.
-        audioOnlyBtn.tap()
+        audioOnlyRow.tap()
         let overlayPred = NSPredicate(format: "identifier == 'player.audioOnlyOverlay'")
         let overlay = app.descendants(matching: .any).matching(overlayPred).firstMatch
         guard overlay.waitForExistence(timeout: 15) else {
@@ -156,12 +143,8 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
         }
         // The audio-only stream load may briefly reset controlsVisible; allow it to settle.
         Thread.sleep(forTimeInterval: 5)
-        // Show controls again then turn OFF.
-        showControls()
-        guard audioOnlyBtn.waitForExistence(timeout: 5) else {
-            try captureAndSkip("player.audioOnlyButton not visible after overlay appeared — skipping", in: app)
-        }
-        audioOnlyBtn.tap()
+        openMoreMenu()
+        audioOnlyRow.tap()
         // Overlay must disappear and the player must still be running.
         let overlayGone = NSPredicate(format: "exists == false")
         expectation(for: overlayGone, evaluatedWith: overlay)
@@ -174,13 +157,9 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
     /// Tapping the Audio-Only button must show a toast confirming the mode change.
     func testAudioOnlyToggleShowsToast() throws {
         try waitForPlayer()
-        showControls()
-        let audioOnlyBtn = app.buttons["player.audioOnlyButton"].firstMatch
-        guard audioOnlyBtn.waitForExistence(timeout: 5) else {
-            try captureAndSkip("player.audioOnlyButton not visible — skipping toast test", in: app)
-        }
+        openMoreMenu()
         // Tap to enter audio-only mode — toast "Audio-Only Mode" should appear.
-        audioOnlyBtn.tap()
+        audioOnlyRow.tap()
         let toast = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Audio'")).firstMatch
         guard toast.waitForExistence(timeout: 4) else {
             try captureAndSkip("Toast disappeared before assertion — may be a slow simulator timing issue", in: app)
@@ -190,45 +169,41 @@ final class AudioAndLandscapePlayerUITests: XCTestCase {
             "App must remain running after audio-only toast")
     }
 
-    // MARK: - Tests (from LandscapeLockButtonUITests)
+    // MARK: - Centre of the video
 
-    /// The landscape lock button should appear in the player top bar.
-    func testLandscapeLockButtonExistsInPlayer() throws {
+    func testPlayButtonIsInTheCentreOfTheVideo() throws {
         try waitForPlayer()
-        showControls()
-        let lockButton = app.buttons["player.landscapeLockButton"].firstMatch
-        XCTAssertTrue(
-            lockButton.waitForExistence(timeout: 5),
-            "Landscape lock button must appear in the player controls overlay")
-        XCTAssertTrue(
-            lockButton.isHittable,
-            "Landscape lock button must be tappable")
+        let playButton = app.buttons["player.playPauseButton"].firstMatch
+        let video = app.descendants(matching: .any)["player.videoSurface"].firstMatch
+        XCTAssertTrue(video.waitForExistence(timeout: 10))
+        let videoFrame = video.frame
+        if !playButton.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap() }
+        XCTAssertTrue(playButton.waitForExistence(timeout: 5))
+        XCTAssertEqual(playButton.frame.midY, videoFrame.midY, accuracy: 1)
+        XCTAssertEqual(playButton.frame.midX, videoFrame.midX, accuracy: 1)
+
+        app.buttons["player.fullScreenButton"].firstMatch.tap()
+        let exitButton = app.buttons["player.exitFullScreenButton"].firstMatch
+        XCTAssertTrue(exitButton.waitForExistence(timeout: 5))
+        XCTAssertEqual(playButton.frame.midY, app.frame.midY, accuracy: 1)
+        exitButton.tap()
     }
 
-    /// Tapping the lock button must not crash or dismiss the player.
-    func testLandscapeLockButtonToggles() throws {
+    // MARK: - Full screen
+
+    func testFullScreenButtonOpensAndExitClosesLandscapePlayer() throws {
         try waitForPlayer()
-        showControls()
-        let lockButton = app.buttons["player.landscapeLockButton"].firstMatch
-        XCTAssertTrue(
-            lockButton.waitForExistence(timeout: 5),
-            "Landscape lock button must be present before tapping")
-        // Tap to lock.
-        lockButton.tap()
-        // Verify no crash — player.view identifier doesn't exist; use app.state.
-        XCTAssertEqual(
-            app.state, .runningForeground,
-            "App must remain running after tapping the landscape lock button")
-        // Wait for the landscape rotation animation to settle before re-probing controls.
-        Thread.sleep(forTimeInterval: 2)
-        // Tap again to unlock.
-        showControls()
-        XCTAssertTrue(
-            lockButton.waitForExistence(timeout: 5),
-            "Lock button must still exist after first tap")
-        lockButton.tap()
-        XCTAssertEqual(
-            app.state, .runningForeground,
-            "App must remain running after unlocking")
+        let fullScreenButton = app.buttons["player.fullScreenButton"].firstMatch
+        XCTAssertTrue(fullScreenButton.waitForExistence(timeout: 5))
+        fullScreenButton.tap()
+
+        let exitButton = app.buttons["player.exitFullScreenButton"].firstMatch
+        XCTAssertTrue(exitButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(exitButton.isHittable, "The exit button must show when full screen opens")
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        exitButton.tap()
+
+        XCTAssertTrue(fullScreenButton.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(app.frame.height, app.frame.width)
     }
 }

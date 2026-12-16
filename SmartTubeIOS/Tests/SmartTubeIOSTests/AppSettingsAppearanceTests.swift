@@ -53,7 +53,31 @@ struct AppSettingsAppearanceTests {
 
     @Test("High-res fallback chain starts at hq720 and ends at mqdefault")
     func highResFallbackChain() {
-        let names = Video(id: "abc", title: "t", channelTitle: "c").highResThumbnailFallbackURLs.map(\.lastPathComponent)
+        let names = Video(id: "abc", title: "t", channelTitle: "c").highResThumbnailFallbackURLs.map(
+            \.lastPathComponent)
         #expect(names == ["hq720.jpg", "sddefault.jpg", "hqdefault.jpg", "mqdefault.jpg"])
+    }
+
+    @Test("Caption style defaults to the device size on a dark background")
+    func captionStyleDefaults() throws {
+        let settings = try decode("{}")
+        #expect(settings.captionTextSize == nil)
+        #expect(settings.captionBackground == .dark)
+    }
+
+    @Test("Caption text size round-trips", arguments: AppSettings.CaptionTextSize.allCases)
+    func captionTextSizeRoundTrip(size: AppSettings.CaptionTextSize) throws {
+        var settings = AppSettings()
+        settings.captionTextSize = size
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded.captionTextSize == size)
+    }
+
+    @Test("Caption background round-trips", arguments: AppSettings.CaptionBackground.allCases)
+    func captionBackgroundRoundTrip(background: AppSettings.CaptionBackground) throws {
+        var settings = AppSettings()
+        settings.captionBackground = background
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded.captionBackground == background)
     }
 }

@@ -21,7 +21,7 @@ struct PlayerControlsOverlay: View {
     let video: Video
     let controlScale: CGFloat
     @Binding var showMoreMenu: Bool
-    #if !os(tvOS)
+    #if os(macOS)
     @Binding var showTranscript: Bool
     #endif
     @Binding var channelDestination: ChannelDestination?
@@ -35,7 +35,7 @@ struct PlayerControlsOverlay: View {
     #else
     let vm: PlaybackViewModel
     #endif
-    #if !os(tvOS)
+    #if os(macOS)
     @Binding var showQualityPicker: Bool
     @Binding var showSpeedPicker: Bool
     @Binding var showAudioTrackPicker: Bool
@@ -47,24 +47,30 @@ struct PlayerControlsOverlay: View {
     @Environment(SettingsStore.self) var store
     @Environment(\.dismiss) var dismiss
     @Environment(\.playerControlStripHeight) var controlStripHeight
-    @Environment(\.playerShowsQuickAccessRow) var showsQuickAccessRow
     var usesControlStrip: Bool { controlStripHeight > 0 }
 
     var body: some View {
+        ZStack {
+            edgeControls
+            centreTransport
+        }
+        #if os(tvOS)
+        // Controls overlay is not a focus section — the outer view handles all input.
+        .onTapGesture { vm.toggleControls() }
+        #endif
+    }
+
+    private var edgeControls: some View {
         VStack(spacing: usesControlStrip ? 0 : nil) {
             if !usesControlStrip {
                 topBar
             }
 
-            Spacer(minLength: usesControlStrip ? 0 : nil)
-
-            centreTransport
-
-            Spacer(minLength: usesControlStrip ? 0 : nil)
+            Spacer(minLength: 0)
 
             VStack(spacing: usesControlStrip ? 0 : 8) {
                 // Current chapter title — shown whenever chapters are available
-                if let chapter = vm.currentChapter {
+                if !usesControlStrip, let chapter = vm.currentChapter {
                     Text(chapter.title)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.white.opacity(0.9))
@@ -74,8 +80,8 @@ struct PlayerControlsOverlay: View {
                         .animation(.easeInOut(duration: 0.2), value: chapter.title)
                 }
                 progressBar
-                #if !os(tvOS)
-                fittingQuickAccessRow
+                #if os(macOS)
+                quickAccessButtonRow
                 #endif
                 HStack {
                     if !usesControlStrip {
@@ -147,6 +153,11 @@ struct PlayerControlsOverlay: View {
                     Text(formatDuration(vm.currentTime))
                         .padding(.leading, 6)
                         .accessibilityIdentifier("player.currentTimeLabel")
+                    if usesControlStrip, let chapter = vm.currentChapter {
+                        Text(chapter.title)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
                     Spacer()
                     Text(formatDuration(vm.duration))
                         .padding(.trailing, 6)
@@ -186,34 +197,22 @@ struct PlayerControlsOverlay: View {
                     }
 
                     #if os(iOS)
-                    // Landscape lock button
-                    Button {
-                        isLandscapeLocked.toggle()
-                    } label: {
-                        Image(systemName: isLandscapeLocked ? "lock.rotation" : "lock.rotation.open")
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(.white)
-                            .padding(8)
-                            .background(.black.opacity(0.4))
-                            .clipShape(Circle())
+                    if !usesControlStrip {
+                        Button {
+                            isLandscapeLocked = false
+                            OrientationManager.shared.leaveLandscape()
+                        } label: {
+                            Image(systemName: AppSymbol.exitFullScreen)
+                                .font(.system(size: 18 * controlScale))
+                                .foregroundStyle(.white)
+                                .padding(8)
+                                .background(.black.opacity(0.4))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Exit full screen", bundle: .module))
+                        .accessibilityIdentifier(AccessibilityID.Player.exitFullScreenButton)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("player.landscapeLockButton")
-
-                    // Audio-only button
-                    Button {
-                        vm.toggleAudioOnlyLive()
-                        store.settings.audioOnlyMode = vm.isAudioOnlyMode
-                    } label: {
-                        Image(systemName: store.settings.audioOnlyMode ? "video" : AppSymbol.audioOnly)
-                            .font(.system(size: 18 * controlScale))
-                            .foregroundStyle(store.settings.audioOnlyMode ? Color.accentColor : .white)
-                            .padding(8)
-                            .background(.black.opacity(0.4))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("player.audioOnlyButton")
 
                     if usesControlStrip {
                         topAccessories
@@ -277,10 +276,6 @@ struct PlayerControlsOverlay: View {
                 vm.toggleControls()
             }
         )
-        #if os(tvOS)
-        // Controls overlay is not a focus section — the outer view handles all input.
-        .onTapGesture { vm.toggleControls() }
-        #endif
     }
 }
 
@@ -712,8 +707,8 @@ extension PlayerView {
     }
 }
 
-#if !os(tvOS)
-// MARK: - Quick-access row (iOS and macOS)
+#if os(macOS)
+// MARK: - Quick-access row (macOS)
 //
 // Compact pill buttons giving one-tap access to speed, quality, audio track,
 // and sleep-timer pickers without opening the 3-dot more menu.
@@ -764,12 +759,21 @@ extension PlayerControlsOverlay {
         .accessibilityIdentifier("player.quickAccessRow")
     }
 
+    private var audioTrackLabel: String {
+        vm.selectedAudioTrack.map { $0.languageCode } ?? String(localized: "Auto", bundle: .module)
+    }
+
+    private var sleepTimerLabel: String {
+        vm.sleepTimerMinutes.map { String(localized: "\($0) min", bundle: .module) }
+            ?? String(localized: "Off", bundle: .module)
+    }
+
     // MARK: - Quick-access label helpers
 
     private var speedLabel: String {
         store.settings.playbackSpeed == 1.0
             ? "Normal"
-            : String(format: "%.2g", store.settings.playbackSpeed) + "×"
+            : PlaybackSpeedText.compact(store.settings.playbackSpeed)
     }
 
     private var qualityLabel: String {
@@ -933,10 +937,6 @@ extension PlayerControlsOverlay {
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityID.Player.pipButton)
         }
-        // AirPlay route picker
-        AirPlayRoutePickerView()
-            .frame(width: 40, height: 40)
-            .accessibilityIdentifier(AccessibilityID.Player.airPlayButton)
     }
 }
 #endif

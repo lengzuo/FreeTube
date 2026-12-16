@@ -39,6 +39,9 @@ public struct PlayerView: View {
     @State var showDescriptionSheet = false
     @State var showCommentsSheet = false
     @State var showTranscript = false
+    #if os(iOS)
+    @State var showCaptionStyle = false
+    #endif
     @State var slideOffset: CGFloat = 0
     @State var isTransitioning = false
     @State var channelDestination: ChannelDestination?
@@ -53,7 +56,6 @@ public struct PlayerView: View {
     @State var pipDelegate: PiPDelegate?
     @State var isPiPActive: Bool = false
     @State var isLandscapeLocked = false
-    @State var moreMenuSheetDetent: PresentationDetent = .medium
     var playerLayer: AVPlayerLayer { playerState.playerHostView.playerLayer }
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass

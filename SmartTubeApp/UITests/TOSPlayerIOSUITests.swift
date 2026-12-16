@@ -532,58 +532,44 @@ final class TOSPlayerIOSUITests: XCTestCase {
         print("[TOS-iOS] ✓ stateLabel absent — no unexpected re-presentation after stop")
     }
 
-    /// Regression test for the landscape lock button — ported from
-    /// PlayerView+ControlElements.swift to TOSPlayerView when it was discovered
-    /// missing after TOS became the iOS default (it was never carried over).
-    /// Mirrors AudioAndLandscapePlayerUITests.testLandscapeLockButtonExistsInPlayer/
-    /// testLandscapeLockButtonToggles, adapted to TOS's helpers.
-    func testTOSPlayerLandscapeLockButtonExistsAndToggles() throws {
-        launchApp()
-        guard let cards = waitForVideoCards() else {
-            throw XCTSkip("No video cards found — network unavailable or home feed empty")
-        }
-        guard let card = firstNonShortCard(from: cards) else {
-            throw XCTSkip("No non-short video card found in first 20 cards")
-        }
-        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.tosplayer.playing")
-        guard openTOSPlayer(from: card) != nil else {
-            throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
-        }
-        guard XCTWaiter().wait(for: [playingNote], timeout: 20) == .completed else {
-            throw XCTSkip("playing notification never fired — IFrame embed failed to load")
+    func testTOSPlayerFullScreenButtonOpensAndExitClosesLandscapePlayer() throws {
+        launchApp(extraArguments: ["--uitesting-deeplink-video=aqz-KE-bpKQ"])
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let fullScreenButton = app.buttons["tosPlayer.fullScreenButton"]
+        XCTAssertTrue(fullScreenButton.waitForExistence(timeout: 30))
+        fullScreenButton.tap()
+
+        let exitButton = app.buttons["tosPlayer.exitFullScreenButton"]
+        XCTAssertTrue(exitButton.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+
+        XCTAssertTrue(exitButton.isHittable, "The exit button must show when full screen opens")
+
+        let video = app.descendants(matching: .any)["tosPlayer.videoSurface"].firstMatch.frame
+        for identifier in [
+            "tosPlayer.exitFullScreenButton", "tosPlayer.moreButton", "tosPlayer.seekBackButton",
+            "tosPlayer.seekForwardButton",
+        ] {
+            let control = app.descendants(matching: .any)[identifier].firstMatch
+            XCTAssertTrue(control.exists, "\(identifier) is missing")
+            XCTAssertFalse(control.frame.intersects(video), "\(identifier) covers the YouTube player")
         }
 
-        // Controls (including the lock button) are hidden until tapped — same
-        // pattern as showControls() in AudioAndLandscapePlayerUITests. Tap the
-        // player area (the gesture overlay isn't accessibility-exposed, so use a
-        // raw coordinate) to reveal them. Must wait for "playing" first — tapping
-        // while paused calls vm.play() instead of showControls().
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        // Let the controls' 0.2s fade-in animation settle before probing hittability.
-        Thread.sleep(forTimeInterval: 0.5)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertFalse(
+            fullScreenButton.waitForExistence(timeout: 3), "Full screen must stay when the device turns upright")
 
-        let lockButton = app.buttons["tosPlayer.landscapeLockButton"]
-        XCTAssertTrue(
-            lockButton.waitForExistence(timeout: 10),
-            "tosPlayer.landscapeLockButton must appear in the player controls overlay")
-        XCTAssertTrue(lockButton.isHittable, "Landscape lock button must be tappable once controls are shown")
-
-        // Tap to lock landscape.
-        lockButton.tap()
-        XCTAssertEqual(
-            app.state, .runningForeground,
-            "App must remain running after tapping the landscape lock button")
-        Thread.sleep(forTimeInterval: 2)
-
-        // Tap again to unlock — re-reveal controls first since they may have
-        // auto-hidden during the 2s wait.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertTrue(lockButton.waitForExistence(timeout: 5), "Lock button must still exist after first tap")
-        lockButton.tap()
-        XCTAssertEqual(
-            app.state, .runningForeground,
-            "App must remain running after unlocking")
+        let controlsHidden = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == false"), object: exitButton)
+        XCTAssertEqual(XCTWaiter().wait(for: [controlsHidden], timeout: 8), .completed)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        let controlsShown = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"), object: exitButton)
+        XCTAssertEqual(XCTWaiter().wait(for: [controlsShown], timeout: 5), .completed)
+        exitButton.tap()
+        XCTAssertTrue(fullScreenButton.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(app.frame.height, app.frame.width)
     }
 
     /// Regression for #111: surface taps must reveal AND dismiss controls without
