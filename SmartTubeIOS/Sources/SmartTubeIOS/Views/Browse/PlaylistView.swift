@@ -118,8 +118,8 @@ public struct PlaylistView: View {
                                 }
                             }
                         )
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s2)
                         .accessibilityIdentifier("video.card.\(video.id)")
                         .onAppear { vm.loadMoreIfNeeded(lastVideo: video) }
                         #else

@@ -15,6 +15,17 @@ extension View {
         #endif
     }
 
+    func nightShiftPlainRow() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        listRowInsets(
+            EdgeInsets(
+                top: AppTheme.Space.s1, leading: AppTheme.Layout.pageMargin,
+                bottom: AppTheme.Space.s1, trailing: AppTheme.Layout.pageMargin))
+        #endif
+    }
+
     func nightShiftRow() -> some View {
         listRowBackground(AppTheme.Palette.surface)
     }

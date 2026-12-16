@@ -220,8 +220,8 @@ struct VideoGridSection: View {
                 ForEach(videos) { video in
                     #if os(tvOS)
                     VideoCardView(video: video, compact: true, onSelect: { onSelect(video) })
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s2)
                         .accessibilityIdentifier("video.card.\(video.id)")
                         .onAppear {
                             if video.id == videos.last?.id { loadMore?() }
@@ -229,8 +229,8 @@ struct VideoGridSection: View {
                     #else
 
                     VideoCardView(video: video, compact: true)
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s2)
                         .accessibilityIdentifier("video.card.\(video.id)")
                         .accessibilityValue(video.isShort ? "short" : "")
                         .onTapGesture { onSelect(video) }

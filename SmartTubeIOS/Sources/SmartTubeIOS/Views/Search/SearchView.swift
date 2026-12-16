@@ -271,6 +271,7 @@ public struct SearchView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("search.history.\(entry.query)")
+                        .nightShiftPlainRow()
                     }
                     Button(role: .destructive) {
                         vm.clearHistory()
@@ -281,6 +282,7 @@ public struct SearchView: View {
                             .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.minimumTouchTarget)
                     }
                     .accessibilityIdentifier("search.history.clearAll")
+                    .nightShiftPlainRow()
                     #if !os(tvOS)
                     .listRowSeparator(.hidden, edges: .bottom)
                     #endif
@@ -321,6 +323,7 @@ public struct SearchView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .nightShiftPlainRow()
                 }
             }
         }
