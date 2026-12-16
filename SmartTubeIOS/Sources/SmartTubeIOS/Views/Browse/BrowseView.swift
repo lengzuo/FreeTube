@@ -127,7 +127,7 @@ public struct BrowseView: View {
             Image(systemName: AppSymbol.personCircle)
                 .font(.title2)
                 .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text("Sign in for your personal feed")
                     .font(.subheadline.weight(.semibold))
                 Text("Showing popular videos")
@@ -140,7 +140,7 @@ public struct BrowseView: View {
                 .controlSize(.small)
         }
         .padding(.horizontal, AppTheme.Layout.pageMargin)
-        .padding(.vertical, 10)
+        .padding(.vertical, AppTheme.Space.s3)
         #if !os(tvOS)
         .background(.bar)
         #endif

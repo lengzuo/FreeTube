@@ -167,10 +167,10 @@ public struct SignInView: View {
                 Text(info.userCode)
                     .font(.system(size: 56, weight: .bold, design: .monospaced))
                     .tracking(10)
-                    .padding(.vertical, 20)
+                    .padding(.vertical, AppTheme.Space.s4)
                     .padding(.horizontal, AppTheme.Space.s6)
                     .background(Color.secondary.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
 
                 CountdownView(expiresAt: info.expiresAt) {
                     Task { await auth.beginSignIn() }
@@ -198,7 +198,7 @@ public struct SignInView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(60)
+        .padding(AppTheme.Space.s10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     #endif

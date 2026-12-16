@@ -113,7 +113,7 @@ public struct LibraryView: View {
                 }
             }
             .padding(.horizontal, AppTheme.Space.s4)
-            .padding(.vertical, 10)
+            .padding(.vertical, AppTheme.Space.s3)
             .background(.ultraThinMaterial)
             .focusSection()
             .defaultFocus($focusedSection, selectedSection)

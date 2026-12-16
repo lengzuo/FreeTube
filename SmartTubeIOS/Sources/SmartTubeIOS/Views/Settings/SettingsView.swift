@@ -533,7 +533,7 @@ private struct GitHubQRView: View {
                     .font(.title3)
                     .foregroundStyle(.secondary)
             }
-            .padding(60)
+            .padding(AppTheme.Space.s10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Button {
