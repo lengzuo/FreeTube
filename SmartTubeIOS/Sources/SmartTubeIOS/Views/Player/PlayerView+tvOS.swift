@@ -181,11 +181,11 @@ extension PlayerControlsOverlay {
     /// Custom progress bar for tvOS: larger thumb, wider padding, bigger time labels.
     /// The iOS variant (`iosProgressBar`) lives in PlayerView+ControlElements.swift.
     var tvProgressBar: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: AppTheme.Space.s2) {
             // Scrub time tooltip
             GeometryReader { geo in
                 if vm.isScrubbing && vm.duration > 0 {
-                    let hPad: CGFloat = 40
+                    let hPad = Self.progressBarMargin
                     let trackW = geo.size.width - hPad * 2
                     let fraction = CGFloat(vm.scrubTime / vm.duration)
                     let thumbX = hPad + trackW * fraction
@@ -193,7 +193,7 @@ extension PlayerControlsOverlay {
                     let labelW: CGFloat = chapterAtScrub != nil ? min(geo.size.width * 0.45, 220) : 90
                     let clampedX = min(max(thumbX, hPad + labelW / 2), geo.size.width - hPad - labelW / 2)
 
-                    VStack(spacing: 2) {
+                    VStack(spacing: AppTheme.Space.s1) {
                         if let chapter = chapterAtScrub {
                             Text(chapter.title)
                                 .font(.caption.weight(.medium))
@@ -206,7 +206,7 @@ extension PlayerControlsOverlay {
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, AppTheme.Space.s3)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, AppTheme.Space.s2)
                     .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                     .frame(width: labelW)
                     .position(x: clampedX, y: geo.size.height / 2)
@@ -216,7 +216,7 @@ extension PlayerControlsOverlay {
 
             // Track row
             GeometryReader { geo in
-                let hPad: CGFloat = 40
+                let hPad = Self.progressBarMargin
                 let trackW = geo.size.width - hPad * 2
                 let time = vm.isScrubbing ? vm.scrubTime : vm.currentTime
                 let progress = vm.duration > 0 ? CGFloat(time / vm.duration) : 0
@@ -255,12 +255,12 @@ extension PlayerControlsOverlay {
                 Text(formatDuration(vm.currentTime))
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
-                    .padding(.leading, AppTheme.Space.s7)
+                    .padding(.leading, Self.progressBarMargin)
                 Spacer()
                 Text(formatDuration(vm.duration))
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
-                    .padding(.trailing, AppTheme.Space.s7)
+                    .padding(.trailing, Self.progressBarMargin)
             }
         }
     }

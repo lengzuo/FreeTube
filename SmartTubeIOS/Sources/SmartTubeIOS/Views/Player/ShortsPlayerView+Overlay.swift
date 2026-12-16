@@ -12,13 +12,13 @@ extension ShortsPlayerView {
         Text("\(currentIndex + 1) / \(videos.count)")
             .font(.caption)
             .foregroundStyle(.white.opacity(0.8))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
+            .padding(.horizontal, AppTheme.Space.s3)
+            .padding(.vertical, AppTheme.Space.s1)
             .background(.black.opacity(0.4))
             .clipShape(Capsule())
             .accessibilityIdentifier("shorts.indexLabel")
             .padding(.top, AppTheme.Space.s3)
-            .padding(.trailing, 20)
+            .padding(.trailing, AppTheme.Space.s4)
     }
 
     // MARK: - Overlay
@@ -69,7 +69,7 @@ extension ShortsPlayerView {
                 .accessibilityIdentifier("shorts.backButton")
                 Spacer()
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, AppTheme.Space.s4)
             .padding(.top, AppTheme.Space.s3)
 
             Spacer()

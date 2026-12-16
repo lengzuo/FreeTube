@@ -12,7 +12,7 @@ extension PlayerView {
 
             descriptionPanel
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 #if os(tvOS)
             .focusScope(descriptionOverlayNamespace)
             .onExitCommand { showDescriptionSheet = false }

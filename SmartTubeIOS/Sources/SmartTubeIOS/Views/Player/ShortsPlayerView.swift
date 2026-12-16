@@ -291,8 +291,8 @@ public struct ShortsPlayerView: View {
                         .padding(AppTheme.Space.s3)
                         .background(.black.opacity(0.4))
                         .clipShape(Circle())
-                        .padding(.bottom, 60)
-                        .padding(.trailing, 20)
+                        .padding(.bottom, AppTheme.Space.s10)
+                        .padding(.trailing, AppTheme.Space.s4)
                         .transition(.opacity)
                 }
             }

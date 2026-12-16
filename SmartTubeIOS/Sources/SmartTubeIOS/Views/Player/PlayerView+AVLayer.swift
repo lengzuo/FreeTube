@@ -168,7 +168,7 @@ struct HoldSpeedBadge: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, AppTheme.Space.s4)
-        .padding(.vertical, 10)
+        .padding(.vertical, AppTheme.Space.s3)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         .allowsHitTesting(false)
     }

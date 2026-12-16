@@ -33,7 +33,7 @@ struct TranscriptView: View {
     private var cueList: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 2) {
+                LazyVStack(spacing: AppTheme.Space.s1) {
                     ForEach(cues.indices, id: \.self) { index in
                         row(at: index).id(index)
                     }
@@ -87,7 +87,7 @@ struct TranscriptView: View {
             .padding(.vertical, AppTheme.Space.s2)
             .background(
                 isActive ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(.clear),
-                in: RoundedRectangle(cornerRadius: 10)
+                in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
             )
             .contentShape(Rectangle())
         }

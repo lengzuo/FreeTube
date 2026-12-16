@@ -58,7 +58,7 @@ struct ChaptersOverlayView: View {
                                             .monospacedDigit()
                                     }
                                     .contentShape(Rectangle())
-                                    .padding(.vertical, 10)
+                                    .padding(.vertical, AppTheme.Space.s3)
                                     .padding(.horizontal, AppTheme.Space.s1)
                                 }
                                 .buttonStyle(.plain)
@@ -74,7 +74,7 @@ struct ChaptersOverlayView: View {
                 }
             }
             .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
             .padding(.horizontal, AppTheme.Space.s2)
             .safeAreaPadding(.horizontal)
             .padding(.bottom, AppTheme.Space.s2)

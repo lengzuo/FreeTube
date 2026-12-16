@@ -35,8 +35,8 @@ enum MiniPlayerCapsuleMetrics {
     static let height: CGFloat = 64
     static let outerInset: CGFloat = AppTheme.Space.s2
     static let reservedHeight: CGFloat = height + outerInset
-    static let artworkSide: CGFloat = 44
-    static let artworkRadius: CGFloat = 10
+    static let artworkSide: CGFloat = AppTheme.Space.s8
+    static let artworkRadius: CGFloat = AppTheme.Radius.medium
     static let ringDiameter: CGFloat = 34
     static let ringLineWidth: CGFloat = 2.5
 
@@ -63,13 +63,13 @@ struct MiniPlayerCapsule<Artwork: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: AppTheme.Space.s3) {
             artwork()
                 .frame(width: Metrics.artworkSide, height: Metrics.artworkSide)
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.artworkRadius, style: .continuous))
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 MarqueeText(text: title)
                     .font(AppTheme.Typography.bodyStrong)
                     .foregroundStyle(AppTheme.Palette.text)
@@ -80,8 +80,8 @@ struct MiniPlayerCapsule<Artwork: View>: View {
             playPauseButton
             closeButton
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 6)
+        .padding(.leading, AppTheme.Space.s2)
+        .padding(.trailing, AppTheme.Space.s2)
         .frame(height: Metrics.height)
         .background(AppTheme.Palette.raised, in: shape)
         .overlay { shape.strokeBorder(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline) }
@@ -95,14 +95,14 @@ struct MiniPlayerCapsule<Artwork: View>: View {
     }
 
     private var detailLine: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: AppTheme.Space.s2) {
             if detail.isCaption {
                 Text(verbatim: "CC")  // verbatim: international closed captions mark
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(AppTheme.Palette.textSecondary)
-                    .padding(.horizontal, 3)
+                    .padding(.horizontal, AppTheme.Space.s1)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall, style: .continuous)
                             .strokeBorder(AppTheme.Palette.textMuted, lineWidth: AppTheme.Layout.hairline)
                     }
                     .accessibilityHidden(true)

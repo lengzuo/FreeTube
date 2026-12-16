@@ -62,7 +62,7 @@ struct CommentsOverlayView: View {
                 }
             }
             .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
             #if os(tvOS)
             .focusScope(focusNamespace)
             .onExitCommand { onDismiss() }

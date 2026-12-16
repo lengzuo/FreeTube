@@ -69,7 +69,7 @@ extension PlayerView {
             }
         }
         #if !os(tvOS)
-        .padding(.top, 60)
+        .padding(.top, AppTheme.Space.s10)
         #endif
     }
 
@@ -290,7 +290,7 @@ extension PlayerView {
                                     // When controls are visible the scrub bar + bottom controls
                                     // occupy ~130pt. Push captions above that area. When controls
                                     // are hidden, a small margin from the safe-area bottom is enough.
-                                    .padding(.bottom, vm.controlsVisible ? 130 : 24)
+                                    .padding(.bottom, vm.controlsVisible ? 130 : AppTheme.Space.s5)
                                     .animation(.easeInOut(duration: 0.2), value: vm.controlsVisible)
                             }
                             .ignoresSafeArea()
