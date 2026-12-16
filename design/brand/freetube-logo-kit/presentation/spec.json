@@ -1,0 +1,30 @@
+{
+  "brand": "FreeTube",
+  "tagline": "Video client for iOS, iPadOS, macOS and tvOS",
+  "brief": "A native video client. The mark must not look like the YouTube icon, must read at 16 px, and must work in one colour.",
+  "adjectives": ["open", "direct", "light", "native"],
+  "criteria": "Success: no red play button, clear at 16 px, one shape, works in one colour and on Liquid Glass icons.",
+  "industry": "consumer-app",
+  "nav": ["Home", "Subscriptions", "Library"],
+  "brand_color": "#6D3BEB",
+  "greyscale": false,
+  "final": true,
+  "concepts": [
+    {
+      "name": "Open Tube",
+      "symbol": "../svg/freetube-symbol.svg",
+      "lockup": "../svg/freetube-horizontal.svg",
+      "stacked": "../svg/freetube-stacked.svg",
+      "symbol_on_tile": "../svg/one-colour/freetube-symbol-white.svg",
+      "lockup_on_dark": "../svg/one-colour/freetube-horizontal-white.svg",
+      "tile_color": "#6D3BEB",
+      "idea": "One tube bent into a play triangle that stays open.",
+      "rationale": [
+        "One shape shows tube, play and free",
+        "One stroke width, one radius, 30 degree angles",
+        "No red, no rounded rectangle, no closed play button"
+      ]
+    }
+  ],
+  "recommendation": "Open Tube is the approved direction."
+}
