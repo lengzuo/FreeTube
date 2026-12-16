@@ -533,8 +533,6 @@ public final class PlaybackViewModel {
     public func updateSettings(_ newSettings: AppSettings) {
         settings = newSettings
         isAudioOnlyMode = newSettings.audioOnlyMode
-        player.audiovisualBackgroundPlaybackPolicy =
-            newSettings.backgroundPlaybackEnabled ? .continuesIfPossible : .automatic
     }
 }
 
