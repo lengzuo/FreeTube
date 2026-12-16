@@ -56,7 +56,7 @@ extension PlayerView {
 
     private var transcriptHeader: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 Text("Transcript")
                     .font(.headline)
                 if let track = vm.selectedCaption {
@@ -79,9 +79,9 @@ extension PlayerView {
             .accessibilityLabel("Close transcript")
             .accessibilityIdentifier(AccessibilityID.Transcript.closeButton)
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 8)
-        .padding(.vertical, 4)
+        .padding(.leading, AppTheme.Space.s4)
+        .padding(.trailing, AppTheme.Space.s2)
+        .padding(.vertical, AppTheme.Space.s1)
     }
 }
 #endif

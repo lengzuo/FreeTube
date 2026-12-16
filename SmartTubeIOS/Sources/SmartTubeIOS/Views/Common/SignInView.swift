@@ -111,7 +111,7 @@ public struct SignInView: View {
                 Label("Cancel", systemImage: "xmark")
                     .font(.headline)
             }
-            .padding(40)
+            .padding(AppTheme.Space.s7)
         }
         .alert("Sign-In Failed", isPresented: $showError, presenting: auth.error) { _ in
             Button("Try Again") { Task { await auth.beginSignIn() } }
@@ -129,7 +129,7 @@ public struct SignInView: View {
     }
 
     private var tvLoadingView: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: AppTheme.Space.s5) {
             ProgressView().controlSize(.large)
             Text("Connecting to Google…")
                 .font(.title3)
@@ -139,10 +139,10 @@ public struct SignInView: View {
     }
 
     private func tvActivationView(info: AuthService.ActivationInfo) -> some View {
-        HStack(alignment: .center, spacing: 80) {
+        HStack(alignment: .center, spacing: AppTheme.Space.s11) {
             // Left column: instructions + code + countdown
-            VStack(alignment: .leading, spacing: 32) {
-                VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s6) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.s3) {
                     Image(systemName: AppSymbol.tvMediabox)
                         .font(.system(size: 56))
                         .foregroundStyle(.red)
@@ -155,7 +155,7 @@ public struct SignInView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.s2) {
                     Text("Go to:")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -167,16 +167,16 @@ public struct SignInView: View {
                 Text(info.userCode)
                     .font(.system(size: 56, weight: .bold, design: .monospaced))
                     .tracking(10)
-                    .padding(.vertical, 20)
-                    .padding(.horizontal, 32)
+                    .padding(.vertical, AppTheme.Space.s4)
+                    .padding(.horizontal, AppTheme.Space.s6)
                     .background(Color.secondary.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
 
                 CountdownView(expiresAt: info.expiresAt) {
                     Task { await auth.beginSignIn() }
                 }
 
-                HStack(spacing: 12) {
+                HStack(spacing: AppTheme.Space.s3) {
                     ProgressView()
                     Text("Waiting for authorisation…")
                         .font(.callout)
@@ -186,19 +186,19 @@ public struct SignInView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             // Right column: QR code
-            VStack(spacing: 16) {
+            VStack(spacing: AppTheme.Space.s4) {
                 QRCodeView(content: activationQRURL(info: info))
                     .frame(width: 280, height: 280)
-                    .padding(16)
+                    .padding(AppTheme.Space.s4)
                     .background(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
 
                 Text("Scan to open activation page")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(60)
+        .padding(AppTheme.Space.s10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     #endif
@@ -290,7 +290,7 @@ public struct SignInView: View {
                 // QR code — scan to open the activation URL with code pre-filled
                 QRCodeView(content: activationQRURL(info: info))
                     .frame(width: 180, height: 180)
-                    .padding(8)
+                    .padding(AppTheme.Space.s2)
                     .background(.white)
                     .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
 

@@ -477,7 +477,7 @@ public struct VideoCardView: View {
                         )
                     }
                     .accessibilityIdentifier("video.card.channelName")
-                HStack(spacing: 4) {
+                HStack(spacing: AppTheme.Space.s1) {
                     let vc = video.formattedViewCount
                     if !vc.isEmpty { Text(vc) }
                 }
@@ -736,6 +736,6 @@ public struct VideoCardView: View {
         )
     )
     .frame(width: 320)
-    .padding()
+    .padding(AppTheme.Space.s4)
 }
 #endif

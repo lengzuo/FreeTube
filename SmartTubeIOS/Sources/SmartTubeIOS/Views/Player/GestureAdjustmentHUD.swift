@@ -57,14 +57,14 @@ struct GestureAdjustmentHUD: View {
     let info: GestureAdjustmentInfo
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.Space.s3) {
             Image(systemName: info.systemImage)
                 .font(.system(size: 22, weight: .semibold))
             GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall)
                     .fill(.white.opacity(0.25))
                     .overlay(alignment: .bottom) {
-                        RoundedRectangle(cornerRadius: 3)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall)
                             .fill(.white)
                             .frame(height: geo.size.height * CGFloat(info.value))
                     }
@@ -72,10 +72,10 @@ struct GestureAdjustmentHUD: View {
             .frame(width: 6)
         }
         .foregroundStyle(.white)
-        .padding(.vertical, 16)
-        .padding(.horizontal, 12)
+        .padding(.vertical, AppTheme.Space.s4)
+        .padding(.horizontal, AppTheme.Space.s3)
         .frame(width: 56, height: 140)
-        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .accessibilityIdentifier(
             info.kind == .brightness ? "tosPlayer.brightnessHUD" : "tosPlayer.volumeHUD"
         )

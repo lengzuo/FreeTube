@@ -123,7 +123,7 @@ struct RSSFeedsView: View {
                 }
             )
             if vm.isLoading {
-                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
             }
         }
     }

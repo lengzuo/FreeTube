@@ -19,25 +19,25 @@ public struct CaptionCueView: View {
 
     private var textHorizontalPadding: CGFloat {
         #if os(tvOS)
-        18
+        AppTheme.Space.s4
         #else
-        10
+        AppTheme.Space.s3
         #endif
     }
 
     private var textVerticalPadding: CGFloat {
         #if os(tvOS)
-        10
+        AppTheme.Space.s3
         #else
-        5
+        AppTheme.Space.s1
         #endif
     }
 
     private var screenHorizontalPadding: CGFloat {
         #if os(tvOS)
-        80
+        AppTheme.Space.s11
         #else
-        24
+        AppTheme.Space.s5
         #endif
     }
 
@@ -54,7 +54,7 @@ public struct CaptionCueView: View {
             .padding(.horizontal, textHorizontalPadding)
             .padding(.vertical, textVerticalPadding)
             .background(Color.black.opacity(0.78))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xSmall))
             .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
             .padding(.horizontal, screenHorizontalPadding)
             .accessibilityIdentifier("player.captionCue")

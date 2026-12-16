@@ -183,7 +183,7 @@ public struct TOSPlayerView: View {
         // `.ignoresSafeArea()` on themselves individually inside the ZStack below.
         // This keeps `geo.safeAreaInsets` reporting the real device insets — same
         // pattern as PlayerView+Lifecycle.swift's playerContentView and
-        // PlayerControlsOverlay's `.padding(.top, max(safeAreaInsets.top, 20))`
+        // PlayerControlsOverlay's `.padding(.top, max(safeAreaInsets.top, AppTheme.Space.s4))`
         // (PlayerView+ControlElements).
         //
         // Why this matters here specifically: TOSPlayerView is presented as a
@@ -543,8 +543,8 @@ public struct TOSPlayerView: View {
     private func backButton(vm: TOSPlayerViewModel) -> some View {
         VStack {
             topControlRow(vm: vm)
-                .padding(.top, 8)
-                .padding(.leading, 16)
+                .padding(.top, AppTheme.Space.s2)
+                .padding(.leading, AppTheme.Space.s4)
 
             Spacer()
         }
@@ -565,13 +565,13 @@ public struct TOSPlayerView: View {
     // without waiting on the controls:0 fork.
     #if os(macOS)
     private func topRightControls(topInset: CGFloat, vm: TOSPlayerViewModel) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.Space.s2) {
             Spacer()
             moreButton(vm: vm)
             speedButton(vm: vm)
         }
-        .padding(.top, max(topInset, 16))
-        .padding(.trailing, 16)
+        .padding(.top, max(topInset, AppTheme.Space.s4))
+        .padding(.trailing, AppTheme.Space.s4)
     }
     #endif
 
@@ -605,8 +605,8 @@ public struct TOSPlayerView: View {
                 speedLabel(for: store.settings.playbackSpeed)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 7)
+                    .padding(.horizontal, AppTheme.Space.s3)
+                    .padding(.vertical, AppTheme.Space.s2)
                     .background(.ultraThinMaterial, in: Capsule())
             }
         }
@@ -713,7 +713,7 @@ public struct TOSPlayerView: View {
                 Image(systemName: AppSymbol.more)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(9)
+                    .padding(AppTheme.Space.s2)
                     .background(.ultraThinMaterial, in: Circle())
             }
         }
@@ -766,7 +766,7 @@ public struct TOSPlayerView: View {
     func sponsorToast(for segment: SponsorSegment, vm: TOSPlayerViewModel) -> some View {
         VStack {
             Spacer()
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.Space.s2) {
                 Spacer()
                 reportSegmentButton(segment, vm: vm)
                 Button {
@@ -775,14 +775,14 @@ public struct TOSPlayerView: View {
                     Label(skipLabel(for: segment.category), systemImage: "forward.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, AppTheme.Space.s4)
+                        .padding(.vertical, AppTheme.Space.s2)
                         .background(.thinMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.trailing, 20)
-            .padding(.bottom, 60)
+            .padding(.trailing, AppTheme.Space.s4)
+            .padding(.bottom, AppTheme.Space.s10)
         }
         .accessibilityIdentifier(AccessibilityID.TOSPlayer.skipToast)
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -795,7 +795,7 @@ public struct TOSPlayerView: View {
     func undoAutoSkipToast(for segment: SponsorSegment, vm: TOSPlayerViewModel) -> some View {
         VStack {
             Spacer()
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.Space.s2) {
                 Spacer()
                 reportSegmentButton(segment, vm: vm)
                 Button {
@@ -807,14 +807,14 @@ public struct TOSPlayerView: View {
                     )
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, AppTheme.Space.s4)
+                    .padding(.vertical, AppTheme.Space.s2)
                     .background(.thinMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.trailing, 20)
-            .padding(.bottom, 60)
+            .padding(.trailing, AppTheme.Space.s4)
+            .padding(.bottom, AppTheme.Space.s10)
         }
         .accessibilityIdentifier(AccessibilityID.TOSPlayer.undoAutoSkipToast)
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -829,7 +829,7 @@ public struct TOSPlayerView: View {
             Image(systemName: "flag")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(8)
+                .padding(AppTheme.Space.s2)
                 .background(.thinMaterial, in: Circle())
         }
         .buttonStyle(.plain)
@@ -868,21 +868,21 @@ public struct TOSPlayerView: View {
 
 #if os(iOS)
 extension TOSPlayerView {
-    // Tighter spacing/padding than usual (4pt gaps, 9pt circle padding) —
+    // Tighter spacing/padding than usual (Space.s1 gaps, Space.s2 circle padding) —
     // with 4 items in this row (back, speed, more, lock) the wider defaults
     // pushed far enough right to crowd into the IFrame's own native
     // top-right icons (volume/CC/settings gear), especially on narrower
     // screens. This keeps the whole cluster more compact so there's a
     // visible gap before YouTube's own controls start.
     private func topControlRow(vm: TOSPlayerViewModel) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: AppTheme.Space.s1) {
             Button {
                 tosState.minimize()
             } label: {
                 Image(systemName: AppSymbol.chevronLeft)
                     .font(.title2)
                     .foregroundStyle(.white)
-                    .padding(9)
+                    .padding(AppTheme.Space.s2)
                     .background(.black.opacity(0.4))
                     .clipShape(Circle())
             }
@@ -905,7 +905,7 @@ extension TOSPlayerView {
                 Image(systemName: isLandscapeLocked ? "lock.rotation" : "lock.rotation.open")
                     .font(.title2)
                     .foregroundStyle(.white)
-                    .padding(9)
+                    .padding(AppTheme.Space.s2)
                     .background(.black.opacity(0.4))
                     .clipShape(Circle())
             }
@@ -959,7 +959,7 @@ extension TOSPlayerView {
             Image(systemName: symbol)
                 .font(.title2)
                 .foregroundStyle(.white)
-                .padding(9)
+                .padding(AppTheme.Space.s2)
                 .background(.black.opacity(0.4))
                 .clipShape(Circle())
         }

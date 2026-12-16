@@ -120,7 +120,7 @@ extension PlayerView {
             }
             .accessibilityIdentifier("player.moreMenu.scrollView")
             .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
             .onPreferenceChange(MoreMenuContentHeightKey.self) { moreMenuContentHeight = $0 }
             // Height = natural content height capped at moreMenuMaxHeight.
             // Falls back to moreMenuMaxHeight on the first render (before the
@@ -145,11 +145,11 @@ extension PlayerView {
                 menuLog.notice("[moreMenu] overlay disappeared")
             }
             #endif
-            .padding(.horizontal, 8)
+            .padding(.horizontal, AppTheme.Space.s2)
             .safeAreaPadding(.horizontal)
             .padding(.horizontal, moreMenuAdditionalHorizontalPadding)
             .safeAreaPadding(.bottom)
-            .padding(.bottom, 8)
+            .padding(.bottom, AppTheme.Space.s2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .ignoresSafeArea()
@@ -162,7 +162,7 @@ extension PlayerView {
         let currentVideo = vm.playerInfo?.video ?? video
         VStack(spacing: 0) {
             if !currentVideo.hasPlaceholderTitle {
-                VStack(spacing: 2) {
+                VStack(spacing: AppTheme.Space.s1) {
                     Text(currentVideo.title)
                         .font(.subheadline).fontWeight(.semibold)
                         .multilineTextAlignment(.center)
@@ -176,8 +176,8 @@ extension PlayerView {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, AppTheme.Space.s4)
+                .padding(.vertical, AppTheme.Space.s3)
                 Divider()
             }
             #if os(tvOS)
@@ -251,7 +251,7 @@ extension PlayerView {
                 )
                 .foregroundStyle(.secondary)
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -259,7 +259,7 @@ extension PlayerView {
         .accessibilityIdentifier("player.moreMenu.speedRow")
         #if os(tvOS)
         .background(moreMenuFocusedRow == .speed ? Color.gray.opacity(0.35) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .focused($moreMenuFocusedRow, equals: .speed)
         .prefersDefaultFocus(in: moreMenuNamespace)
         #endif
@@ -283,14 +283,14 @@ extension PlayerView {
                     )
                     .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
             .accessibilityIdentifier("player.moreMenu.qualityRow")
             .background(moreMenuFocusedRow == .quality ? Color.gray.opacity(0.35) : .clear)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
             .focused($moreMenuFocusedRow, equals: .quality)
             Divider()
         }
@@ -318,7 +318,7 @@ extension PlayerView {
                             ? "\(AppSymbol.thumbsUp).fill" : AppSymbol.thumbsUp
                     )
                     .frame(maxWidth: .infinity)
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .foregroundStyle(vm.likeStatus == .like ? Color.accentColor : .primary)
                     .contentShape(Rectangle())
                 }
@@ -326,7 +326,7 @@ extension PlayerView {
                 .accessibilityIdentifier("player.moreMenu.likeRow")
                 #if os(tvOS)
                 .background(moreMenuFocusedRow == .like ? Color.gray.opacity(0.35) : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
                 .focused($moreMenuFocusedRow, equals: .like)
                 #endif
                 Divider().frame(height: 44)
@@ -340,7 +340,7 @@ extension PlayerView {
                             ? "\(AppSymbol.thumbsDown).fill" : AppSymbol.thumbsDown
                     )
                     .frame(maxWidth: .infinity)
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .foregroundStyle(vm.likeStatus == .dislike ? Color.accentColor : .primary)
                     .contentShape(Rectangle())
                 }
@@ -348,7 +348,7 @@ extension PlayerView {
                 .accessibilityIdentifier("player.moreMenu.dislikeRow")
                 #if os(tvOS)
                 .background(moreMenuFocusedRow == .dislike ? Color.gray.opacity(0.35) : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
                 .focused($moreMenuFocusedRow, equals: .dislike)
                 #endif
             }
@@ -373,7 +373,7 @@ extension PlayerView {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -381,7 +381,7 @@ extension PlayerView {
         .accessibilityIdentifier("player.moreMenu.sleepTimerRow")
         #if os(tvOS)
         .background(moreMenuFocusedRow == .sleepTimer ? Color.gray.opacity(0.35) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .focused($moreMenuFocusedRow, equals: .sleepTimer)
         #endif
         Divider()
@@ -409,7 +409,7 @@ extension PlayerView {
                         .foregroundStyle(Color.accentColor)
                 }
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -417,7 +417,7 @@ extension PlayerView {
         .accessibilityIdentifier("player.moreMenu.audioOnlyRow")
         #if os(tvOS)
         .background(moreMenuFocusedRow == .audioOnly ? Color.gray.opacity(0.35) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .focused($moreMenuFocusedRow, equals: .audioOnly)
         #endif
         Divider()
@@ -445,7 +445,7 @@ extension PlayerView {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -453,7 +453,7 @@ extension PlayerView {
             .accessibilityIdentifier("player.moreMenu.queueShuffleRow")
             #if os(tvOS)
             .background(moreMenuFocusedRow == .queueShuffle ? Color.gray.opacity(0.35) : .clear)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
             .focused($moreMenuFocusedRow, equals: .queueShuffle)
             #endif
             Divider()
@@ -474,7 +474,7 @@ extension PlayerView {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -495,7 +495,7 @@ extension PlayerView {
                 Label("Transcript", systemImage: AppSymbol.transcript)
                 Spacer()
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -521,7 +521,7 @@ extension PlayerView {
                     )
                     .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -529,7 +529,7 @@ extension PlayerView {
             .accessibilityIdentifier("player.moreMenu.captionsRow")
             #if os(tvOS)
             .background(moreMenuFocusedRow == .captions ? Color.gray.opacity(0.35) : .clear)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
             .focused($moreMenuFocusedRow, equals: .captions)
             #endif
             Divider()
@@ -552,7 +552,7 @@ extension PlayerView {
                     )
                     .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -560,7 +560,7 @@ extension PlayerView {
             .accessibilityIdentifier("player.moreMenu.audioTrackRow")
             #if os(tvOS)
             .background(moreMenuFocusedRow == .audioTrack ? Color.gray.opacity(0.35) : .clear)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
             .focused($moreMenuFocusedRow, equals: .audioTrack)
             #endif
             Divider()
@@ -576,7 +576,7 @@ extension PlayerView {
             } label: {
                 Label("Description", systemImage: "text.alignleft")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -584,7 +584,7 @@ extension PlayerView {
             .accessibilityIdentifier("player.moreMenu.descriptionRow")
             #if os(tvOS)
             .background(moreMenuFocusedRow == .description ? Color.gray.opacity(0.35) : .clear)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
             .focused($moreMenuFocusedRow, equals: .description)
             #endif
             Divider()
@@ -599,7 +599,7 @@ extension PlayerView {
         } label: {
             Label("Comments", systemImage: "bubble.left.and.bubble.right")
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -607,7 +607,7 @@ extension PlayerView {
         .accessibilityIdentifier("player.moreMenu.commentsRow")
         #if os(tvOS)
         .background(moreMenuFocusedRow == .comments ? Color.gray.opacity(0.35) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .focused($moreMenuFocusedRow, equals: .comments)
         #endif
         Divider()
@@ -627,7 +627,7 @@ extension PlayerView {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -635,7 +635,7 @@ extension PlayerView {
         .accessibilityIdentifier("player.moreMenu.statsForNerds")
         #if os(tvOS)
         .background(moreMenuFocusedRow == .statsForNerds ? Color.gray.opacity(0.35) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .focused($moreMenuFocusedRow, equals: .statsForNerds)
         #endif
         Divider()
@@ -647,7 +647,7 @@ extension PlayerView {
         } label: {
             Text("Cancel")
                 .frame(maxWidth: .infinity)
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .fontWeight(.semibold)
                 .contentShape(Rectangle())
         }
@@ -656,7 +656,7 @@ extension PlayerView {
         .accessibilityIdentifier("player.moreMenu.cancel")
         #if os(tvOS)
         .background(moreMenuFocusedRow == .cancel ? Color.gray.opacity(0.35) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         .focused($moreMenuFocusedRow, equals: .cancel)
         #endif
     }

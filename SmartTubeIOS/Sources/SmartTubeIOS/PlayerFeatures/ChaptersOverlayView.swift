@@ -27,7 +27,7 @@ struct ChaptersOverlayView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .semibold))
-                            .padding(12)
+                            .padding(AppTheme.Space.s3)
                     }
                     .buttonStyle(.plain)
                     Spacer()
@@ -36,12 +36,12 @@ struct ChaptersOverlayView: View {
                     Spacer()
                     Color.clear.frame(width: 44, height: 44)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, AppTheme.Space.s1)
                 Divider()
                 if chapters.isEmpty {
                     Text("No chapters available.")
                         .foregroundStyle(.secondary)
-                        .padding(40)
+                        .padding(AppTheme.Space.s7)
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
@@ -58,8 +58,8 @@ struct ChaptersOverlayView: View {
                                             .monospacedDigit()
                                     }
                                     .contentShape(Rectangle())
-                                    .padding(.vertical, 10)
-                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, AppTheme.Space.s3)
+                                    .padding(.horizontal, AppTheme.Space.s1)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("tosPlayer.chaptersOverlay.chapter.\(chapter.id)")
@@ -68,16 +68,16 @@ struct ChaptersOverlayView: View {
                                 }
                             }
                         }
-                        .padding()
+                        .padding(AppTheme.Space.s4)
                     }
                     .frame(maxHeight: 400)
                 }
             }
             .background(.regularMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 8)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
+            .padding(.horizontal, AppTheme.Space.s2)
             .safeAreaPadding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
         .accessibilityIdentifier(accessibilityId)

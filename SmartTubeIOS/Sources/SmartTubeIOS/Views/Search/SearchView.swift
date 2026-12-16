@@ -197,7 +197,7 @@ public struct SearchView: View {
             .filter { !hideVideoPremieres || !$0.isUpcoming }
         return ScrollView {
             if vm.isLoading && vm.results.isEmpty {
-                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
             }
             VideoGridSection(
                 videos: displayResults,
@@ -217,7 +217,7 @@ public struct SearchView: View {
                 loadMore: vm.loadMore
             )
             if vm.isLoading && !vm.results.isEmpty {
-                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
             }
         }
         .accessibilityIdentifier("search.results")
@@ -271,6 +271,7 @@ public struct SearchView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("search.history.\(entry.query)")
+                        .nightShiftPlainRow()
                     }
                     Button(role: .destructive) {
                         vm.clearHistory()
@@ -281,6 +282,7 @@ public struct SearchView: View {
                             .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.minimumTouchTarget)
                     }
                     .accessibilityIdentifier("search.history.clearAll")
+                    .nightShiftPlainRow()
                     #if !os(tvOS)
                     .listRowSeparator(.hidden, edges: .bottom)
                     #endif
@@ -321,6 +323,7 @@ public struct SearchView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .nightShiftPlainRow()
                 }
             }
         }

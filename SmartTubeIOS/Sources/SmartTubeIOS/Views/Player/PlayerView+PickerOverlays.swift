@@ -34,7 +34,7 @@ extension PlayerView {
             qualityPickerPanel
                 .frame(maxWidth: moreMenuPortraitWidth)
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 .accessibilityIdentifier(AccessibilityID.Player.qualityPicker)
                 .task {
                     // Fix 2A: pre-warm all quality tiers the moment the picker opens so that
@@ -48,8 +48,8 @@ extension PlayerView {
                 showQualityPicker = false
             }
                 #endif
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.horizontal, AppTheme.Space.s2)
+                .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
     }
@@ -61,7 +61,7 @@ extension PlayerView {
                     #if os(tvOS)
                 .buttonStyle(PickerHeaderButtonStyle())
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                 Spacer()
                 Text("Quality")
                     .fontWeight(.semibold)
@@ -88,8 +88,8 @@ extension PlayerView {
                             }
                         }
                         .contentShape(Rectangle())
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s3)
                     }
                     .buttonStyle(.plain)
                     #if os(tvOS)
@@ -120,8 +120,8 @@ extension PlayerView {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .padding(.horizontal)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, AppTheme.Layout.pageMargin)
+                            .padding(.vertical, AppTheme.Space.s3)
                         }
                         .buttonStyle(.plain)
                         // Explicit accessibility label keeps XCTest queries like
@@ -150,7 +150,7 @@ extension PlayerView {
             speedPickerPanel
                 .frame(maxWidth: moreMenuPortraitWidth)
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 .accessibilityIdentifier(AccessibilityID.Player.speedPicker)
                 #if os(tvOS)
             .focusScope(speedPickerNamespace)
@@ -159,8 +159,8 @@ extension PlayerView {
                 showSpeedPicker = false
             }
                 #endif
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.horizontal, AppTheme.Space.s2)
+                .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
     }
@@ -172,7 +172,7 @@ extension PlayerView {
                     #if os(tvOS)
                 .buttonStyle(PickerHeaderButtonStyle())
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                 Spacer()
                 Text("Playback Speed")
                     .fontWeight(.semibold)
@@ -198,8 +198,8 @@ extension PlayerView {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .padding(.horizontal)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, AppTheme.Layout.pageMargin)
+                            .padding(.vertical, AppTheme.Space.s3)
                         }
                         .buttonStyle(.plain)
                         Divider()
@@ -224,7 +224,7 @@ extension PlayerView {
             sleepTimerPickerPanel
                 .frame(maxWidth: moreMenuPortraitWidth)
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 .accessibilityIdentifier(AccessibilityID.Player.sleepTimerPicker)
                 #if os(tvOS)
             .focusScope(sleepTimerNamespace)
@@ -233,8 +233,8 @@ extension PlayerView {
                 showSleepTimerPicker = false
             }
                 #endif
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.horizontal, AppTheme.Space.s2)
+                .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
     }
@@ -246,7 +246,7 @@ extension PlayerView {
                     #if os(tvOS)
                 .buttonStyle(PickerHeaderButtonStyle())
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                 Spacer()
                 Text("Sleep Timer")
                     .fontWeight(.semibold)
@@ -269,8 +269,8 @@ extension PlayerView {
                         }
                     }
                     .contentShape(Rectangle())
-                    .padding(.horizontal)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, AppTheme.Layout.pageMargin)
+                    .padding(.vertical, AppTheme.Space.s3)
                 }
                 .buttonStyle(.plain)
                 #if os(tvOS)
@@ -293,8 +293,8 @@ extension PlayerView {
                             }
                         }
                         .contentShape(Rectangle())
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s3)
                     }
                     .buttonStyle(.plain)
                     Divider()
@@ -314,14 +314,14 @@ extension PlayerView {
             captionPickerPanel
                 .frame(maxWidth: moreMenuPortraitWidth)
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 .accessibilityIdentifier(AccessibilityID.Player.captionPicker)
                 #if os(tvOS)
             .focusScope(captionPickerNamespace)
             .onExitCommand { showCaptionPicker = false }
                 #endif
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.horizontal, AppTheme.Space.s2)
+                .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
     }
@@ -333,7 +333,7 @@ extension PlayerView {
                     #if os(tvOS)
                 .buttonStyle(PickerHeaderButtonStyle())
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                 Spacer()
                 Text("Captions")
                     .fontWeight(.semibold)
@@ -358,8 +358,8 @@ extension PlayerView {
                             }
                         }
                         .contentShape(Rectangle())
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s3)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier(AccessibilityID.Player.captionPickerOff)
@@ -373,7 +373,7 @@ extension PlayerView {
                             showCaptionPicker = false
                         } label: {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                                     Text(track.name)
                                         .foregroundStyle(.primary)
                                     if track.isAutoGenerated {
@@ -389,8 +389,8 @@ extension PlayerView {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .padding(.horizontal)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, AppTheme.Layout.pageMargin)
+                            .padding(.vertical, AppTheme.Space.s3)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier(AccessibilityID.Player.captionPickerTrack(id: track.id))
@@ -415,15 +415,15 @@ extension PlayerView {
             audioTrackPickerPanel
                 .frame(maxWidth: moreMenuPortraitWidth)
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(AccessibilityID.Player.audioTrackPicker)
                 #if os(tvOS)
             .focusScope(audioTrackPickerNamespace)
             .onExitCommand { showAudioTrackPicker = false }
                 #endif
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.horizontal, AppTheme.Space.s2)
+                .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
     }
@@ -435,7 +435,7 @@ extension PlayerView {
                     #if os(tvOS)
                 .buttonStyle(PickerHeaderButtonStyle())
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                 Spacer()
                 Text("Audio Track")
                     .fontWeight(.semibold)
@@ -460,8 +460,8 @@ extension PlayerView {
                             }
                         }
                         .contentShape(Rectangle())
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
+                        .padding(.vertical, AppTheme.Space.s3)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier(AccessibilityID.Player.audioTrackPickerAuto)
@@ -475,7 +475,7 @@ extension PlayerView {
                             showAudioTrackPicker = false
                         } label: {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                                     Text(track.name)
                                         .foregroundStyle(.primary)
                                     if track.isOriginal {
@@ -491,8 +491,8 @@ extension PlayerView {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .padding(.horizontal)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, AppTheme.Layout.pageMargin)
+                            .padding(.vertical, AppTheme.Space.s3)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier(AccessibilityID.Player.audioTrackPickerTrack(id: track.id))
@@ -539,7 +539,7 @@ extension PlayerView {
             Image(systemName: AppSymbol.share)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        .padding(AppTheme.Space.s4)
         .contentShape(Rectangle())
     }
 
@@ -590,10 +590,10 @@ struct PickerHeaderButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .foregroundStyle(.primary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(.horizontal, AppTheme.Space.s4)
+                .padding(.vertical, AppTheme.Space.s2)
                 .background(isFocused ? Color.gray.opacity(0.35) : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
         }
     }
 }
