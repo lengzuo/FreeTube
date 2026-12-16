@@ -445,8 +445,8 @@ struct MainSidebarView: View {
                         Text(auth.accountName ?? "Account")
                             .font(.subheadline)
                     }
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, AppTheme.Layout.pageMargin)
+                    .padding(.bottom, AppTheme.Space.s2)
                 }
             } detail: {
                 NavigationStack { (selectedSection ?? .home).destination(api: api) }

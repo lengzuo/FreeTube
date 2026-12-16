@@ -197,7 +197,7 @@ public struct SearchView: View {
             .filter { !hideVideoPremieres || !$0.isUpcoming }
         return ScrollView {
             if vm.isLoading && vm.results.isEmpty {
-                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
             }
             VideoGridSection(
                 videos: displayResults,
@@ -217,7 +217,7 @@ public struct SearchView: View {
                 loadMore: vm.loadMore
             )
             if vm.isLoading && !vm.results.isEmpty {
-                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
             }
         }
         .accessibilityIdentifier("search.results")

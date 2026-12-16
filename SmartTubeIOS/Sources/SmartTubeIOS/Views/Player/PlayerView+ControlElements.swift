@@ -102,7 +102,7 @@ struct PlayerControlsOverlay: View {
                                 .font(.system(size: 18 * controlScale))
                                 .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
                                 #if os(iOS)
-                            .padding(8)
+                            .padding(AppTheme.Space.s2)
                             .background(.black.opacity(0.4))
                             .clipShape(Circle())
                                 #endif
@@ -193,7 +193,7 @@ struct PlayerControlsOverlay: View {
                         Image(systemName: isLandscapeLocked ? "lock.rotation" : "lock.rotation.open")
                             .font(.system(size: 18 * controlScale))
                             .foregroundStyle(.white)
-                            .padding(8)
+                            .padding(AppTheme.Space.s2)
                             .background(.black.opacity(0.4))
                             .clipShape(Circle())
                     }
@@ -208,7 +208,7 @@ struct PlayerControlsOverlay: View {
                         Image(systemName: store.settings.audioOnlyMode ? "video" : AppSymbol.audioOnly)
                             .font(.system(size: 18 * controlScale))
                             .foregroundStyle(store.settings.audioOnlyMode ? Color.accentColor : .white)
-                            .padding(8)
+                            .padding(AppTheme.Space.s2)
                             .background(.black.opacity(0.4))
                             .clipShape(Circle())
                     }
@@ -244,7 +244,7 @@ struct PlayerControlsOverlay: View {
                                 .font(.system(size: 18 * controlScale))
                                 .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
                                 #if os(iOS)
-                            .padding(8)
+                            .padding(AppTheme.Space.s2)
                             .background(.black.opacity(0.4))
                             .clipShape(Circle())
                                 #endif
@@ -258,7 +258,7 @@ struct PlayerControlsOverlay: View {
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.8))
                 #if os(tvOS)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, AppTheme.Space.s7)
                 #else
                 .padding(.horizontal, 20)
                 #endif
@@ -306,7 +306,7 @@ extension PlayerControlsOverlay {
     }
 
     var centreTransport: some View {
-        HStack(spacing: 40) {
+        HStack(spacing: AppTheme.Space.s7) {
             if !usesControlStrip {
                 #if os(tvOS)
                 seekButton(
@@ -420,7 +420,7 @@ extension PlayerControlsOverlay {
             vm.seekRelative(seconds: seconds)
         } label: {
             seekIcon(symbol: symbol)
-                .padding(12)
+                .padding(AppTheme.Space.s3)
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
@@ -459,7 +459,7 @@ extension PlayerControlsOverlay {
             let hPad: CGFloat = 20
             let trackW = outerGeo.size.width - hPad * 2
 
-            VStack(spacing: 4) {
+            VStack(spacing: AppTheme.Space.s1) {
                 // Tooltip row — always occupies space so layout doesn't jump
                 GeometryReader { geo in
                     if vm.isScrubbing && vm.duration > 0 {
@@ -482,8 +482,8 @@ extension PlayerControlsOverlay {
                                 .fontWeight(.semibold)
                                 .foregroundStyle(.white)
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, AppTheme.Space.s2)
+                        .padding(.vertical, AppTheme.Space.s1)
                         .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
                         .frame(width: labelW)
                         .position(x: clampedX, y: geo.size.height / 2)
@@ -650,7 +650,7 @@ extension PlayerView {
                     }
                     .focused($skipToastButtonFocused)
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .transition(.move(edge: .trailing))
                 }
             }
@@ -679,7 +679,7 @@ extension PlayerView {
         // with the same IP will also fail and may extend the YouTube block duration.
         let isIPBlock = isIPBlockError(err)
         let isSignInRequired = isSignInRequiredError(err)
-        VStack(spacing: 12) {
+        VStack(spacing: AppTheme.Space.s3) {
             HStack {
                 Image(systemName: AppSymbol.warning)
                     .foregroundStyle(.yellow)
@@ -704,10 +704,10 @@ extension PlayerView {
                 SignInButtonView()
             }
         }
-        .padding()
+        .padding(AppTheme.Space.s4)
         .background(.black.opacity(0.75))
         .clipShape(RoundedRectangle(cornerRadius: 10))
-        .padding()
+        .padding(AppTheme.Space.s4)
         .accessibilityIdentifier(isIPBlock ? "player.ipBlockBanner" : "player.errorBanner")
     }
 }
@@ -721,7 +721,7 @@ extension PlayerView {
 extension PlayerControlsOverlay {
 
     @ViewBuilder var quickAccessButtonRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.Space.s2) {
             quickAccessButton(
                 systemImage: AppSymbol.transcript,
                 label: "Transcript",
@@ -759,7 +759,7 @@ extension PlayerControlsOverlay {
             ) { showSleepTimerPicker = true }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 4)
+        .padding(.top, AppTheme.Space.s1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.quickAccessRow")
     }
@@ -853,7 +853,7 @@ extension PlayerControlsOverlay {
             Image(systemName: AppSymbol.chevronLeft)
                 .font(.title2)
                 .foregroundStyle(.white)
-                .padding(12)
+                .padding(AppTheme.Space.s3)
                 .background(.black.opacity(0.4))
                 .clipShape(Circle())
         }
@@ -926,7 +926,7 @@ extension PlayerControlsOverlay {
                 Image(systemName: isPiPActive ? "pip.exit" : "pip.enter")
                     .font(.system(size: 18 * controlScale))
                     .foregroundStyle(.white)
-                    .padding(8)
+                    .padding(AppTheme.Space.s2)
                     .background(.black.opacity(0.4))
                     .clipShape(Circle())
             }
@@ -966,7 +966,7 @@ extension PlayerControlsOverlay {
             Image(systemName: "ellipsis")
                 .font(.system(size: 18 * controlScale))
                 .foregroundStyle(.white)
-                .padding(8)
+                .padding(AppTheme.Space.s2)
                 .background(.black.opacity(0.4))
                 .clipShape(Circle())
         }

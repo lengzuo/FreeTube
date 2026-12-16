@@ -172,12 +172,12 @@ public struct HomeView: View {
 
     private var chipBar: some View {
         #if os(tvOS)
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.Space.s2) {
             ForEach(visibleSections) { section in
                 chipButton(section: section)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, AppTheme.Space.s4)
         .padding(.vertical, 10)
         .background(.ultraThinMaterial)
         .focusSection()
@@ -187,7 +187,7 @@ public struct HomeView: View {
         #else
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppTheme.Space.s2) {
                     ForEach(visibleSections) { section in
                         chipButton(section: section).id(section.id)
                     }
@@ -224,8 +224,8 @@ public struct HomeView: View {
         return Button(action: action) {
             Text(section.title)
                 .font(.headline)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
+                .padding(.horizontal, AppTheme.Space.s5)
+                .padding(.vertical, AppTheme.Space.s3)
                 .background(
                     (isSelected || isFocused) ? Color.primary : Color.secondary.opacity(0.15),
                     in: Capsule()
@@ -359,7 +359,7 @@ public struct HomeView: View {
                             )
                             let isLoadingMore = homeVM.sections.contains { $0.isLoadingMore }
                             if isLoadingMore {
-                                ProgressView().frame(maxWidth: .infinity).padding()
+                                ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
                             }
                         }
                     }
@@ -609,7 +609,7 @@ public struct HomeView: View {
                             )
                         }
                         if sectionVM.isLoading {
-                            ProgressView().frame(maxWidth: .infinity).padding()
+                            ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
                         }
                     }
                 }
@@ -690,7 +690,7 @@ public struct HomeView: View {
     }
 
     @ViewBuilder private var currentQueueRow: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppTheme.Space.s3) {
             Image(systemName: "list.number")
                 .font(AppTheme.Typography.h3)
                 .frame(width: AppTheme.Layout.minimumTouchTarget, height: AppTheme.Layout.minimumTouchTarget)

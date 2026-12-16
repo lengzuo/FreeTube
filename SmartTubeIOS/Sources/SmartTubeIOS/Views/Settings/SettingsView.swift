@@ -508,8 +508,8 @@ private struct GitHubQRView: View {
         ZStack(alignment: .topTrailing) {
             Color.black.opacity(0.85).ignoresSafeArea()
 
-            VStack(spacing: 32) {
-                VStack(spacing: 12) {
+            VStack(spacing: AppTheme.Space.s6) {
+                VStack(spacing: AppTheme.Space.s3) {
                     Image(systemName: "chevron.left.forwardslash.chevron.right")
                         .font(.system(size: 56))
                         .foregroundStyle(.white)
@@ -525,9 +525,9 @@ private struct GitHubQRView: View {
 
                 QRCodeView(content: githubURL)
                     .frame(width: 280, height: 280)
-                    .padding(16)
+                    .padding(AppTheme.Space.s4)
                     .background(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
 
                 Text(githubURL)
                     .font(.title3)
@@ -542,7 +542,7 @@ private struct GitHubQRView: View {
                 Label("Close", systemImage: "xmark")
                     .font(.headline)
             }
-            .padding(40)
+            .padding(AppTheme.Space.s7)
         }
     }
 }

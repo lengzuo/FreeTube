@@ -100,7 +100,7 @@ public struct BrowseView: View {
                     scrollAxis: axis
                 )
                 if vm.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).padding()
+                    ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
                 }
             }
         }
@@ -123,7 +123,7 @@ public struct BrowseView: View {
     }
 
     private var guestBanner: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppTheme.Space.s3) {
             Image(systemName: AppSymbol.personCircle)
                 .font(.title2)
                 .foregroundStyle(.secondary)
@@ -139,7 +139,7 @@ public struct BrowseView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
         }
-        .padding(.horizontal)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
         .padding(.vertical, 10)
         #if !os(tvOS)
         .background(.bar)
@@ -147,7 +147,7 @@ public struct BrowseView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: AppTheme.Space.s4) {
             Image(systemName: vm.isAuthRequired ? AppSymbol.personCircleWarning : AppSymbol.tvPlay)
                 .font(.system(size: 60))
                 .foregroundStyle(.secondary)
@@ -238,7 +238,7 @@ struct VideoGridSection: View {
                             if video.id == videos.last?.id { loadMore?() }
                         }
                     #endif
-                    Divider().overlay(AppTheme.Palette.border).padding(.horizontal)
+                    Divider().overlay(AppTheme.Palette.border).padding(.horizontal, AppTheme.Layout.pageMargin)
                 }
             }
             #if os(tvOS)
@@ -273,7 +273,7 @@ struct VideoGridSection: View {
                 }
             }
             .padding(.horizontal, 0)
-            .padding(.vertical, 8)
+            .padding(.vertical, AppTheme.Space.s2)
             #if os(tvOS)
             .focusSection()
             #endif
@@ -332,8 +332,8 @@ struct VideoRowSection: View {
                     #endif
                 }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 4)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+            .padding(.vertical, AppTheme.Space.s1)
         }
         #if os(tvOS)
         .focusSection()

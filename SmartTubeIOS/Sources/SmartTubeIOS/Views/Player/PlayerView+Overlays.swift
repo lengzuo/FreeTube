@@ -145,11 +145,11 @@ extension PlayerView {
                 menuLog.notice("[moreMenu] overlay disappeared")
             }
             #endif
-            .padding(.horizontal, 8)
+            .padding(.horizontal, AppTheme.Space.s2)
             .safeAreaPadding(.horizontal)
             .padding(.horizontal, moreMenuAdditionalHorizontalPadding)
             .safeAreaPadding(.bottom)
-            .padding(.bottom, 8)
+            .padding(.bottom, AppTheme.Space.s2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .ignoresSafeArea()
@@ -176,8 +176,8 @@ extension PlayerView {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, AppTheme.Space.s4)
+                .padding(.vertical, AppTheme.Space.s3)
                 Divider()
             }
             #if os(tvOS)
@@ -251,7 +251,7 @@ extension PlayerView {
                 )
                 .foregroundStyle(.secondary)
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -283,7 +283,7 @@ extension PlayerView {
                     )
                     .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -318,7 +318,7 @@ extension PlayerView {
                             ? "\(AppSymbol.thumbsUp).fill" : AppSymbol.thumbsUp
                     )
                     .frame(maxWidth: .infinity)
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .foregroundStyle(vm.likeStatus == .like ? Color.accentColor : .primary)
                     .contentShape(Rectangle())
                 }
@@ -340,7 +340,7 @@ extension PlayerView {
                             ? "\(AppSymbol.thumbsDown).fill" : AppSymbol.thumbsDown
                     )
                     .frame(maxWidth: .infinity)
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .foregroundStyle(vm.likeStatus == .dislike ? Color.accentColor : .primary)
                     .contentShape(Rectangle())
                 }
@@ -373,7 +373,7 @@ extension PlayerView {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -409,7 +409,7 @@ extension PlayerView {
                         .foregroundStyle(Color.accentColor)
                 }
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -445,7 +445,7 @@ extension PlayerView {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -474,7 +474,7 @@ extension PlayerView {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -495,7 +495,7 @@ extension PlayerView {
                 Label("Transcript", systemImage: AppSymbol.transcript)
                 Spacer()
             }
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -521,7 +521,7 @@ extension PlayerView {
                     )
                     .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -552,7 +552,7 @@ extension PlayerView {
                     )
                     .foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -576,7 +576,7 @@ extension PlayerView {
             } label: {
                 Label("Description", systemImage: "text.alignleft")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -599,7 +599,7 @@ extension PlayerView {
         } label: {
             Label("Comments", systemImage: "bubble.left.and.bubble.right")
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -627,7 +627,7 @@ extension PlayerView {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -647,7 +647,7 @@ extension PlayerView {
         } label: {
             Text("Cancel")
                 .frame(maxWidth: .infinity)
-                .padding()
+                .padding(AppTheme.Space.s4)
                 .fontWeight(.semibold)
                 .contentShape(Rectangle())
         }

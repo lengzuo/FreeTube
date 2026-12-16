@@ -27,12 +27,12 @@ struct ChannelDestination: Identifiable, Hashable {
 /// tvOS: fixed 4 columns (flexible) — predictable across all TV sizes.
 #if os(tvOS)
 let videoGridColumns = [
-    GridItem(.flexible(), spacing: 40),
-    GridItem(.flexible(), spacing: 40),
-    GridItem(.flexible(), spacing: 40),
-    GridItem(.flexible(), spacing: 40),
+    GridItem(.flexible(), spacing: AppTheme.Space.s7),
+    GridItem(.flexible(), spacing: AppTheme.Space.s7),
+    GridItem(.flexible(), spacing: AppTheme.Space.s7),
+    GridItem(.flexible(), spacing: AppTheme.Space.s7),
 ]
-let videoGridRowSpacing: CGFloat = 40
+let videoGridRowSpacing: CGFloat = AppTheme.Space.s7
 #else
 let videoGridRowSpacing: CGFloat = AppTheme.Space.s3
 

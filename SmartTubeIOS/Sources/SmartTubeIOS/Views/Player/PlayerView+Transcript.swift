@@ -80,8 +80,8 @@ extension PlayerView {
             .accessibilityIdentifier(AccessibilityID.Transcript.closeButton)
         }
         .padding(.leading, 20)
-        .padding(.trailing, 8)
-        .padding(.vertical, 4)
+        .padding(.trailing, AppTheme.Space.s2)
+        .padding(.vertical, AppTheme.Space.s1)
     }
 }
 #endif

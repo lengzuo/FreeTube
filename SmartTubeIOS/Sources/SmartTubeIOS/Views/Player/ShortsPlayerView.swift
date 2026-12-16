@@ -192,7 +192,7 @@ public struct ShortsPlayerView: View {
 
                 #if !os(iOS)
                 if vm.isLoading {
-                    VStack(spacing: 12) {
+                    VStack(spacing: AppTheme.Space.s3) {
                         ProgressView()
                             .progressViewStyle(.circular)
                             .tint(.white)
@@ -266,9 +266,9 @@ public struct ShortsPlayerView: View {
                     Text(msg)
                         .font(.caption)
                         .foregroundStyle(.white)
-                        .padding(12)
+                        .padding(AppTheme.Space.s3)
                         .background(.black.opacity(0.6))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                         .accessibilityIdentifier("shorts.errorBanner")
                 }
                 #else
@@ -276,9 +276,9 @@ public struct ShortsPlayerView: View {
                     Text(err.localizedDescription)
                         .font(.caption)
                         .foregroundStyle(.white)
-                        .padding(12)
+                        .padding(AppTheme.Space.s3)
                         .background(.black.opacity(0.6))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                         .accessibilityIdentifier("shorts.errorBanner")
                 }
                 #endif
@@ -288,7 +288,7 @@ public struct ShortsPlayerView: View {
                     ProgressView()
                         .progressViewStyle(.circular)
                         .tint(.white)
-                        .padding(12)
+                        .padding(AppTheme.Space.s3)
                         .background(.black.opacity(0.4))
                         .clipShape(Circle())
                         .padding(.bottom, 60)

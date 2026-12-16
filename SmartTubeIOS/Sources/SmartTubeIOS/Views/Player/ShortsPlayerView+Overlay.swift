@@ -17,7 +17,7 @@ extension ShortsPlayerView {
             .background(.black.opacity(0.4))
             .clipShape(Capsule())
             .accessibilityIdentifier("shorts.indexLabel")
-            .padding(.top, 12)
+            .padding(.top, AppTheme.Space.s3)
             .padding(.trailing, 20)
     }
 
@@ -62,7 +62,7 @@ extension ShortsPlayerView {
                     Image(systemName: AppSymbol.chevronLeft)
                         .font(.title2)
                         .foregroundStyle(.white)
-                        .padding(12)
+                        .padding(AppTheme.Space.s3)
                         .background(.black.opacity(0.4))
                         .clipShape(Circle())
                 }
@@ -70,7 +70,7 @@ extension ShortsPlayerView {
                 Spacer()
             }
             .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .padding(.top, AppTheme.Space.s3)
 
             Spacer()
         }

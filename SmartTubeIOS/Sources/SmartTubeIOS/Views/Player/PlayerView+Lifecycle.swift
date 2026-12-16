@@ -206,7 +206,7 @@ extension PlayerView {
 
                         // Loading spinner
                         if vm.isLoading {
-                            VStack(spacing: 12) {
+                            VStack(spacing: AppTheme.Space.s3) {
                                 ProgressView()
                                     .progressViewStyle(.circular)
                                     .tint(.white)
@@ -970,7 +970,7 @@ extension PlayerView {
                             .resizable()
                             .scaledToFit()
                             .frame(maxWidth: 280)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
                     case .failure:
                         Image(systemName: "music.note")
                             .font(.system(size: 48))

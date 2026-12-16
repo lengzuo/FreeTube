@@ -205,9 +205,9 @@ extension PlayerControlsOverlay {
                             .font(.body.monospacedDigit().weight(.semibold))
                             .foregroundStyle(.white)
                     }
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, AppTheme.Space.s3)
                     .padding(.vertical, 6)
-                    .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+                    .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                     .frame(width: labelW)
                     .position(x: clampedX, y: geo.size.height / 2)
                 }
@@ -255,12 +255,12 @@ extension PlayerControlsOverlay {
                 Text(formatDuration(vm.currentTime))
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
-                    .padding(.leading, 40)
+                    .padding(.leading, AppTheme.Space.s7)
                 Spacer()
                 Text(formatDuration(vm.duration))
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
-                    .padding(.trailing, 40)
+                    .padding(.trailing, AppTheme.Space.s7)
             }
         }
     }

@@ -40,7 +40,7 @@ struct StatsForNerdsOverlay: View {
             Text("Two-finger tap to dismiss  ·  Quote Report ID when sending diagnostics")
                 .foregroundStyle(.white.opacity(0.4))
                 .font(.system(.caption2, design: .monospaced))
-                .padding(.top, 4)
+                .padding(.top, AppTheme.Space.s1)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -53,7 +53,7 @@ struct StatsForNerdsOverlay: View {
     }
 
     private func row(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s2) {
             Text(key)
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(minWidth: 130, alignment: .leading)
@@ -64,7 +64,7 @@ struct StatsForNerdsOverlay: View {
     }
 
     private func smallRow(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s2) {
             Text(key)
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(minWidth: 130, alignment: .leading)
@@ -77,7 +77,7 @@ struct StatsForNerdsOverlay: View {
     /// Like `row` but applies an accessibility identifier to the value text,
     /// allowing XCUITest to locate it directly by identifier.
     private func identifiedRow(_ key: String, _ value: String, valueId: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s2) {
             Text(key)
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(minWidth: 130, alignment: .leading)
@@ -97,10 +97,10 @@ struct RelatedVideosView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 8) {
+            LazyVStack(spacing: AppTheme.Space.s2) {
                 ForEach(videos) { video in
                     VideoCardView(video: video, compact: true)
-                        .padding(.horizontal)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
                         .onTapGesture { onSelect(video) }
                 }
             }
@@ -123,7 +123,7 @@ struct CommentRowView: View {
             .frame(width: 36, height: 36)
             .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
                 HStack(spacing: 6) {
                     Text(comment.author)
                         .font(.caption)
@@ -135,7 +135,7 @@ struct CommentRowView: View {
                 Text(timestampLinkedAttributedString(comment.text))
                     .font(.callout)
                 if !comment.likeCount.isEmpty {
-                    HStack(spacing: 4) {
+                    HStack(spacing: AppTheme.Space.s1) {
                         Image(systemName: "hand.thumbsup")
                             .font(.caption2)
                         Text(comment.likeCount)
@@ -226,7 +226,7 @@ struct EndCardButton: View {
                         .lineLimit(2)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, AppTheme.Space.s1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.black.opacity(0.65))
                 }

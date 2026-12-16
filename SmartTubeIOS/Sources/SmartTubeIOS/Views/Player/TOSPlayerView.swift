@@ -543,8 +543,8 @@ public struct TOSPlayerView: View {
     private func backButton(vm: TOSPlayerViewModel) -> some View {
         VStack {
             topControlRow(vm: vm)
-                .padding(.top, 8)
-                .padding(.leading, 16)
+                .padding(.top, AppTheme.Space.s2)
+                .padding(.leading, AppTheme.Space.s4)
 
             Spacer()
         }
@@ -565,13 +565,13 @@ public struct TOSPlayerView: View {
     // without waiting on the controls:0 fork.
     #if os(macOS)
     private func topRightControls(topInset: CGFloat, vm: TOSPlayerViewModel) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.Space.s2) {
             Spacer()
             moreButton(vm: vm)
             speedButton(vm: vm)
         }
         .padding(.top, max(topInset, 16))
-        .padding(.trailing, 16)
+        .padding(.trailing, AppTheme.Space.s4)
     }
     #endif
 
@@ -766,7 +766,7 @@ public struct TOSPlayerView: View {
     func sponsorToast(for segment: SponsorSegment, vm: TOSPlayerViewModel) -> some View {
         VStack {
             Spacer()
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.Space.s2) {
                 Spacer()
                 reportSegmentButton(segment, vm: vm)
                 Button {
@@ -776,7 +776,7 @@ public struct TOSPlayerView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, AppTheme.Space.s2)
                         .background(.thinMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -795,7 +795,7 @@ public struct TOSPlayerView: View {
     func undoAutoSkipToast(for segment: SponsorSegment, vm: TOSPlayerViewModel) -> some View {
         VStack {
             Spacer()
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.Space.s2) {
                 Spacer()
                 reportSegmentButton(segment, vm: vm)
                 Button {
@@ -808,7 +808,7 @@ public struct TOSPlayerView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, AppTheme.Space.s2)
                     .background(.thinMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -829,7 +829,7 @@ public struct TOSPlayerView: View {
             Image(systemName: "flag")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(8)
+                .padding(AppTheme.Space.s2)
                 .background(.thinMaterial, in: Circle())
         }
         .buttonStyle(.plain)
@@ -875,7 +875,7 @@ extension TOSPlayerView {
     // screens. This keeps the whole cluster more compact so there's a
     // visible gap before YouTube's own controls start.
     private func topControlRow(vm: TOSPlayerViewModel) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: AppTheme.Space.s1) {
             Button {
                 tosState.minimize()
             } label: {
