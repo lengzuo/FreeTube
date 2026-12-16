@@ -50,28 +50,12 @@ struct SmartTubeTVApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(authService)
-                .environment(browseViewModel)
-                .environment(settingsStore)
-                .environment(\.innerTubeAPI, api)
+                .appServices(
+                    api: api, authService: authService, browseViewModel: browseViewModel, settingsStore: settingsStore
+                )
                 #if ENABLE_DOWNLOADS
-                .environment(cardDownloadService)
+            .environment(cardDownloadService)
                 #endif
-                .onChange(of: authService.accessToken, initial: true) { _, newToken in
-                    Task {
-                        await api.setAuthToken(newToken)
-                        await browseViewModel.updateAuthToken(newToken)
-                    }
-                }
-                .onChange(of: authService.sapisid, initial: true) { _, newSapisid in
-                    Task { await api.setSAPISID(newSapisid) }
-                }
-                .onChange(of: settingsStore.settings.enabledSections) { _, newSections in
-                    browseViewModel.configureSections(newSections)
-                }
-                .onChange(of: settingsStore.settings.historyState, initial: true) { _, newState in
-                    browseViewModel.updateHistoryEnabled(newState == .enabled)
-                }
         }
     }
 }
