@@ -22,7 +22,10 @@ extension View {
         listRowInsets(
             EdgeInsets(
                 top: AppTheme.Space.s1, leading: AppTheme.Layout.pageMargin,
-                bottom: AppTheme.Space.s1, trailing: AppTheme.Layout.pageMargin))
+                bottom: AppTheme.Space.s1, trailing: AppTheme.Layout.pageMargin)
+        )
+        .listRowBackground(AppTheme.Palette.background)
+        .listRowSeparatorTint(AppTheme.Palette.border)
         #endif
     }
 
