@@ -47,7 +47,7 @@ public struct TOSPlayerView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(SettingsStore.self) var store
-    @Environment(AuthService.self) private var authService
+    @Environment(AuthService.self) var authService
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @Environment(BrowseViewModel.self) private var browseVM
@@ -62,11 +62,13 @@ public struct TOSPlayerView: View {
     /// below and passes the unwrapped vm to all helper view-builders, so
     /// there is no force-unwrap anywhere in this file.
     @Environment(TOSPlayerStateStore.self) var tosState
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.verticalSizeClass) var verticalSizeClass
     @Environment(\.playerControlStripHeight) var controlStripHeight
-    @Environment(PlayerRouter.self) private var playerRouter
+    @Environment(PlayerRouter.self) var playerRouter
+    @State var menuPanel: TOSStripSheet?
     #endif
 
+    #if os(macOS)
     /// Drives `commentsOverlay` (see moreButton's Comments row). Plain view state —
     /// mirrors PlayerView.showCommentsSheet, but doesn't need to survive
     /// minimize-to-mini-player like the vm-owned properties above.
@@ -74,6 +76,7 @@ public struct TOSPlayerView: View {
     /// Drives `chaptersOverlay` (see moreButton's Chapters row) — same rationale as
     /// showCommentsSheet above (#10).
     @State var showChaptersSheet = false
+    #endif
     /// Feedback alert for "Report Incorrect Segment" (#67) on either SponsorBlock toast.
     @State private var reportSegmentAlert: DownloadAlertItem?
 
@@ -98,14 +101,13 @@ public struct TOSPlayerView: View {
     /// Controls (back button, speed, more) are hidden on initial load and auto-hide
     /// after `controlsHideDelay` seconds when shown. Video-surface taps toggle
     /// them together with the embedded player controls without changing playback.
-    @State private var controlsVisible = false
+    @State var controlsVisible = false
     @State private var controlsHideTask: Task<Void, Never>? = nil
     private let controlsHideDelay: Double = 4
     /// User-forced landscape, independent of the device's physical rotation lock.
-    /// See `tosPlayer.landscapeLockButton`'s doc comment.
-    @State private var isLandscapeLocked = false
+    @State var isLandscapeLocked = false
 
-    private func showControls() {
+    func showControls() {
         controlsHideTask?.cancel()
         withAnimation(.easeInOut(duration: 0.2)) { controlsVisible = true }
         controlsHideTask = Task { @MainActor in
@@ -218,7 +220,7 @@ public struct TOSPlayerView: View {
         }
         #endif
         return AnyView(
-            VStack(spacing: 0) {
+            TOSPlayerStage(panel: sidePanel(vm: vm)) {
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
                         // Full-bleed black background. `.ignoresSafeArea()` is applied to
@@ -251,6 +253,9 @@ public struct TOSPlayerView: View {
                                 vm?.startIfNeededWhenWindowReady()
                             }
                         )
+                        #if os(iOS)
+                        .padding(.horizontal, videoSideWidth(in: geo))
+                        #endif
                         .ignoresSafeArea()
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier(AccessibilityID.TOSPlayer.videoSurface)
@@ -315,36 +320,28 @@ public struct TOSPlayerView: View {
                             .frame(width: 0, height: 0)
                             .accessibilityHidden(true)
 
-                        // MARK: Back button (iOS only)
-                        // Safe here — full-screen modal has no OS chrome above it. Tapping
-                        // minimizes to the mini-player so audio continues (unlike macOS where
-                        // Esc fully dismisses). A small fixed padding is enough to clear the
-                        // status bar — see backButton's doc comment for why `topInset` must
-                        // NOT be added here too.
                         if !usesControlStrip {
-                            backButton(vm: vm)
-                                .opacity(controlsVisible ? 1 : 0)
-                                .allowsHitTesting(controlsVisible)
-                        }
-                        if !usesControlStrip {
-                            playbackShortcutRow(vm: vm)
-                                .position(
-                                    x: geo.size.width / 2, y: geo.size.height * Self.shortcutRowVerticalFraction
-                                )
-                                .opacity(controlsVisible ? 1 : 0)
-                                .allowsHitTesting(controlsVisible)
+                            fullScreenSideControls(vm: vm, sideWidth: videoSideWidth(in: geo))
                         }
                         #endif
 
                         embedOverlays(vm: vm)
                     }
                 }
+            } strip: {
                 #if os(iOS)
                 if usesControlStrip {
                     controlStripWithOverlays(vm: vm)
                 }
                 #endif
             }
+            #if os(iOS)
+            .playerPanelBelowVideo(
+                isPresented: usesControlStrip && menuPanel != nil,
+                onDismiss: { menuPanel = nil },
+                panel: { panelBelowVideo(vm: vm) }
+            )
+            #endif
             // Invisible AX label exposing player state for UI tests.
             // Mirrors player.titleLabel / player.probeStreamResult on PlayerView.
             // foregroundColor(.clear) keeps the text in the AX tree with a readable
@@ -419,7 +416,7 @@ public struct TOSPlayerView: View {
                 #if os(iOS)
                 controlsHideTask?.cancel()
                 UIDevice.current.endGeneratingDeviceOrientationNotifications()
-                OrientationManager.shared.playerIsActive = false
+                OrientationManager.shared.leaveLandscape()
                 // On iOS, only pause when fully stopped — not when minimizing to mini-player.
                 // TOSPlayerStateStore.stop() already calls vm.pause() + vm.saveProgress()
                 // before releasing the vm, so we only log here in that case.
@@ -509,7 +506,8 @@ public struct TOSPlayerView: View {
                 OrientationManager.shared.playerIsActive = isLandscapeLocked || alwaysLandscape
             }
             .onChange(of: isLandscapeLocked) { _, isLocked in
-                OrientationManager.shared.playerIsActive = isLocked || store.settings.landscapeAlwaysPlay
+                OrientationManager.shared.setLandscapeLocked(
+                    isLocked, playerIsActive: isLocked || store.settings.landscapeAlwaysPlay)
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
@@ -521,36 +519,6 @@ public struct TOSPlayerView: View {
             }
         )
     }
-
-    #if os(iOS)
-    // MARK: - Back button (iOS only)
-    //
-    // Calls tosState.minimize() so audio continues in TOSMiniPlayerView —
-    // unlike macOS's Esc which fully stops.
-    //
-    // Positioning: this view is placed inside the GeometryReader/ZStack in
-    // `body`, which does NOT call `.ignoresSafeArea()` on itself — only the
-    // full-bleed background and WKWebView layers opt out individually. That
-    // means SwiftUI already constrains this view's layout to the safe area:
-    // its origin (0,0) starts AT the safe-area boundary (i.e. just below the
-    // status bar / Dynamic Island), with the inset amount reported separately
-    // via `geo.safeAreaInsets`. A plain `.padding(.top, 8)` therefore lands
-    // 8pt below the status bar — adding `geo.safeAreaInsets.top` on top of
-    // that (as a previous version of this code did) double-counts the inset
-    // and pushes the button ~60pt further down than intended, into the row
-    // where the IFrame player's own channel-info overlay sits — which is the
-    // "back button is too low and doesn't work" regression reported on-device.
-    private func backButton(vm: TOSPlayerViewModel) -> some View {
-        VStack {
-            topControlRow(vm: vm)
-                .padding(.top, AppTheme.Space.s2)
-                .padding(.leading, AppTheme.Space.s4)
-
-            Spacer()
-        }
-    }
-
-    #endif
 
     // MARK: - Top-right control cluster (speed + more)
     //
@@ -575,6 +543,7 @@ public struct TOSPlayerView: View {
     }
     #endif
 
+    #if os(macOS)
     /// Transferred from PlayerView+PickerOverlays.speedPickerOverlay — same source of
     /// truth (`AppSettings.availableSpeeds` / `store.settings.playbackSpeed`) and the
     /// same JS-bridge call (`vm.setPlaybackRate`). The displayed speed is
@@ -582,43 +551,44 @@ public struct TOSPlayerView: View {
     /// no `ratechange` listener, so there is no live rate to read back from the player.
     func speedButton(vm: TOSPlayerViewModel) -> some View {
         Menu {
-            ForEach(AppSettings.availableSpeeds, id: \.self) { speed in
-                Button {
-                    store.settings.playbackSpeed = speed
-                    vm.setPlaybackRate(speed)
-                } label: {
-                    if abs(store.settings.playbackSpeed - speed) < 0.01 {
-                        Label {
-                            speedLabel(for: speed)
-                        } icon: {
-                            Image(systemName: AppSymbol.checkmark)
-                        }
-                    } else {
-                        speedLabel(for: speed)
-                    }
-                }
-            }
+            speedOptions(vm: vm)
         } label: {
-            if usesControlStrip {
-                PortraitStripSpeedLabel(speed: store.settings.playbackSpeed)
-            } else {
-                speedLabel(for: store.settings.playbackSpeed)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, AppTheme.Space.s3)
-                    .padding(.vertical, AppTheme.Space.s2)
-                    .background(.ultraThinMaterial, in: Capsule())
-            }
+            speedLabel(for: store.settings.playbackSpeed)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, AppTheme.Space.s3)
+                .padding(.vertical, AppTheme.Space.s2)
+                .background(.ultraThinMaterial, in: Capsule())
         }
         .menuStyle(.borderlessButton)
-        .fixedSize(horizontal: !usesControlStrip, vertical: true)
-        .accessibilityIdentifier(AccessibilityID.PlayerStrip.tos.speed)
+        .fixedSize()
+        .accessibilityIdentifier(AccessibilityID.TOSPlayer.speedButton)
         .accessibilityLabel(Text("Playback speed", bundle: .module))
     }
 
-    private func speedLabel(for speed: Double) -> Text {
-        PortraitStripSpeedLabel.title(for: speed)
+    private func speedOptions(vm: TOSPlayerViewModel) -> some View {
+        ForEach(AppSettings.availableSpeeds, id: \.self) { speed in
+            Button {
+                store.settings.playbackSpeed = speed
+                vm.setPlaybackRate(speed)
+            } label: {
+                if abs(store.settings.playbackSpeed - speed) < 0.01 {
+                    Label {
+                        speedLabel(for: speed)
+                    } icon: {
+                        Image(systemName: AppSymbol.checkmark)
+                    }
+                } else {
+                    speedLabel(for: speed)
+                }
+            }
+        }
     }
+
+    private func speedLabel(for speed: Double) -> Text {
+        PlaybackSpeedText.title(for: speed)
+    }
+    #endif
 
     // MARK: - More menu (Like/Dislike, Sleep Timer, Share, Comments)
     //
@@ -633,6 +603,7 @@ public struct TOSPlayerView: View {
     //   • Comments      — PlayerView+Overlays.swift's commentsOverlay/loadComments:
     //                     pure InnerTubeAPI fetch, rendered via the shared
     //                     CommentRowView (PlayerView+AuxViews.swift).
+    #if os(macOS)
     func moreButton(vm: TOSPlayerViewModel) -> some View {
         Menu {
             if authService.isSignedIn {
@@ -656,10 +627,6 @@ public struct TOSPlayerView: View {
 
                 Divider()
             }
-
-            #if os(iOS)
-            if usesControlStrip { landscapeLockMenuRow }
-            #endif
 
             sleepTimerMenu(vm: vm)
 
@@ -698,24 +665,12 @@ public struct TOSPlayerView: View {
             }
             .accessibilityIdentifier(AccessibilityID.TOSMoreMenu.loopRow)
 
-            #if os(iOS)
-            Button {
-                playerRouter.reopenCurrentTOSVideoAsAudioOnly(api: vm.api)
-            } label: {
-                Label("Audio only", systemImage: AppSymbol.audioOnly)
-            }
-            .accessibilityIdentifier(AccessibilityID.TOSMoreMenu.audioOnlyRow)
-            #endif
         } label: {
-            if usesControlStrip {
-                PortraitStripMoreLabel()
-            } else {
-                Image(systemName: AppSymbol.more)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(AppTheme.Space.s2)
-                    .background(.ultraThinMaterial, in: Circle())
-            }
+            Image(systemName: AppSymbol.more)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(AppTheme.Space.s2)
+                .background(.ultraThinMaterial, in: Circle())
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -760,6 +715,8 @@ public struct TOSPlayerView: View {
             accessibilityId: AccessibilityID.TOSPlayer.chaptersOverlay
         )
     }
+
+    #endif
 
     // MARK: - SponsorBlock toast
 
@@ -866,123 +823,7 @@ public struct TOSPlayerView: View {
     }
 }
 
-#if os(iOS)
-extension TOSPlayerView {
-    // Tighter spacing/padding than usual (Space.s1 gaps, Space.s2 circle padding) —
-    // with 4 items in this row (back, speed, more, lock) the wider defaults
-    // pushed far enough right to crowd into the IFrame's own native
-    // top-right icons (volume/CC/settings gear), especially on narrower
-    // screens. This keeps the whole cluster more compact so there's a
-    // visible gap before YouTube's own controls start.
-    private func topControlRow(vm: TOSPlayerViewModel) -> some View {
-        HStack(spacing: AppTheme.Space.s1) {
-            Button {
-                tosState.minimize()
-            } label: {
-                Image(systemName: AppSymbol.chevronLeft)
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .padding(AppTheme.Space.s2)
-                    .background(.black.opacity(0.4))
-                    .clipShape(Circle())
-            }
-            .accessibilityIdentifier(AccessibilityID.PlayerStrip.tos.back)
-
-            // Playback speed pill + more menu — placed here (rather than top-right)
-            // so they don't overlap the IFrame's own video-title/channel row, which
-            // sits just below the top-right corner.
-            speedButton(vm: vm)
-            moreButton(vm: vm)
-
-            // Landscape lock — lets the user force landscape playback without
-            // disabling their device's portrait orientation lock. Ported from
-            // PlayerView+ControlElements.swift (the old AVPlayer pipeline) —
-            // this was never carried over when TOS became the iOS default,
-            // which is why it disappeared for users who had it before.
-            Button {
-                isLandscapeLocked.toggle()
-            } label: {
-                Image(systemName: isLandscapeLocked ? "lock.rotation" : "lock.rotation.open")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .padding(AppTheme.Space.s2)
-                    .background(.black.opacity(0.4))
-                    .clipShape(Circle())
-            }
-            .accessibilityIdentifier(AccessibilityID.TOSPlayer.landscapeLockButton)
-
-            Spacer()
-        }
-    }
-
-    // The gap in the middle keeps YouTube's own play button and spinner free. The row sits above the vertical
-    // centre because the embed draws its time label just below the centre in a small player (#140, #141).
-    private static var shortcutRowCenterGap: CGFloat { 72 }
-    private static var shortcutRowVerticalFraction: CGFloat { 0.4 }
-
-    private func playbackShortcutRow(vm: TOSPlayerViewModel) -> some View {
-        HStack(spacing: AppTheme.Space.s4) {
-            secondaryControlButton(
-                symbol: PortraitControlStripLayout.seekBackSymbol(seconds: store.settings.seekBackSeconds)
-            ) {
-                vm.seekRelative(-Double(store.settings.seekBackSeconds))
-            }
-            .accessibilityIdentifier(AccessibilityID.PlayerStrip.tos.seekBack)
-
-            secondaryControlButton(symbol: AppSymbol.previousTrack, isEnabled: vm.hasPrevious) {
-                vm.playPrevious()
-            }
-            .accessibilityIdentifier(AccessibilityID.PlayerStrip.tos.previous)
-
-            Color.clear
-                .frame(width: Self.shortcutRowCenterGap, height: 1)
-                .allowsHitTesting(false)
-
-            secondaryControlButton(symbol: AppSymbol.nextTrack, isEnabled: vm.hasNext) {
-                vm.playNext()
-            }
-            .accessibilityIdentifier(AccessibilityID.PlayerStrip.tos.next)
-
-            secondaryControlButton(
-                symbol: PortraitControlStripLayout.seekForwardSymbol(seconds: store.settings.seekForwardSeconds)
-            ) {
-                vm.seekRelative(Double(store.settings.seekForwardSeconds))
-            }
-            .accessibilityIdentifier(AccessibilityID.PlayerStrip.tos.seekForward)
-        }
-    }
-
-    private func secondaryControlButton(
-        symbol: String, isEnabled: Bool = true, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(.white)
-                .padding(AppTheme.Space.s2)
-                .background(.black.opacity(0.4))
-                .clipShape(Circle())
-        }
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.4)
-    }
-
-    private var landscapeLockMenuRow: some View {
-        Button {
-            isLandscapeLocked.toggle()
-        } label: {
-            Label {
-                isLandscapeLocked
-                    ? Text("Unlock rotation", bundle: .module) : Text("Lock landscape", bundle: .module)
-            } icon: {
-                Image(systemName: isLandscapeLocked ? "lock.rotation" : "lock.rotation.open")
-            }
-        }
-        .accessibilityIdentifier(AccessibilityID.TOSMoreMenu.landscapeLockRow)
-    }
-}
-#endif
-
+#if os(macOS)
 extension TOSPlayerView {
     private func sleepTimerMenu(vm: TOSPlayerViewModel) -> some View {
         Menu {
@@ -1012,6 +853,8 @@ extension TOSPlayerView {
         .accessibilityIdentifier(AccessibilityID.TOSMoreMenu.sleepTimerRow)
     }
 }
+
+#endif
 
 // MARK: - YouTubeWebPlayerView (NSViewRepresentable)
 
@@ -1126,6 +969,7 @@ private struct YouTubeWebPlayerView: UIViewRepresentable {
 
     private func attach(to container: UIView) {
         webView.scrollView.isScrollEnabled = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.isUserInteractionEnabled = true
         webView.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(webView)

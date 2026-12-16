@@ -26,19 +26,8 @@ extension PlayerView {
     /// All picker / sheet overlays rendered inside the player ZStack.
     /// Consolidating them here caps the 8-branch ModifiedContent type tree in a single
     /// compiled function, reducing __swift5_typeref size in the binary.
+    #if !os(iOS)
     @ViewBuilder var overlayStack: some View {
-        #if os(iOS)
-        if usesControlStrip {
-            stripSheetHost
-        } else {
-            overlayPanels
-        }
-        #else
-        overlayPanels
-        #endif
-    }
-
-    @ViewBuilder private var overlayPanels: some View {
         if showMoreMenu {
             moreMenuOverlay
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -147,7 +136,6 @@ extension PlayerView {
             #endif
             .padding(.horizontal, AppTheme.Space.s2)
             .safeAreaPadding(.horizontal)
-            .padding(.horizontal, moreMenuAdditionalHorizontalPadding)
             .safeAreaPadding(.bottom)
             .padding(.bottom, AppTheme.Space.s2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -158,9 +146,14 @@ extension PlayerView {
         #endif
     }
 
+    #endif
+
     @ViewBuilder var moreMenuItems: some View {
+        #if !os(iOS)
         let currentVideo = vm.playerInfo?.video ?? video
+        #endif
         VStack(spacing: 0) {
+            #if !os(iOS)
             if !currentVideo.hasPlaceholderTitle {
                 VStack(spacing: AppTheme.Space.s1) {
                     Text(currentVideo.title)
@@ -180,15 +173,19 @@ extension PlayerView {
                 .padding(.vertical, AppTheme.Space.s3)
                 Divider()
             }
-            #if os(tvOS)
+            #endif
+            #if !os(macOS)
             moreMenuSpeedRow
             moreMenuQualityRow
             #endif
             moreMenuLikeDislikeRow
             moreMenuShareRow
-            #if os(tvOS)
+            #if !os(macOS)
             moreMenuSleepTimerRow
             moreMenuAudioOnlyRow
+            #endif
+            #if os(iOS)
+            moreMenuAirPlayRow
             #endif
             moreMenuQueueShuffleRow
             moreMenuDownloadRow
@@ -200,34 +197,24 @@ extension PlayerView {
             moreMenuDescriptionRow
             moreMenuCommentsRow
             moreMenuStatsForNerdsRow
+            #if !os(iOS)
             moreMenuCancelRow
+            #endif
         }
         .frame(maxWidth: .infinity)
+        #if os(iOS)
+        .font(AppTheme.Typography.body)
+        #else
         .font(.subheadline)
+        #endif
     }
 
     private var moreMenuMaxHeight: CGFloat {
-        #if os(iOS)
-        verticalSizeClass == .compact ? 320 : 440
-        #else
         520
-        #endif
-    }
-
-    private var moreMenuAdditionalHorizontalPadding: CGFloat {
-        #if os(iOS)
-        vm.isLandscape ? 36 : 0
-        #else
-        0
-        #endif
     }
 
     var moreMenuPortraitWidth: CGFloat {
-        #if os(iOS)
-        min(UIScreen.main.bounds.width, UIScreen.main.bounds.height) * 0.8
-        #else
         .infinity
-        #endif
     }
 
     // MARK: - More menu rows
@@ -244,12 +231,8 @@ extension PlayerView {
             HStack {
                 Label("Playback Speed", systemImage: "speedometer")
                 Spacer()
-                Text(
-                    store.settings.playbackSpeed == 1.0
-                        ? "Normal"
-                        : "\(store.settings.playbackSpeed, specifier: "%.2g")×"
-                )
-                .foregroundStyle(.secondary)
+                Text(PlaybackSpeedText.compact(store.settings.playbackSpeed))
+                    .foregroundStyle(.secondary)
             }
             .padding(AppTheme.Space.s4)
             .contentShape(Rectangle())
@@ -266,9 +249,17 @@ extension PlayerView {
         Divider()
     }
 
-    #if os(tvOS)
+    #if !os(macOS)
+    private var shouldShowQualityInMoreMenu: Bool {
+        #if os(tvOS)
+        !vm.availableFormats.isEmpty
+        #else
+        !vm.availableFormats.isEmpty && !vm.isAudioOnlyMode
+        #endif
+    }
+
     @ViewBuilder private var moreMenuQualityRow: some View {
-        if !vm.availableFormats.isEmpty {
+        if shouldShowQualityInMoreMenu {
             Button {
                 menuLog.notice("[moreMenu] Quality row tapped — closing moreMenu, opening qualityPicker")
                 showMoreMenu = false
@@ -289,16 +280,18 @@ extension PlayerView {
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
             .accessibilityIdentifier("player.moreMenu.qualityRow")
+            #if os(tvOS)
             .background(moreMenuFocusedRow == .quality ? Color.gray.opacity(0.35) : .clear)
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
             .focused($moreMenuFocusedRow, equals: .quality)
+            #endif
             Divider()
         }
     }
     #endif
 
     private var shouldShowAudioTrackInMoreMenu: Bool {
-        #if os(tvOS)
+        #if !os(macOS)
         vm.availableAudioTracks.count > 1
         #else
         vm.availableAudioTracks.count > 1 && !vm.controlsVisible
@@ -422,6 +415,23 @@ extension PlayerView {
         #endif
         Divider()
     }
+
+    #if os(iOS)
+    @ViewBuilder private var moreMenuAirPlayRow: some View {
+        HStack {
+            Label {
+                Text(verbatim: "AirPlay")  // verbatim: brand name
+            } icon: {
+                Image(systemName: AppSymbol.airPlay)
+            }
+            Spacer()
+        }
+        .padding()
+        .accessibilityHidden(true)
+        .overlay { AirPlayRoutePickerView() }
+        Divider()
+    }
+    #endif
 
     @ViewBuilder private var moreMenuQueueShuffleRow: some View {
         if (vm.playerInfo?.video ?? video).playlistId == CurrentQueueStore.playlistID {
@@ -641,6 +651,7 @@ extension PlayerView {
         Divider()
     }
 
+    #if !os(iOS)
     @ViewBuilder private var moreMenuCancelRow: some View {
         Button {
             showMoreMenu = false
@@ -660,4 +671,5 @@ extension PlayerView {
         .focused($moreMenuFocusedRow, equals: .cancel)
         #endif
     }
+    #endif
 }

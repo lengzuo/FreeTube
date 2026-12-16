@@ -36,7 +36,7 @@ final class LandscapeAwareHostingController: UIHostingController<AnyView> {
     var onDismiss: (() -> Void)?
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        OrientationManager.shared.playerIsActive ? .allButUpsideDown : .portrait
+        OrientationManager.shared.playerOrientations
     }
 
     override func viewDidDisappear(_ animated: Bool) {

@@ -263,12 +263,13 @@ import AVKit
 struct AirPlayRoutePickerView: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
-        picker.tintColor = .white
-        picker.activeTintColor = UIColor.systemBlue
+        picker.tintColor = .clear
+        picker.activeTintColor = .clear
+        picker.accessibilityLabel = "AirPlay"
         // Set the identifier directly on the UIKit view so XCUITest can find it.
         // The SwiftUI `.accessibilityIdentifier()` modifier applies to the hosting
         // wrapper view, not to AVRoutePickerView itself.
-        picker.accessibilityIdentifier = "player.airPlayButton"
+        picker.accessibilityIdentifier = AccessibilityID.Player.airPlayButton
         picker.isAccessibilityElement = true
         picker.accessibilityTraits = [.button]
         return picker

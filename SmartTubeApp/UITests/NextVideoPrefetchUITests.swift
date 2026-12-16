@@ -93,11 +93,11 @@ final class NextVideoPrefetchUITests: XCTestCase {
             playerTitle.exists, "Player title must appear — confirms first queue video loaded and prefetch hook ran")
         XCTAssertEqual(app.state, .runningForeground, "App must remain running while prefetch runs in background")
 
-        // Verify the quick-access row is present (controls are up via --uitesting-show-controls).
-        let quickAccessRow = app.otherElements["player.quickAccessRow"].firstMatch
+        // Verify the play button is present (controls are up via --uitesting-show-controls).
+        let playButton = app.buttons["player.playPauseButton"].firstMatch
         XCTAssertTrue(
-            quickAccessRow.waitForExistence(timeout: 10),
-            "Quick-access row should be visible — confirms first queue video loaded and controls are showing"
+            playButton.waitForExistence(timeout: 10),
+            "The play button should be visible — confirms first queue video loaded and controls are showing"
         )
     }
 

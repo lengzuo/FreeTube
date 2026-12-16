@@ -283,7 +283,8 @@ extension PlayerView {
                         sponsorSkipToast
 
                         // Caption cue overlay — shown when a track is selected and a cue is active
-                        if !showTranscript, let cue = vm.currentCaptionCue {
+                        #if os(tvOS)
+                        if let cue = vm.currentCaptionCue {
                             VStack(spacing: 0) {
                                 Spacer()
                                 CaptionCueView(text: cue.text)
@@ -296,6 +297,9 @@ extension PlayerView {
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                         }
+                        #else
+                        captionOverlay
+                        #endif
 
                         // End cards — shown in the final seconds of a video.
                         // Displayed regardless of controls visibility, matching official YouTube behaviour.
@@ -765,7 +769,7 @@ extension PlayerView {
             swipeLog.notice(
                 "[orientation] onDisappear — rawOrientation=\(rawOrientationOnDisappear.rawValue) isLandscape was \(vm.isLandscape), playerIsActive was \(OrientationManager.shared.playerIsActive)"
             )
-            OrientationManager.shared.playerIsActive = false
+            OrientationManager.shared.leaveLandscape()
             vm.isLandscape = false
             swipeLog.notice(
                 "[orientation] onDisappear — playerIsActive=false isLandscape=false, calling endGeneratingDeviceOrientationNotifications"
@@ -855,7 +859,7 @@ extension PlayerView {
             let prevIsLandscape = vm.isLandscape
             let prevPlayerIsActive = OrientationManager.shared.playerIsActive
             vm.isLandscape = newIsLandscape
-            OrientationManager.shared.playerIsActive = isLocked || alwaysLandscape
+            OrientationManager.shared.setLandscapeLocked(isLocked, playerIsActive: isLocked || alwaysLandscape)
             swipeLog.notice(
                 "[orientation] landscapeLocked: \(oldValue) → \(isLocked) alwaysLandscape=\(alwaysLandscape) physicallyLandscape=\(physicallyLandscape) isLandscape: \(prevIsLandscape) → \(newIsLandscape) playerIsActive: \(prevPlayerIsActive) → \(isLocked || alwaysLandscape)"
             )
@@ -915,15 +919,10 @@ extension PlayerView {
             video: video,
             controlScale: controlScale,
             showMoreMenu: $showMoreMenu,
-            showTranscript: $showTranscript,
             channelDestination: $channelDestination,
             pipController: $pipController,
             isPiPActive: $isPiPActive,
-            isLandscapeLocked: $isLandscapeLocked,
-            showQualityPicker: $showQualityPicker,
-            showSpeedPicker: $showSpeedPicker,
-            showAudioTrackPicker: $showAudioTrackPicker,
-            showSleepTimerPicker: $showSleepTimerPicker
+            isLandscapeLocked: $isLandscapeLocked
         )
         #elseif os(tvOS)
         PlayerControlsOverlay(

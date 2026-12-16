@@ -12,32 +12,30 @@ extension TOSPlayerView {
     }
 
     @ViewBuilder func embedOverlays(vm: TOSPlayerViewModel) -> some View {
-        if !usesControlStrip {
-            if let segment = vm.currentToastSegment {
-                sponsorToast(for: segment, vm: vm)
-            }
-            if let segment = vm.recentAutoSkip {
-                undoAutoSkipToast(for: segment, vm: vm)
-            }
-            if showCommentsSheet {
-                commentsOverlay(vm: vm)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .animation(.easeOut(duration: 0.2), value: showCommentsSheet)
-            }
-            if showChaptersSheet {
-                chaptersOverlay(vm: vm)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .animation(.easeOut(duration: 0.2), value: showChaptersSheet)
-            }
+        #if os(macOS)
+        if let segment = vm.currentToastSegment {
+            sponsorToast(for: segment, vm: vm)
         }
+        if let segment = vm.recentAutoSkip {
+            undoAutoSkipToast(for: segment, vm: vm)
+        }
+        if showCommentsSheet {
+            commentsOverlay(vm: vm)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .animation(.easeOut(duration: 0.2), value: showCommentsSheet)
+        }
+        if showChaptersSheet {
+            chaptersOverlay(vm: vm)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .animation(.easeOut(duration: 0.2), value: showChaptersSheet)
+        }
+        #endif
     }
 }
 
 #if os(iOS)
-enum TOSStripSheet: Identifiable {
-    case comments, chapters
-
-    var id: Self { self }
+enum TOSStripSheet {
+    case more, speed, sleepTimer, comments, chapters
 }
 
 extension TOSPlayerView {
@@ -45,7 +43,7 @@ extension TOSPlayerView {
 
     func controlStripWithOverlays(vm: TOSPlayerViewModel) -> some View {
         portraitControlStrip(vm: vm)
-            .accessibilityHidden(isStripCoveredByToast(vm: vm))
+            .accessibilityHidden(menuPanel != nil || isStripCoveredByToast(vm: vm))
             .overlay { stripOverlay(vm: vm) }
             .animation(.easeInOut(duration: 0.2), value: vm.currentToastSegment?.start)
             .animation(.easeInOut(duration: 0.2), value: compactSkipSegmentID)
@@ -53,9 +51,6 @@ extension TOSPlayerView {
             .task(id: vm.currentToastSegment?.stableID) {
                 await compactSkipToast(
                     after: Self.skipToastFullWidthDuration, segmentID: vm.currentToastSegment?.stableID)
-            }
-            .sheet(item: presentedStripSheet) { sheet in
-                stripSheetContent(sheet, vm: vm)
             }
     }
 
@@ -72,11 +67,10 @@ extension TOSPlayerView {
             onSeekBack: { vm.seekRelative(-Double(store.settings.seekBackSeconds)) },
             onSeekForward: { vm.seekRelative(Double(store.settings.seekForwardSeconds)) },
             onNext: { vm.playNext() },
+            onFullScreen: { enterFullScreen() },
             trailing: {
                 if let segment = compactSkipSegment(vm: vm) {
                     compactSkipButton(for: segment, vm: vm)
-                } else {
-                    speedButton(vm: vm)
                 }
                 moreButton(vm: vm)
             }
@@ -108,7 +102,7 @@ extension TOSPlayerView {
         compactSkipSegmentID = segmentID
     }
 
-    private func compactSkipButton(for segment: SponsorSegment, vm: TOSPlayerViewModel) -> some View {
+    func compactSkipButton(for segment: SponsorSegment, vm: TOSPlayerViewModel) -> some View {
         Button {
             vm.skipManually(segment)
         } label: {
@@ -116,7 +110,7 @@ extension TOSPlayerView {
                 .font(AppTheme.Typography.smallStrong)
                 .foregroundStyle(AppTheme.Palette.onAccent)
                 .lineLimit(1)
-                .minimumScaleFactor(PortraitControlStripLayout.speedLabelMinimumScale)
+                .minimumScaleFactor(PortraitControlStripLayout.labelMinimumScale)
                 .padding(.horizontal, AppTheme.Space.s3)
                 .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
                 .background(AppTheme.Palette.accentFill, in: Capsule())
@@ -170,7 +164,7 @@ extension TOSPlayerView {
                     .font(AppTheme.Typography.smallStrong)
                     .foregroundStyle(AppTheme.Palette.onAccent)
                     .lineLimit(1)
-                    .minimumScaleFactor(PortraitControlStripLayout.speedLabelMinimumScale)
+                    .minimumScaleFactor(PortraitControlStripLayout.labelMinimumScale)
                     .padding(.horizontal, AppTheme.Space.s4)
                     .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
                     .background(AppTheme.Palette.accentFill, in: Capsule())
@@ -187,24 +181,26 @@ extension TOSPlayerView {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
-    private var presentedStripSheet: Binding<TOSStripSheet?> {
-        Binding(
-            get: { showCommentsSheet ? .comments : showChaptersSheet ? .chapters : nil },
-            set: { selected in
-                showCommentsSheet = selected == .comments
-                showChaptersSheet = selected == .chapters
-            }
-        )
+    func panelBelowVideo(vm: TOSPlayerViewModel) -> some View {
+        menuPanel.map { panelContent($0, vm: vm) }
     }
 
-    @ViewBuilder private func stripSheetContent(_ sheet: TOSStripSheet, vm: TOSPlayerViewModel) -> some View {
-        switch sheet {
+    func sidePanel(vm: TOSPlayerViewModel) -> AnyView? {
+        guard !usesControlStrip, let panel = menuPanel else { return nil }
+        return AnyView(panelContent(panel, vm: vm).playerSidePanelStyle())
+    }
+
+    @ViewBuilder private func panelContent(_ panel: TOSStripSheet, vm: TOSPlayerViewModel) -> some View {
+        switch panel {
+        case .more: morePanel(vm: vm)
+        case .speed: speedPanel(vm: vm)
+        case .sleepTimer: sleepTimerPanel(vm: vm)
         case .comments:
             PlayerCommentsSheet(
                 comments: vm.comments.comments,
                 isLoading: vm.comments.isLoading,
                 accessibilityId: AccessibilityID.TOSPlayer.commentsOverlay,
-                onDismiss: { showCommentsSheet = false }
+                onDismiss: { menuPanel = nil }
             )
         case .chapters:
             PlayerChaptersSheet(
@@ -213,9 +209,9 @@ extension TOSPlayerView {
                 rowAccessibilityId: { AccessibilityID.TOSPlayer.chapterRow(id: $0.id) },
                 onSelect: { chapter in
                     vm.seekTo(chapter.startTime)
-                    showChaptersSheet = false
+                    menuPanel = nil
                 },
-                onDismiss: { showChaptersSheet = false }
+                onDismiss: { menuPanel = nil }
             )
         }
     }

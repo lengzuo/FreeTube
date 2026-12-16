@@ -23,31 +23,37 @@ enum AccessibilityID {
         let seekBack: String
         let seekForward: String
         let next: String
-        let speed: String
         let more: String
+        let fullScreen: String
 
         static let tos = PlayerStrip(
             back: "tosPlayer.backButton", previous: "tosPlayer.previousButton",
             seekBack: "tosPlayer.seekBackButton", seekForward: "tosPlayer.seekForwardButton",
-            next: "tosPlayer.nextButton", speed: "tosPlayer.speedButton", more: "tosPlayer.moreButton")
+            next: "tosPlayer.nextButton", more: "tosPlayer.moreButton",
+            fullScreen: "tosPlayer.fullScreenButton")
 
         static let standard = PlayerStrip(
             back: "player.backButton", previous: "player.prevBtn",
             seekBack: "player.seekBackButton", seekForward: "player.seekForwardButton",
-            next: "player.nextBtn", speed: "player.strip.speedButton", more: "player.moreButton")
+            next: "player.nextBtn", more: "player.moreButton",
+            fullScreen: "player.fullScreenButton")
     }
 
     enum Player {
+        static let exitFullScreenButton = "player.exitFullScreenButton"
+        static let panelCloseButton = "player.panelCloseButton"
         static let titleLabel = "player.titleLabel"
         static let channelName = "player.channelName"
         static let pipButton = "player.pipButton"
         static let airPlayButton = "player.airPlayButton"
         static let videoSurface = "player.videoSurface"
-        static let moreMenuScrollView = "player.moreMenu.scrollView"
+        static let morePanel = "player.moreMenu.panel"
         static let speedPicker = "player.speedPicker"
         static let qualityPicker = "player.qualityPicker"
         static let sleepTimerPicker = "player.sleepTimerPicker"
         static let captionPicker = "player.captionPicker"
+        static let captionCue = "player.captionCue"
+        static let captionStylePanel = "player.captionStylePanel"
         static let audioTrackPicker = "player.audioTrackPicker"
         static let captionPickerOff = "player.captionPicker.off"
         static let audioTrackPickerAuto = "player.audioTrackPicker.auto"
@@ -55,6 +61,8 @@ enum AccessibilityID {
         static let commentsSheet = "player.commentsSheet"
         static let moreMenuShareRow = "player.moreMenu.shareRow"
 
+        static func captionTextSize(_ size: String) -> String { "player.captionStyle.textSize.\(size)" }
+        static func captionBackground(_ background: String) -> String { "player.captionStyle.background.\(background)" }
         static func captionPickerTrack(id: some CustomStringConvertible) -> String {
             "player.captionPicker.track.\(id)"
         }
@@ -64,7 +72,8 @@ enum AccessibilityID {
     }
 
     enum TOSPlayer {
-        static let landscapeLockButton = "tosPlayer.landscapeLockButton"
+        static let speedButton = "tosPlayer.speedButton"
+        static let exitFullScreenButton = "tosPlayer.exitFullScreenButton"
         static let undoAutoSkipToast = "tosPlayer.undoAutoSkipToast"
         static let reportSegmentButton = "tosPlayer.reportSegmentButton"
         static let videoSurface = "tosPlayer.videoSurface"
@@ -78,11 +87,21 @@ enum AccessibilityID {
     }
 
     enum TOSMoreMenu {
-        static let landscapeLockRow = "tosPlayer.moreMenu.landscapeLockRow"
+        static let panel = "tosPlayer.moreMenu.panel"
+        static let likeRow = "tosPlayer.moreMenu.likeRow"
+        static let dislikeRow = "tosPlayer.moreMenu.dislikeRow"
+        static let speedRow = "tosPlayer.moreMenu.speedRow"
+        static let shareRow = "tosPlayer.moreMenu.shareRow"
+        static let commentsRow = "tosPlayer.moreMenu.commentsRow"
         static let chaptersRow = "tosPlayer.moreMenu.chaptersRow"
         static let loopRow = "tosPlayer.moreMenu.loopRow"
         static let sleepTimerRow = "tosPlayer.moreMenu.sleepTimerRow"
         static let audioOnlyRow = "tosPlayer.moreMenu.audioOnlyRow"
+
+        static func speedOption(_ speed: Double) -> String { "tosPlayer.speedPanel.\(speed)" }
+        static func sleepTimerOption(_ minutes: Int?) -> String {
+            "tosPlayer.sleepTimerPanel.\(minutes.map(String.init) ?? "off")"
+        }
     }
 
     enum Transcript {

@@ -24,6 +24,8 @@ final class MockInnerTubeAPI: InnerTubeAPIProtocol {
 
     var homeResult: VideoGroup = VideoGroup(title: "Home", videos: [])
     var homeRowsResult: [VideoGroup] = []
+    var homeRowsHandler: ((String?) throws -> [VideoGroup])?
+    var subscriptionsHandler: ((String?) throws -> VideoGroup)?
     var subscriptionsResult: VideoGroup = VideoGroup(title: "Subs", videos: [])
     var historyResult: VideoGroup = VideoGroup(title: "History", videos: [])
     var shortsResult: VideoGroup = VideoGroup(title: "Shorts", videos: [])
@@ -70,12 +72,14 @@ final class MockInnerTubeAPI: InnerTubeAPIProtocol {
     func fetchHomeRows(continuationToken: String?) async throws -> [VideoGroup] {
         calls.append(Call(method: "fetchHomeRows", args: [continuationToken ?? "nil"]))
         if let e = errorToThrow { throw e }
+        if let handler = homeRowsHandler { return try handler(continuationToken) }
         return homeRowsResult
     }
 
     func fetchSubscriptions(continuationToken: String?) async throws -> VideoGroup {
         calls.append(Call(method: "fetchSubscriptions", args: [continuationToken ?? "nil"]))
         if let e = errorToThrow { throw e }
+        if let handler = subscriptionsHandler { return try handler(continuationToken) }
         return subscriptionsResult
     }
 
@@ -345,6 +349,70 @@ struct HomeViewModelTests {
         // Subscription videos should appear in merged list
         let ids = Set(vm.mergedVideos.map(\.id))
         #expect(ids.contains("sub0_BBBBBB"))
+    }
+
+    private func makePage(_ prefix: String, _ token: String?, isShort: Bool = false) -> VideoGroup {
+        let page = token.flatMap(Int.init) ?? 0
+        let videos = (0..<10).map {
+            Video(id: "\(prefix)\(page)-\($0)", title: "Video", channelTitle: "Channel", isShort: isShort)
+        }
+        return VideoGroup(title: prefix, videos: videos, nextPageToken: page < 3 ? "\(page + 1)" : nil)
+    }
+
+    @Test("Regular subscription videos found while the Shorts row preloads appear in the grid")
+    func shortsPreloadKeepsRegularVideosInGrid() async {
+        let mock = MockInnerTubeAPI()
+        mock.subscriptionsHandler = { self.makePage("sub", $0) }
+
+        let vm = HomeViewModel(api: mock)
+        defer { vm.cancel() }
+        vm.load()
+        await waitForTasks(until: { vm.homeRegularVideos.count == 40 })
+
+        #expect(vm.homeRegularVideos.count == 40)
+    }
+
+    @Test("loadMoreMerged continues past a page that adds no card to the grid")
+    func loadMoreMergedSkipsShortsOnlyPage() async {
+        let mock = MockInnerTubeAPI()
+        mock.homeRowsHandler = { [self.makePage("rec", $0, isShort: $0 == "1")] }
+
+        let vm = HomeViewModel(api: mock)
+        defer { vm.cancel() }
+        vm.load()
+        await waitForTasks(until: { !vm.isRefreshing })
+        vm.loadMoreMerged()
+        await waitForTasks(until: { vm.homeRegularVideos.count == 20 })
+
+        #expect(vm.homeRegularVideos.count == 20)
+    }
+
+    @Test("loadMoreMerged retries the same page after a failed request")
+    func loadMoreMergedRetriesAfterFailure() async {
+        struct TestError: Error {}
+        let mock = MockInnerTubeAPI()
+        var isFailing = true
+        mock.homeRowsHandler = {
+            if $0 != nil, isFailing { throw TestError() }
+            return [self.makePage("rec", $0)]
+        }
+
+        let vm = HomeViewModel(api: mock)
+        defer { vm.cancel() }
+        vm.load()
+        await waitForTasks(until: { !vm.isRefreshing })
+        vm.loadMoreMerged()
+        await waitForTasks(until: {
+            mock.calls.contains { $0.args == ["1"] } && !vm.sections.contains { $0.isLoadingMore }
+        })
+        #expect(vm.homeRegularVideos.count == 10)
+
+        isFailing = false
+        await waitForTasks()
+        vm.loadMoreMerged()
+        await waitForTasks(until: { vm.homeRegularVideos.count == 20 })
+
+        #expect(vm.homeRegularVideos.count == 20)
     }
 
     @Test("mergedVideos with empty subs returns only recs")

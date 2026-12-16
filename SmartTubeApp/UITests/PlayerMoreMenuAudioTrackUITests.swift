@@ -221,7 +221,7 @@ final class PlayerMoreMenuAudioTrackUITests: XCTestCase {
 
     /// Dismisses the overflow menu sheet via the Cancel button or an out-of-sheet tap.
     private func dismissMoreMenu() {
-        let cancelButton = app.buttons["Cancel"].firstMatch
+        let cancelButton = app.buttons["player.panelCloseButton"].firstMatch
         if cancelButton.waitForExistence(timeout: 2), cancelButton.exists {
             cancelButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else {

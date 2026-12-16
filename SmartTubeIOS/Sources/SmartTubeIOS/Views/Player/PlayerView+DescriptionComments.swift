@@ -91,7 +91,7 @@ extension PlayerView {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(AppTheme.Space.s4)
             }
-            .frame(maxHeight: 400)
+            .frame(maxHeight: pickerListHeight(400))
         }
     }
 

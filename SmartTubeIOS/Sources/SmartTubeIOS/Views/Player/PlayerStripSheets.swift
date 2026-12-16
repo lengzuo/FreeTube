@@ -2,23 +2,6 @@
 import SmartTubeIOSCore
 import SwiftUI
 
-extension View {
-    func playerStripSheetStyle() -> some View {
-        presentationDetents([.medium, .large]).playerStripSheetChrome()
-    }
-
-    func playerStripSheetStyle(detent: Binding<PresentationDetent>) -> some View {
-        presentationDetents([.medium, .large], selection: detent).playerStripSheetChrome()
-    }
-
-    private func playerStripSheetChrome() -> some View {
-        presentationDragIndicator(.visible)
-            .presentationBackground(AppTheme.Palette.surface)
-            .tint(AppTheme.Palette.accent)
-            .environment(\.colorScheme, .dark)
-    }
-}
-
 struct PlayerStripSheetHeader: View {
     let title: Text
     let onDismiss: () -> Void
@@ -36,6 +19,7 @@ struct PlayerStripSheetHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Close", bundle: .module))
+            .accessibilityIdentifier(AccessibilityID.Player.panelCloseButton)
             Spacer()
             title
                 .font(AppTheme.Typography.bodyStrong)
@@ -44,7 +28,6 @@ struct PlayerStripSheetHeader: View {
             Color.clear.frame(width: AppTheme.Layout.minimumTouchTarget, height: 1)
         }
         .padding(.horizontal, AppTheme.Space.s1)
-        .padding(.top, AppTheme.Space.s3)
     }
 }
 
@@ -79,7 +62,6 @@ struct PlayerCommentsSheet: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(accessibilityId)
-        .playerStripSheetStyle()
     }
 }
 
@@ -115,7 +97,6 @@ struct PlayerChaptersSheet: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(accessibilityId)
-        .playerStripSheetStyle()
     }
 
     private func chapterRow(_ chapter: Chapter) -> some View {

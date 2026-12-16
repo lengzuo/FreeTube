@@ -15,11 +15,17 @@ extension PlayerView {
             onSeekBack: { vm.seekRelative(seconds: -Double(store.settings.seekBackSeconds)) },
             onSeekForward: { vm.seekRelative(seconds: Double(store.settings.seekForwardSeconds)) },
             onNext: { vm.playNext() },
+            onFullScreen: { enterFullScreen() },
             trailing: {
-                stripSpeedMenu
                 stripMoreButton
             }
         )
+        .accessibilityHidden(presentedStripSheet.wrappedValue != nil)
+    }
+
+    private func enterFullScreen() {
+        isLandscapeLocked = true
+        vm.showControls()
     }
 
     private func leaveWatchPage() {
@@ -28,33 +34,6 @@ extension PlayerView {
         } else {
             playerState.stop()
         }
-    }
-
-    private var stripSpeedMenu: some View {
-        Menu {
-            ForEach(AppSettings.availableSpeeds, id: \.self) { speed in
-                Button {
-                    store.settings.playbackSpeed = speed
-                    vm.setPlaybackSpeed(speed)
-                } label: {
-                    if abs(store.settings.playbackSpeed - speed) < 0.01 {
-                        Label {
-                            PortraitStripSpeedLabel.title(for: speed)
-                        } icon: {
-                            Image(systemName: AppSymbol.checkmark)
-                        }
-                    } else {
-                        PortraitStripSpeedLabel.title(for: speed)
-                    }
-                }
-            }
-        } label: {
-            PortraitStripSpeedLabel(speed: store.settings.playbackSpeed)
-        }
-        .menuStyle(.borderlessButton)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.speed)
-        .accessibilityLabel(Text("Playback speed", bundle: .module))
     }
 
     private var stripMoreButton: some View {

@@ -59,6 +59,16 @@ extension EnvironmentValues {
 
 // MARK: - Player control strip
 
+struct PlayerPanelArea: Equatable {
+    var top: CGFloat = 0
+    var height: CGFloat = 0
+    var bottomInset: CGFloat = 0
+}
+
+private struct PlayerPanelAreaKey: EnvironmentKey {
+    static let defaultValue = PlayerPanelArea()
+}
+
 private struct PlayerControlStripHeightKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
@@ -68,6 +78,11 @@ extension EnvironmentValues {
     var playerControlStripHeight: CGFloat {
         get { self[PlayerControlStripHeightKey.self] }
         set { self[PlayerControlStripHeightKey.self] = newValue }
+    }
+
+    var playerPanelArea: PlayerPanelArea {
+        get { self[PlayerPanelAreaKey.self] }
+        set { self[PlayerPanelAreaKey.self] = newValue }
     }
 }
 
@@ -148,6 +163,14 @@ enum AppSymbol {
     static let playFill = "play.fill"
     static let pauseFill = "pause.fill"
     static let more = "ellipsis"
+    static let airPlay = "airplayvideo"
+    static let fullScreen = "arrow.up.left.and.arrow.down.right"
+    static let speed = "speedometer"
+    static let sleepTimer = "moon.zzz"
+    static let loop = "repeat"
+    static let chapters = "list.bullet.rectangle"
+    static let comments = "bubble.left.and.bubble.right"
+    static let exitFullScreen = "arrow.down.right.and.arrow.up.left"
     static let skipForward = "forward.fill"
     static let undo = "arrow.uturn.backward"
     static let report = "flag"
@@ -181,4 +204,14 @@ enum AppSymbol {
     static let stackLayers = "square.stack"
     static let tvMediabox = "tv.and.mediabox"
     static let tvPlay = "play.tv"
+}
+
+enum PlaybackSpeedText {
+    static func compact(_ speed: Double) -> String {
+        "\(speed.formatted(.number.precision(.fractionLength(0...2))))\u{d7}"
+    }
+
+    static func title(for speed: Double) -> Text {
+        speed == 1.0 ? Text("Normal (1\u{d7})", bundle: .module) : Text(verbatim: compact(speed))  // verbatim: number
+    }
 }

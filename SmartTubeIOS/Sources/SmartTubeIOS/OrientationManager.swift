@@ -45,6 +45,24 @@ public final class OrientationManager {
         }
     }
 
+    public private(set) var isLandscapeLocked = false
+
+    var playerOrientations: UIInterfaceOrientationMask {
+        guard playerIsActive else { return .portrait }
+        return isLandscapeLocked ? .landscape : .allButUpsideDown
+    }
+
+    // The lock must change before `playerIsActive`, because that change makes UIKit read `playerOrientations`.
+    func setLandscapeLocked(_ isLocked: Bool, playerIsActive isActive: Bool) {
+        isLandscapeLocked = isLocked
+        playerIsActive = isActive
+        invalidateOrientationCache()
+    }
+
+    func leaveLandscape() {
+        setLandscapeLocked(false, playerIsActive: false)
+    }
+
     // MARK: - Private helpers
 
     private func invalidateOrientationCache() {

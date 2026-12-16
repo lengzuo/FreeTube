@@ -158,7 +158,7 @@ final class AudioOriginalTrackSelectionUITests: XCTestCase {
     }
 
     private func dismissMoreMenu() {
-        let cancelButton = app.buttons["Cancel"].firstMatch
+        let cancelButton = app.buttons["player.panelCloseButton"].firstMatch
         if cancelButton.waitForExistence(timeout: 2), cancelButton.exists {
             // Tap via coordinate to avoid the AX scroll-to-visible action, which fails
             // with kAXErrorCannotComplete on UIKit sheet Cancel buttons.

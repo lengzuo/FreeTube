@@ -28,7 +28,6 @@ import XCTest
 //   ✓ player.moreMenu.audioTrackRow found and hittable
 //   ✓ Picker shows >5 language buttons
 //   ✓ Exactly one "Original" label (contentID="en-US.4", acont=original in XTAGS)
-//   ✓ player.quickAccess.audioTrack pill exists and is hittable after readyToPlay
 //
 // TIMING NOTE for audio pill (testQuickAccessAudioTrackPillVisible):
 //   loadHLSVariantTracks is called BEFORE readyToPlay in the WKWebView HLS path.
@@ -190,7 +189,7 @@ final class SIDAudioTrackUITests: XCTestCase {
 
     /// Dismisses the audio track picker (Cancel button or out-of-picker tap).
     private func dismissPicker() {
-        let cancelButton = app.buttons["Cancel"].firstMatch
+        let cancelButton = app.buttons["player.panelCloseButton"].firstMatch
         if cancelButton.waitForExistence(timeout: 2), cancelButton.exists {
             cancelButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else {
@@ -201,7 +200,7 @@ final class SIDAudioTrackUITests: XCTestCase {
 
     /// Dismisses the more menu sheet.
     private func dismissMoreMenu() {
-        let cancelButton = app.buttons["Cancel"].firstMatch
+        let cancelButton = app.buttons["player.panelCloseButton"].firstMatch
         if cancelButton.waitForExistence(timeout: 2), cancelButton.exists {
             cancelButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else {
@@ -356,48 +355,6 @@ final class SIDAudioTrackUITests: XCTestCase {
         }
 
         XCTAssertTrue(englishOriginalRow.exists)
-        dismissPicker()
-    }
-
-    /// The audio track quick-access pill must appear in the player controls overlay.
-    ///
-    /// `player.quickAccess.audioTrack` sits in `quickAccessButtonRow` below the scrubber
-    /// inside `PlayerControlsOverlay`. It is rendered when `vm.availableAudioTracks.count > 1`.
-    /// For the SID video (13 AI-dubbed tracks) the pill must be hittable whenever the controls
-    /// overlay is on-screen.
-    func testQuickAccessAudioTrackPillVisible() throws {
-        guard !Self.skipAllTests else { throw XCTSkip(Self.skipReason) }
-
-        // Bring controls overlay on-screen (same pattern as openMoreMenuAudioRow).
-        let moreButton = app.buttons["player.moreButton"].firstMatch
-        for _ in 0..<8 {
-            if moreButton.exists && moreButton.isHittable { break }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            Thread.sleep(forTimeInterval: 1.5)
-        }
-        guard moreButton.exists, moreButton.isHittable else {
-            throw XCTSkip("Controls overlay did not appear — cannot verify audio pill for \(Self.videoID)")
-        }
-
-        let pill = app.buttons["player.quickAccess.audioTrack"].firstMatch
-        captureState("pill-check", in: app)
-
-        XCTAssertTrue(
-            pill.exists && pill.isHittable,
-            "player.quickAccess.audioTrack pill must be visible in the controls overlay "
-                + "when \(Self.videoID) has 13 audio tracks. "
-                + "If absent: check device log for 'AudioTrackManager: loaded 13 HLS variant track(s)' "
-                + "and verify @Observable propagation from AudioTrackManager through PlaybackViewModel "
-                + "to PlayerControlsOverlay."
-        )
-
-        // Tapping the pill must open the audio track picker.
-        pill.tap()
-        let picker = app.otherElements["player.audioTrackPicker"].firstMatch
-        XCTAssertTrue(
-            picker.waitForExistence(timeout: 5),
-            "Tapping player.quickAccess.audioTrack must open player.audioTrackPicker"
-        )
         dismissPicker()
     }
 }

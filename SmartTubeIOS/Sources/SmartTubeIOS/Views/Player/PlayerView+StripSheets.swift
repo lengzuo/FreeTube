@@ -5,69 +5,28 @@ import SwiftUI
 import UIKit
 #endif
 
-private struct PlayerShowsQuickAccessRowKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-extension EnvironmentValues {
-    var playerShowsQuickAccessRow: Bool {
-        get { self[PlayerShowsQuickAccessRowKey.self] }
-        set { self[PlayerShowsQuickAccessRowKey.self] = newValue }
-    }
-}
-
-#if !os(tvOS)
-extension PlayerControlsOverlay {
-    @ViewBuilder var fittingQuickAccessRow: some View {
-        if showsQuickAccessRow {
-            quickAccessButtonRow
-        }
-    }
-
-    var audioTrackLabel: String {
-        vm.selectedAudioTrack.map { $0.languageCode } ?? String(localized: "Auto", bundle: .module)
-    }
-
-    var sleepTimerLabel: String {
-        vm.sleepTimerMinutes.map { String(localized: "\($0) min", bundle: .module) }
-            ?? String(localized: "Off", bundle: .module)
-    }
-}
-#endif
-
 #if os(iOS)
-enum PlayerStripSheet: CaseIterable, Identifiable {
-    case moreMenu, speed, quality, captions, audioTrack, sleepTimer, description, comments, transcript
-
-    var id: Self { self }
+enum PlayerStripSheet: CaseIterable {
+    case moreMenu, speed, quality, captions, audioTrack, sleepTimer, description, comments, transcript, captionStyle
 }
 
 extension PlayerView {
     @ViewBuilder func fittedControlsOverlay(size: CGSize, safeAreaInsets: EdgeInsets) -> some View {
         if usesControlStrip {
-            ViewThatFits(in: .vertical) {
-                makeControlsOverlay(size: size, safeAreaInsets: safeAreaInsets)
-                makeControlsOverlay(size: size, safeAreaInsets: safeAreaInsets)
-                    .environment(\.playerShowsQuickAccessRow, false)
-            }
-            .frame(width: size.width, height: size.height, alignment: .bottom)
-            .clipped()
-            .dynamicTypeSize(...PortraitControlStripLayout.maximumTypeSize)
+            makeControlsOverlay(size: size, safeAreaInsets: safeAreaInsets)
+                .frame(width: size.width, height: size.height)
+                .clipped()
+                .dynamicTypeSize(...PortraitControlStripLayout.maximumTypeSize)
         } else {
             makeControlsOverlay(size: size, safeAreaInsets: safeAreaInsets)
         }
     }
 
-    var stripSheetHost: some View {
-        Color.clear
-            .allowsHitTesting(false)
-            .sheet(item: presentedStripSheet) { sheet in
-                stripSheetContent(sheet)
-            }
-            .task { await openSleepTimerPickerForUITesting() }
+    var panelBelowVideo: some View {
+        presentedStripSheet.wrappedValue.map { panelContent($0) }
     }
 
-    private var presentedStripSheet: Binding<PlayerStripSheet?> {
+    var presentedStripSheet: Binding<PlayerStripSheet?> {
         Binding(
             get: { PlayerStripSheet.allCases.first { isPresented($0).wrappedValue } },
             set: { selected in
@@ -89,13 +48,18 @@ extension PlayerView {
         case .description: $showDescriptionSheet
         case .comments: $showCommentsSheet
         case .transcript: $showTranscript
+        case .captionStyle: $showCaptionStyle
         }
     }
 
-    @ViewBuilder private func stripSheetContent(_ sheet: PlayerStripSheet) -> some View {
+    var sidePanel: some View {
+        presentedStripSheet.wrappedValue.map { panelContent($0).playerSidePanelStyle() }
+    }
+
+    @ViewBuilder private func panelContent(_ sheet: PlayerStripSheet) -> some View {
         switch sheet {
         case .moreMenu:
-            moreMenuSheet
+            morePanel
         case .speed:
             pickerSheet(speedPickerPanel, identifier: AccessibilityID.Player.speedPicker)
         case .quality:
@@ -106,7 +70,7 @@ extension PlayerView {
         case .audioTrack:
             pickerSheet(audioTrackPickerPanel, identifier: AccessibilityID.Player.audioTrackPicker)
         case .sleepTimer:
-            pickerSheet(sleepTimerPickerPanel, identifier: AccessibilityID.Player.sleepTimerPicker)
+            pickerSheet(ScrollView { sleepTimerPickerPanel }, identifier: AccessibilityID.Player.sleepTimerPicker)
         case .description:
             pickerSheet(descriptionPanel, identifier: AccessibilityID.Player.descriptionSheet)
         case .comments:
@@ -118,39 +82,36 @@ extension PlayerView {
             )
         case .transcript:
             transcriptPanel
-                .padding(.top, AppTheme.Space.s3)
-                .playerStripSheetStyle()
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        case .captionStyle:
+            CaptionStylePanel(
+                textSize: Binding(
+                    get: { store.settings.captionTextSize ?? .deviceDefault },
+                    set: { store.settings.captionTextSize = $0 }),
+                background: Binding(
+                    get: { store.settings.captionBackground }, set: { store.settings.captionBackground = $0 }),
+                onDismiss: { showCaptionStyle = false }
+            )
         }
     }
 
-    private var moreMenuSheet: some View {
-        ScrollView {
-            moreMenuItems
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: { height in
-                    moreMenuSheetDetent = height > UIScreen.main.bounds.height / 2 ? .large : .medium
-                }
-        }
-        .accessibilityIdentifier(AccessibilityID.Player.moreMenuScrollView)
-        .frame(maxWidth: moreMenuPortraitWidth)
-        .frame(maxWidth: .infinity)
-        .padding(.top, AppTheme.Space.s3)
-        .playerStripSheetStyle(detent: $moreMenuSheetDetent)
+    private var morePanel: some View {
+        PlayerPanel(
+            title: Text("More", bundle: .module),
+            onDismiss: { showMoreMenu = false },
+            rows: { moreMenuItems }
+        )
+        .labelStyle(PlayerPanelLabelStyle())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Player.morePanel)
     }
 
     private func pickerSheet(_ panel: some View, identifier: String) -> some View {
         panel
-            .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(identifier)
-            .padding(.top, AppTheme.Space.s3)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .playerStripSheetStyle()
     }
 
-    private func openSleepTimerPickerForUITesting() async {
+    func openSleepTimerPickerForUITesting() async {
         guard ProcessInfo.processInfo.arguments.contains("--uitesting-open-sleep-timer-picker") else { return }
         try? await Task.sleep(for: .milliseconds(600))
         showSleepTimerPicker = true

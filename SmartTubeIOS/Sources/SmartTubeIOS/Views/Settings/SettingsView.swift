@@ -147,7 +147,7 @@ public struct SettingsView: View {
         return Section {
             Picker("Playback Speed", selection: $store.settings.playbackSpeed) {
                 ForEach(AppSettings.availableSpeeds, id: \.self) { s in
-                    Text(s == 1.0 ? "Normal" : "\(s, specifier: "%.2g")×").tag(s)
+                    Text(s == 1.0 ? "Normal" : PlaybackSpeedText.compact(s)).tag(s)
                 }
             }
 
