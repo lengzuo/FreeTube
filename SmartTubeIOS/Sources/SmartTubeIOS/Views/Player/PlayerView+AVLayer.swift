@@ -160,16 +160,16 @@ final class PiPDelegate: NSObject, AVPictureInPictureControllerDelegate {
 
 struct HoldSpeedBadge: View {
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: AppTheme.Space.s1) {
             Image(systemName: "forward.fill")
                 .font(.system(size: 20, weight: .semibold))
             Text("2×")
                 .font(.system(size: 14, weight: .bold, design: .rounded))
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, AppTheme.Space.s4)
+        .padding(.vertical, AppTheme.Space.s3)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         .allowsHitTesting(false)
     }
 }

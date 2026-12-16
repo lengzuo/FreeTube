@@ -33,12 +33,12 @@ struct TranscriptView: View {
     private var cueList: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 2) {
+                LazyVStack(spacing: AppTheme.Space.s1) {
                     ForEach(cues.indices, id: \.self) { index in
                         row(at: index).id(index)
                     }
                 }
-                .padding(8)
+                .padding(AppTheme.Space.s2)
             }
             .onAppear {
                 followsPlayback = true
@@ -74,7 +74,7 @@ struct TranscriptView: View {
             followsPlayback = true
             onSeek(cue.startTime)
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s3) {
                 timestamp(cue.startTime)
                     .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 Text(cue.text.replacingOccurrences(of: "\n", with: " "))
@@ -83,11 +83,11 @@ struct TranscriptView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.body)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, AppTheme.Space.s3)
+            .padding(.vertical, AppTheme.Space.s2)
             .background(
                 isActive ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(.clear),
-                in: RoundedRectangle(cornerRadius: 10)
+                in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
             )
             .contentShape(Rectangle())
         }
@@ -112,7 +112,7 @@ struct TranscriptView: View {
             .font(.subheadline.weight(.semibold))
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
-            .padding(.bottom, 12)
+            .padding(.bottom, AppTheme.Space.s3)
             .accessibilityIdentifier(AccessibilityID.Transcript.followButton)
     }
 }

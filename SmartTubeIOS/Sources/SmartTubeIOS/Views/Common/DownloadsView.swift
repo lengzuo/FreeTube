@@ -171,7 +171,7 @@ private struct DownloadedVideoRow: View {
             }
             Spacer()
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, AppTheme.Space.s1)
     }
 }
 #endif  // ENABLE_DOWNLOADS

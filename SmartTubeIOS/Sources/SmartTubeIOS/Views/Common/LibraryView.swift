@@ -84,7 +84,7 @@ public struct LibraryView: View {
     private var libraryContent: some View {
         VStack(spacing: 0) {
             #if os(tvOS)
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.Space.s2) {
                 ForEach(LibrarySection.allCases) { sec in
                     let isSelected = selectedSection == sec
                     Button {
@@ -93,8 +93,8 @@ public struct LibraryView: View {
                     } label: {
                         Text(sec.rawValue)
                             .font(.headline)
-                            .padding(.horizontal, 24)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, AppTheme.Space.s5)
+                            .padding(.vertical, AppTheme.Space.s3)
                             .background(
                                 (isSelected || focusedSection == sec) ? Color.primary : Color.secondary.opacity(0.15),
                                 in: Capsule()
@@ -112,8 +112,8 @@ public struct LibraryView: View {
                     .focused($focusedSection, equals: sec)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, AppTheme.Space.s4)
+            .padding(.vertical, AppTheme.Space.s3)
             .background(.ultraThinMaterial)
             .focusSection()
             .defaultFocus($focusedSection, selectedSection)
@@ -161,7 +161,8 @@ public struct LibraryView: View {
                         #endif
 
                         if browseVM.isLoading && videos.isEmpty {
-                            ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                            ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(
+                                AppTheme.Space.s4)
                         }
                         if selectedSection == .playlists, queueVideosCount > 0 {
                             currentQueueRow
@@ -194,7 +195,8 @@ public struct LibraryView: View {
                         #endif
 
                         if browseVM.isLoading && !videos.isEmpty {
-                            ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                            ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(
+                                AppTheme.Space.s4)
                         }
                     }
                     .refreshable {

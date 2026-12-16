@@ -53,7 +53,7 @@ struct PINKeypadView: View {
 
             keypad
         }
-        .padding()
+        .padding(AppTheme.Space.s4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .nightShiftPage()
         .onChange(of: errorMessage) { _, newValue in

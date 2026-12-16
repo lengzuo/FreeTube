@@ -37,7 +37,7 @@ struct ChannelListView: View {
                         .onTapGesture { onSelect(channel) }
                     #endif
                     NightShiftDivider()
-                        .padding(.leading, 72)
+                        .padding(.leading, ChannelListRow.textLeading)
                 }
             }
         }
@@ -51,6 +51,9 @@ struct ChannelListView: View {
 // MARK: - ChannelListRow
 
 private struct ChannelListRow: View {
+    static let avatarSize: CGFloat = AppTheme.Space.s8
+    static let textLeading: CGFloat = AppTheme.Layout.pageMargin + avatarSize + AppTheme.Space.s3
+
     let channel: Channel
 
     var body: some View {
@@ -84,13 +87,13 @@ private struct ChannelListRow: View {
                 case .success(let img):
                     img.resizable()
                         .aspectRatio(contentMode: .fill)
-                        .frame(width: 48, height: 48)
+                        .frame(width: Self.avatarSize, height: Self.avatarSize)
                         .clipShape(Circle())
                 default:
                     avatarPlaceholder
                 }
             }
-            .frame(width: 48, height: 48)
+            .frame(width: Self.avatarSize, height: Self.avatarSize)
         } else {
             avatarPlaceholder
         }
@@ -99,7 +102,7 @@ private struct ChannelListRow: View {
     private var avatarPlaceholder: some View {
         Circle()
             .fill(AppTheme.Palette.raised)
-            .frame(width: 48, height: 48)
+            .frame(width: Self.avatarSize, height: Self.avatarSize)
             .overlay(
                 Image(systemName: AppSymbol.personCircle)
                     .font(AppTheme.Typography.h4)

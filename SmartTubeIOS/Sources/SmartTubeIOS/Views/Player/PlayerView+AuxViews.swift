@@ -12,7 +12,7 @@ struct StatsForNerdsOverlay: View {
     let snapshot: StatsForNerdsSnapshot
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
             row("Video ID", snapshot.videoId)
             row(
                 "Resolution",
@@ -29,31 +29,31 @@ struct StatsForNerdsOverlay: View {
             row("Connection Speed", snapshot.observedBitrate)
             row("Dropped Frames", "\(snapshot.droppedFrames)")
             row("Stalls", "\(snapshot.stalls)")
-            Divider().background(.white.opacity(0.2)).padding(.vertical, 2)
+            Divider().background(.white.opacity(0.2)).padding(.vertical, AppTheme.Space.s1)
             row("TTP (low-q)", snapshot.timeToPlayMs > 0 ? "\(snapshot.timeToPlayMs) ms" : "—")
             row("TTP (hi-q)", snapshot.timeToHighQualityMs > 0 ? "\(snapshot.timeToHighQualityMs) ms" : "—")
             row("Stream Type", snapshot.streamType.isEmpty ? "—" : snapshot.streamType)
             row("Cache", snapshot.cacheStatus.isEmpty ? "—" : snapshot.cacheStatus)
             smallRow("Stream URL", snapshot.streamURL.isEmpty ? "—" : snapshot.streamURL)
-            Divider().background(.white.opacity(0.2)).padding(.vertical, 2)
+            Divider().background(.white.opacity(0.2)).padding(.vertical, AppTheme.Space.s1)
             row("Report ID", snapshot.reportID)
             Text("Two-finger tap to dismiss  ·  Quote Report ID when sending diagnostics")
                 .foregroundStyle(.white.opacity(0.4))
                 .font(.system(.caption2, design: .monospaced))
-                .padding(.top, 4)
+                .padding(.top, AppTheme.Space.s1)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, AppTheme.Space.s4)
+        .padding(.vertical, AppTheme.Space.s3)
         .background(.black.opacity(0.72))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .padding(.horizontal, 20)
-        .padding(.top, 30)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
+        .padding(.top, AppTheme.Space.s6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)
     }
 
     private func row(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s2) {
             Text(key)
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(minWidth: 130, alignment: .leading)
@@ -64,7 +64,7 @@ struct StatsForNerdsOverlay: View {
     }
 
     private func smallRow(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s2) {
             Text(key)
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(minWidth: 130, alignment: .leading)
@@ -77,7 +77,7 @@ struct StatsForNerdsOverlay: View {
     /// Like `row` but applies an accessibility identifier to the value text,
     /// allowing XCUITest to locate it directly by identifier.
     private func identifiedRow(_ key: String, _ value: String, valueId: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.s2) {
             Text(key)
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(minWidth: 130, alignment: .leading)
@@ -97,10 +97,10 @@ struct RelatedVideosView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 8) {
+            LazyVStack(spacing: AppTheme.Space.s2) {
                 ForEach(videos) { video in
                     VideoCardView(video: video, compact: true)
-                        .padding(.horizontal)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
                         .onTapGesture { onSelect(video) }
                 }
             }
@@ -114,7 +114,7 @@ struct CommentRowView: View {
     let comment: Comment
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: AppTheme.Space.s3) {
             AsyncImage(url: comment.authorAvatarURL) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
@@ -123,8 +123,8 @@ struct CommentRowView: View {
             .frame(width: 36, height: 36)
             .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
+                HStack(spacing: AppTheme.Space.s2) {
                     Text(comment.author)
                         .font(.caption)
                         .fontWeight(.semibold)
@@ -135,7 +135,7 @@ struct CommentRowView: View {
                 Text(timestampLinkedAttributedString(comment.text))
                     .font(.callout)
                 if !comment.likeCount.isEmpty {
-                    HStack(spacing: 4) {
+                    HStack(spacing: AppTheme.Space.s1) {
                         Image(systemName: "hand.thumbsup")
                             .font(.caption2)
                         Text(comment.likeCount)
@@ -225,16 +225,16 @@ struct EndCardButton: View {
                         .fontWeight(.semibold)
                         .lineLimit(2)
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, AppTheme.Space.s2)
+                        .padding(.vertical, AppTheme.Space.s1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.black.opacity(0.65))
                 }
             }
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                     .stroke(.white.opacity(0.4), lineWidth: 1)
             )
             .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 2)

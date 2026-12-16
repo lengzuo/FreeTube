@@ -155,7 +155,7 @@ public struct ChannelView: View {
                 }
 
                 if vm.isLoading {
-                    ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding()
+                    ProgressView().tint(AppTheme.Palette.accent).frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
                 }
             }
         }
@@ -200,10 +200,10 @@ public struct ChannelView: View {
             } else {
                 #if os(tvOS)
                 let columnCount = 4
-                LazyVStack(alignment: .leading, spacing: 12) {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Space.s3) {
                     ForEach(Array(stride(from: 0, to: videos.count, by: columnCount)), id: \.self) { startIdx in
                         let rowVideos = Array(videos[startIdx..<min(startIdx + columnCount, videos.count)])
-                        HStack(alignment: .top, spacing: 12) {
+                        HStack(alignment: .top, spacing: AppTheme.Space.s3) {
                             ForEach(rowVideos) { video in
                                 VideoCardView(video: video, compact: false, onSelect: { selectedVideo = video })
                                     .frame(maxWidth: .infinity)
@@ -221,7 +221,7 @@ public struct ChannelView: View {
                         }
                     }
                 }
-                .padding()
+                .padding(AppTheme.Space.s4)
                 #else
                 LazyVGrid(
                     columns: videoGridColumns(store.settings, landscape: isLandscapeLayout),
@@ -243,7 +243,7 @@ public struct ChannelView: View {
                     }
                 }
                 .id(isLandscapeLayout)  // reset on column-count change — see VideoGridSection (#82)
-                .padding()
+                .padding(AppTheme.Space.s4)
                 #endif
             }
         }

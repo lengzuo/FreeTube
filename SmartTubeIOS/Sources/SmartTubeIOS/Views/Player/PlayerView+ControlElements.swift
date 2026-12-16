@@ -68,13 +68,13 @@ struct PlayerControlsOverlay: View {
 
             Spacer(minLength: 0)
 
-            VStack(spacing: usesControlStrip ? 0 : 8) {
+            VStack(spacing: usesControlStrip ? 0 : AppTheme.Space.s2) {
                 // Current chapter title — shown whenever chapters are available
                 if !usesControlStrip, let chapter = vm.currentChapter {
                     Text(chapter.title)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.white.opacity(0.9))
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, AppTheme.Layout.pageMargin)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.2), value: chapter.title)
@@ -108,7 +108,7 @@ struct PlayerControlsOverlay: View {
                                 .font(.system(size: 18 * controlScale))
                                 .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
                                 #if os(iOS)
-                            .padding(8)
+                            .padding(AppTheme.Space.s2)
                             .background(.black.opacity(0.4))
                             .clipShape(Circle())
                                 #endif
@@ -151,7 +151,7 @@ struct PlayerControlsOverlay: View {
 
                     #if !os(tvOS)
                     Text(formatDuration(vm.currentTime))
-                        .padding(.leading, 6)
+                        .padding(.leading, AppTheme.Space.s2)
                         .accessibilityIdentifier("player.currentTimeLabel")
                     if usesControlStrip, let chapter = vm.currentChapter {
                         Text(chapter.title)
@@ -160,7 +160,7 @@ struct PlayerControlsOverlay: View {
                     }
                     Spacer()
                     Text(formatDuration(vm.duration))
-                        .padding(.trailing, 6)
+                        .padding(.trailing, AppTheme.Space.s2)
                         .accessibilityIdentifier("player.durationLabel")
                     #else
                     Spacer()
@@ -205,7 +205,7 @@ struct PlayerControlsOverlay: View {
                             Image(systemName: AppSymbol.exitFullScreen)
                                 .font(.system(size: 18 * controlScale))
                                 .foregroundStyle(.white)
-                                .padding(8)
+                                .padding(AppTheme.Space.s2)
                                 .background(.black.opacity(0.4))
                                 .clipShape(Circle())
                         }
@@ -243,7 +243,7 @@ struct PlayerControlsOverlay: View {
                                 .font(.system(size: 18 * controlScale))
                                 .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
                                 #if os(iOS)
-                            .padding(8)
+                            .padding(AppTheme.Space.s2)
                             .background(.black.opacity(0.4))
                             .clipShape(Circle())
                                 #endif
@@ -257,12 +257,12 @@ struct PlayerControlsOverlay: View {
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.8))
                 #if os(tvOS)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, AppTheme.Space.s7)
                 #else
-                .padding(.horizontal, 20)
+                .padding(.horizontal, AppTheme.Layout.pageMargin)
                 #endif
             }
-            .padding(.bottom, usesControlStrip ? AppTheme.Space.s1 : 20)
+            .padding(.bottom, usesControlStrip ? AppTheme.Space.s1 : AppTheme.Space.s4)
         }
         .background(
             LinearGradient(
@@ -283,6 +283,14 @@ struct PlayerControlsOverlay: View {
 
 extension PlayerControlsOverlay {
 
+    static var progressBarMargin: CGFloat {
+        #if os(tvOS)
+        AppTheme.Space.s7
+        #else
+        AppTheme.Layout.pageMargin
+        #endif
+    }
+
     var topBar: some View {
         HStack {
             backAndTitle
@@ -292,16 +300,16 @@ extension PlayerControlsOverlay {
             #endif
             moreMenuButton
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
         #if os(tvOS)
         .padding(.top, 0)
         #else
-        .padding(.top, max(safeAreaInsets.top, 20))
+        .padding(.top, max(safeAreaInsets.top, AppTheme.Space.s4))
         #endif
     }
 
     var centreTransport: some View {
-        HStack(spacing: 40) {
+        HStack(spacing: AppTheme.Space.s7) {
             if !usesControlStrip {
                 #if os(tvOS)
                 seekButton(
@@ -378,7 +386,7 @@ extension PlayerControlsOverlay {
             vm.togglePlayPause()
         } label: {
             playPauseIcon
-                .padding(usesControlStrip ? 0 : 12)
+                .padding(usesControlStrip ? 0 : AppTheme.Space.s3)
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
@@ -415,7 +423,7 @@ extension PlayerControlsOverlay {
             vm.seekRelative(seconds: seconds)
         } label: {
             seekIcon(symbol: symbol)
-                .padding(12)
+                .padding(AppTheme.Space.s3)
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
@@ -451,10 +459,10 @@ extension PlayerControlsOverlay {
         // 28 pt track ZStack, which meant touches on the empty tooltip row were
         // silently swallowed without triggering the seek.
         GeometryReader { outerGeo in
-            let hPad: CGFloat = 20
+            let hPad = Self.progressBarMargin
             let trackW = outerGeo.size.width - hPad * 2
 
-            VStack(spacing: 4) {
+            VStack(spacing: AppTheme.Space.s1) {
                 // Tooltip row — always occupies space so layout doesn't jump
                 GeometryReader { geo in
                     if vm.isScrubbing && vm.duration > 0 {
@@ -464,7 +472,7 @@ extension PlayerControlsOverlay {
                         let labelW: CGFloat = chapterAtScrub != nil ? min(outerGeo.size.width * 0.5, 180) : 64
                         let clampedX = min(max(thumbX, hPad + labelW / 2), outerGeo.size.width - hPad - labelW / 2)
 
-                        VStack(spacing: 2) {
+                        VStack(spacing: AppTheme.Space.s1) {
                             if let chapter = chapterAtScrub {
                                 Text(chapter.title)
                                     .font(.caption2.weight(.medium))
@@ -477,9 +485,9 @@ extension PlayerControlsOverlay {
                                 .fontWeight(.semibold)
                                 .foregroundStyle(.white)
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+                        .padding(.horizontal, AppTheme.Space.s2)
+                        .padding(.vertical, AppTheme.Space.s1)
+                        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                         .frame(width: labelW)
                         .position(x: clampedX, y: geo.size.height / 2)
                     }
@@ -544,7 +552,7 @@ extension PlayerControlsOverlay {
     // Each tick has a 24×44 pt transparent tap area so the user can tap to jump to it.
     var chapterMarkers: some View {
         GeometryReader { geo in
-            let hPad: CGFloat = 20
+            let hPad = Self.progressBarMargin
             let trackW = geo.size.width - hPad * 2
             ForEach(vm.chapters) { chapter in
                 let x = hPad + trackW * CGFloat(chapter.startTime / max(vm.duration, 1))
@@ -570,7 +578,7 @@ extension PlayerControlsOverlay {
     // SponsorBlock segment markers on the progress bar
     var sponsorBlockMarkers: some View {
         GeometryReader { geo in
-            let hPad: CGFloat = 20
+            let hPad = Self.progressBarMargin
             let trackW = geo.size.width - hPad * 2
             let marks = SegmentBarGeometry.marks(for: vm.sponsorSegments, duration: vm.duration)
             ForEach(marks.indices, id: \.self) { index in
@@ -645,7 +653,7 @@ extension PlayerView {
                     }
                     .focused($skipToastButtonFocused)
                     #endif
-                    .padding()
+                    .padding(AppTheme.Space.s4)
                     .transition(.move(edge: .trailing))
                 }
             }
@@ -674,7 +682,7 @@ extension PlayerView {
         // with the same IP will also fail and may extend the YouTube block duration.
         let isIPBlock = isIPBlockError(err)
         let isSignInRequired = isSignInRequiredError(err)
-        VStack(spacing: 12) {
+        VStack(spacing: AppTheme.Space.s3) {
             HStack {
                 Image(systemName: AppSymbol.warning)
                     .foregroundStyle(.yellow)
@@ -699,10 +707,10 @@ extension PlayerView {
                 SignInButtonView()
             }
         }
-        .padding()
+        .padding(AppTheme.Space.s4)
         .background(.black.opacity(0.75))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .padding()
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
+        .padding(AppTheme.Space.s4)
         .accessibilityIdentifier(isIPBlock ? "player.ipBlockBanner" : "player.errorBanner")
     }
 }
@@ -716,7 +724,7 @@ extension PlayerView {
 extension PlayerControlsOverlay {
 
     @ViewBuilder var quickAccessButtonRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.Space.s2) {
             quickAccessButton(
                 systemImage: AppSymbol.transcript,
                 label: "Transcript",
@@ -753,8 +761,8 @@ extension PlayerControlsOverlay {
                 accessibilityId: "player.quickAccess.sleepTimer"
             ) { showSleepTimerPicker = true }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
+        .padding(.horizontal, AppTheme.Layout.pageMargin)
+        .padding(.top, AppTheme.Space.s1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.quickAccessRow")
     }
@@ -795,8 +803,8 @@ extension PlayerControlsOverlay {
                 .lineLimit(1)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, AppTheme.Space.s3)
+                .padding(.vertical, AppTheme.Space.s2)
                 .background(.white.opacity(0.18))
                 .clipShape(Capsule())
         }
@@ -857,13 +865,13 @@ extension PlayerControlsOverlay {
             Image(systemName: AppSymbol.chevronLeft)
                 .font(.title2)
                 .foregroundStyle(.white)
-                .padding(12)
+                .padding(AppTheme.Space.s3)
                 .background(.black.opacity(0.4))
                 .clipShape(Circle())
         }
         .accessibilityIdentifier(AccessibilityID.PlayerStrip.standard.back)
         #endif
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.s1) {
             Text(vm.playerInfo?.video.title ?? video.title)
                 .font(.headline)
                 .foregroundStyle(.white)
@@ -930,7 +938,7 @@ extension PlayerControlsOverlay {
                 Image(systemName: isPiPActive ? "pip.exit" : "pip.enter")
                     .font(.system(size: 18 * controlScale))
                     .foregroundStyle(.white)
-                    .padding(8)
+                    .padding(AppTheme.Space.s2)
                     .background(.black.opacity(0.4))
                     .clipShape(Circle())
             }
@@ -966,7 +974,7 @@ extension PlayerControlsOverlay {
             Image(systemName: "ellipsis")
                 .font(.system(size: 18 * controlScale))
                 .foregroundStyle(.white)
-                .padding(8)
+                .padding(AppTheme.Space.s2)
                 .background(.black.opacity(0.4))
                 .clipShape(Circle())
         }

@@ -12,14 +12,14 @@ extension PlayerView {
 
             descriptionPanel
                 .background(.regularMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large))
                 #if os(tvOS)
             .focusScope(descriptionOverlayNamespace)
             .onExitCommand { showDescriptionSheet = false }
                 #endif
-                .padding(.horizontal, 8)
+                .padding(.horizontal, AppTheme.Space.s2)
                 .safeAreaPadding(.horizontal)
-                .padding(.bottom, 8)
+                .padding(.bottom, AppTheme.Space.s2)
         }
         .ignoresSafeArea()
     }
@@ -59,7 +59,7 @@ extension PlayerView {
                 } label: {
                     Image(systemName: AppSymbol.xmark)
                         .font(AppTheme.Typography.bodyStrong)
-                        .padding(12)
+                        .padding(AppTheme.Space.s3)
                 }
                 .buttonStyle(.plain)
                 Spacer()
@@ -68,10 +68,10 @@ extension PlayerView {
                 Spacer()
                 Color.clear.frame(width: 44, height: 44)
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, AppTheme.Space.s1)
             Divider()
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.s3) {
                     Text(currentVideo.title)
                         .font(.headline)
                     if !currentVideo.channelTitle.isEmpty {
@@ -89,7 +89,7 @@ extension PlayerView {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .padding(AppTheme.Space.s4)
             }
             .frame(maxHeight: pickerListHeight(400))
         }
