@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that every relative markdown link target in docs/, AGENTS.md, CLAUDE.md,
+# Checks that every relative markdown link target in docs/, AGENTS.md,
 # and README.md points at a file that actually exists. Skips URLs, anchors, and
 # mailto: links. Wired into `just ci` and pr.yml's "Docs sanity" step.
 set -euo pipefail
@@ -7,7 +7,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-files=(AGENTS.md CLAUDE.md README.md)
+files=(AGENTS.md README.md)
 while IFS= read -r -d '' f; do
     files+=("$f")
 done < <(find docs -name '*.md' -print0 2>/dev/null)
