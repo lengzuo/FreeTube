@@ -72,6 +72,10 @@ public final class SettingsStore {
         }
     }
 
+    public var hideMostRelevantSection: Bool {
+        settings.hideMostRelevantSection
+    }
+
     private func save() {
         if let data = try? JSONEncoder().encode(settings) {
             UserDefaults.standard.set(data, forKey: Self.key)
@@ -83,3 +87,5 @@ public final class SettingsStore {
         settings = AppSettings()
     }
 }
+
+extension SettingsStore: BrowseSettingsProviding {}

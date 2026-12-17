@@ -8,6 +8,7 @@
 ._*
 
 # Xcode
+build/
 *.xcuserstate
 xcuserdata/
 *.xcscmblueprint
@@ -32,6 +33,7 @@ Pods/
 !*.xcworkspace/xcshareddata/*
 !*.xcworkspace/xcshareddata/swiftpm
 !*.xcworkspace/xcshareddata/swiftpm/Package.resolved
+Nonstop.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
 
 # Fastlane
 fastlane/report.xml
