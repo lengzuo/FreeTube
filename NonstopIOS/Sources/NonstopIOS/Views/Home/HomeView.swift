@@ -263,8 +263,8 @@ public struct HomeView: View {
     // MARK: - Swipe between sections (#159)
 
     /// A clearly sideways swipe over the feed moves to the next / previous chip. Attached
-    /// only to the vertical feeds, not the horizontal Shorts row, whose own scrolling would
-    /// otherwise also change the section.
+    /// only to the video grids, not the scroll views that contain them: the horizontal rows
+    /// are inside those scroll views, and their own scrolling would also change the section.
     private var sectionSwipe: some Gesture {
         DragGesture(minimumDistance: 30)
             .onEnded { value in
@@ -418,6 +418,9 @@ public struct HomeView: View {
                                 onSelect: { selectVideo($0, from: regularVideos) },
                                 loadMore: { homeVM.loadMoreMerged() }
                             )
+                            #if os(iOS)
+                            .simultaneousGesture(sectionSwipe)
+                            #endif
                             let isLoadingMore = homeVM.sections.contains { $0.isLoadingMore }
                             if isLoadingMore {
                                 ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
@@ -425,9 +428,6 @@ public struct HomeView: View {
                         }
                     }
                     .refreshable { homeVM.load() }
-                    #if os(iOS)
-                    .simultaneousGesture(sectionSwipe)
-                    #endif
                     #if os(tvOS)
                     .focusSection()
                     #endif
@@ -648,6 +648,9 @@ public struct HomeView: View {
                                     }
                                 }
                             )
+                            #if os(iOS)
+                            .simultaneousGesture(sectionSwipe)
+                            #endif
                         }
                         if sectionVM.isLoading {
                             ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
@@ -656,9 +659,6 @@ public struct HomeView: View {
                 }
                 .accessibilityIdentifier("home.sectionFeed")
                 .refreshable { sectionVM.loadContent(refresh: true) }
-                #if os(iOS)
-                .simultaneousGesture(sectionSwipe)
-                #endif
                 #if os(tvOS)
                 .focusSection()
                 #endif
