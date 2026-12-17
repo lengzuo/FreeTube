@@ -5,8 +5,8 @@ import SwiftUI
 //
 // YouTube-style home tab.  A horizontal chip bar at the top lets the user
 // switch between every available section:
-//   • "Home"  chip  → multi-shelf overview (Subscriptions row,
-//                      Recommended row) driven by HomeViewModel.
+//   • "Home"  chip  → the subscriptions feed (or its substitute)
+//                      driven by HomeViewModel.
 //   • Any other chip → full-screen video feed for that section driven by a
 //                      dedicated BrowseViewModel instance.
 
@@ -144,7 +144,7 @@ public struct HomeView: View {
         .task(id: auth.accessToken) {
             sectionVM.setSettingsProvider(store)
             await homeVM.updateAuthToken(auth.accessToken)
-            await sectionVM.updateAuthToken(auth.accessToken)
+            await sectionVM.updateAuthToken(auth.accessToken, reloadsContent: selectedSection.type != .home)
         }
         .task(id: selectedSection) {
             // Reset auto-retry flags when switching sections to prevent stale
@@ -282,7 +282,7 @@ public struct HomeView: View {
     @ViewBuilder
     private var contentArea: some View {
         if selectedSection.type == .home {
-            if auth.isSignedIn {
+            if auth.isSignedIn || !homeVM.videos.isEmpty {
                 homeShelves
             } else {
                 homeSignedOutPrompt
@@ -366,11 +366,21 @@ public struct HomeView: View {
         }
     }
 
-    // MARK: - Home shelves  (unified interleaved feed)
+    // MARK: - Home feed  (subscriptions, or a substitute feed with a hint)
+
+    private var subscribeHint: some View {
+        Text("Subscribe to channels to fill Home", bundle: .module)
+            .font(AppTheme.Typography.small)
+            .foregroundStyle(AppTheme.Palette.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, AppTheme.Layout.pageMargin)
+            .padding(.top, AppTheme.Space.s3)
+            .accessibilityIdentifier(AccessibilityID.Feed.subscribeHint)
+    }
 
     private var homeShelves: some View {
         Group {
-            if homeVM.isLoadingAny && homeVM.mergedVideos.isEmpty {
+            if homeVM.isLoading && homeVM.videos.isEmpty {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -385,13 +395,16 @@ public struct HomeView: View {
                     #endif
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
+                            if homeVM.showsSubscribeHint {
+                                subscribeHint
+                            }
                             #if !os(tvOS)
                             homeShortsRow(shortsVideos)
                             #endif
                             VideoGridSection(
                                 videos: regularVideos,
                                 onSelect: { selectVideo($0, from: regularVideos) },
-                                loadMore: { homeVM.loadMoreMerged() }
+                                loadMore: { homeVM.loadMore() }
                             )
                             #if os(iOS)
                             .simultaneousGesture(sectionSwipe)
@@ -399,8 +412,10 @@ public struct HomeView: View {
                             FeedEndFooter(
                                 state: FeedEndState(
                                     hasVideos: !regularVideos.isEmpty,
-                                    isLoadingMore: homeVM.isLoadingMoreMerged,
-                                    hasMorePages: homeVM.hasMorePages))
+                                    isLoadingMore: homeVM.isLoadingMore,
+                                    hasMorePages: homeVM.hasMorePages,
+                                    didFail: homeVM.didFailLoadingMore),
+                                retry: { homeVM.loadMore() })
                         }
                     }
                     .refreshable { homeVM.load() }
@@ -622,7 +637,9 @@ public struct HomeView: View {
                             state: FeedEndState(
                                 hasVideos: !gridVideos.isEmpty,
                                 isLoadingMore: sectionVM.isLoading || sectionVM.isLoadingNextPage,
-                                hasMorePages: sectionVM.hasMorePages))
+                                hasMorePages: sectionVM.hasMorePages,
+                                didFail: sectionVM.didFailLoadingMore),
+                            retry: { sectionVM.retryLoadMore() })
                     }
                 }
                 .accessibilityIdentifier("home.sectionFeed")

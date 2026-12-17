@@ -4,12 +4,15 @@ enum FeedEndState: Equatable {
     case hidden
     case loadingMore
     case noMoreVideos
+    case failed
 
-    init(hasVideos: Bool, isLoadingMore: Bool, hasMorePages: Bool) {
+    init(hasVideos: Bool, isLoadingMore: Bool, hasMorePages: Bool, didFail: Bool) {
         if !hasVideos {
             self = .hidden
         } else if isLoadingMore {
             self = .loadingMore
+        } else if didFail {
+            self = .failed
         } else if hasMorePages {
             self = .hidden
         } else {
@@ -20,6 +23,7 @@ enum FeedEndState: Equatable {
 
 struct FeedEndFooter: View {
     let state: FeedEndState
+    let retry: () -> Void
 
     var body: some View {
         switch state {
@@ -45,6 +49,24 @@ struct FeedEndFooter: View {
             .padding(.horizontal, AppTheme.Layout.pageMargin)
             .padding(.vertical, AppTheme.Space.s7)
             .accessibilityIdentifier(AccessibilityID.Feed.noMoreVideos)
+        case .failed:
+            VStack(spacing: AppTheme.Space.s1) {
+                caption("Could not load more videos")
+                Button(action: retry) {
+                    Text("Try again", bundle: .module)
+                        .font(AppTheme.Typography.small.weight(.semibold))
+                        .foregroundStyle(AppTheme.Palette.accent)
+                        .padding(.horizontal, AppTheme.Space.s4)
+                        .frame(minHeight: AppTheme.Layout.minimumTouchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(AccessibilityID.Feed.retryLoadMore)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, AppTheme.Space.s6)
+            .padding(.bottom, AppTheme.Space.s4)
+            .accessibilityIdentifier(AccessibilityID.Feed.loadMoreFailed)
         }
     }
 

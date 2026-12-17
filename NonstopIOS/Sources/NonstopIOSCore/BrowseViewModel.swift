@@ -37,6 +37,7 @@ public final class BrowseViewModel {
     /// which covers the initial/refresh fetch. Keeping these separate prevents the preload
     /// cache work that follows the initial fetch from blocking subsequent loadMore calls.
     private var isLoadingMore: Bool = false
+    public private(set) var didFailLoadingMore: Bool = false
     public var error: Error?
     /// True when the current section requires authentication and the user is not signed in.
     public private(set) var isAuthRequired: Bool = false
@@ -72,6 +73,7 @@ public final class BrowseViewModel {
     /// because the unauthenticated `/browse` home feed returned 0 videos.
     /// In this mode, pagination must also go through `/search` (not `/browse`).
     private var recommendedUsesSearchFallback: Bool = false
+    private var recommendedPager = FeedPager()
     /// True when a non-nil auth token has been set via updateAuthToken(_:).
     /// Used to select between the authenticated YouTube endpoints and the local RSS feed path.
     private var hasAuthToken: Bool = false
@@ -196,6 +198,7 @@ public final class BrowseViewModel {
 
     public func loadContent(for section: BrowseSection? = nil, refresh: Bool = false, source: String = "unknown") {
         let target = section ?? currentSection
+        didFailLoadingMore = false
         let chCount = subscribedChannels.count
         let vCount = videoGroups.flatMap(\.videos).count
         let loading = isLoading
@@ -253,6 +256,11 @@ public final class BrowseViewModel {
 
     public var hasMorePages: Bool { videoGroups.last?.nextPageToken != nil }
 
+    public func retryLoadMore() {
+        guard let last = videoGroups.last?.videos.last else { return }
+        loadMoreIfNeeded(lastVideo: last)
+    }
+
     public func loadMoreIfNeeded(lastVideo: Video) {
         // Use `contains` instead of `==` on the raw last video: when "Hide Shorts" is on,
         // the caller's last visible video may not be the raw last video (the raw last video
@@ -305,10 +313,13 @@ public final class BrowseViewModel {
 
     /// Triggers a content reload when auth state changes.
     /// Sets the token on the API first so that the fetch always runs authenticated.
-    public func updateAuthToken(_ token: String?) async {
+    /// `reloadsContent: false` is for an owner that does not show the current section,
+    /// so a sign-in does not load a feed that no view shows.
+    public func updateAuthToken(_ token: String?, reloadsContent: Bool = true) async {
         let wasAuthenticated = hasAuthToken
         hasAuthToken = token != nil
         await api.setAuthToken(token)
+        guard reloadsContent else { return }
         if token != nil {
             // Signed in — reload everything
             loadContent(refresh: true, source: "updateAuthToken")
@@ -407,6 +418,7 @@ public final class BrowseViewModel {
                 let videos = ids.map { Video(id: $0, title: $0, channelTitle: "Test Channel") }
                 isAuthRequired = false
                 recommendedUsesSearchFallback = false
+                recommendedPager = FeedPager()
                 videoGroups = [VideoGroup(title: "Recommended", videos: videos)]
                 break
             }
@@ -437,12 +449,15 @@ public final class BrowseViewModel {
                     )
                     var deduped = popular
                     deduped.videos = deduplicated(popular.videos)
+                    recommendedPager = FeedPager()
                     videoGroups = [deduped]
                 } else {
                     isAuthRequired = false
                     recommendedUsesSearchFallback = false
+                    recommendedPager = FeedPager(firstPage: group)
                     var deduped = group
                     deduped.videos = deduplicated(group.videos)
+                    deduped.nextPageToken = recommendedPager.nextToken
                     videoGroups = [deduped]
                 }
             }
@@ -625,6 +640,7 @@ public final class BrowseViewModel {
         }
         browseLog.notice("fetchNextPage start: section=\(section.title) token=\(token.prefix(20))…")
         isLoadingMore = true
+        didFailLoadingMore = false
         defer { isLoadingMore = false }
         do {
             switch section.type {
@@ -672,10 +688,13 @@ public final class BrowseViewModel {
                     if Task.isCancelled {
                         browseLog.notice("fetchNextPage cancelled: section=\(section.title)")
                     } else {
+                        recommendedPager.advance(sent: token, page: group)
+                        var page = group
+                        page.nextPageToken = recommendedPager.nextToken
                         browseLog.notice(
-                            "fetchNextPage success: section=\(section.title) newVideos=\(group.videos.count) nextToken=\(group.nextPageToken != nil)"
+                            "fetchNextPage success: section=\(section.title) newVideos=\(group.videos.count) nextToken=\(page.nextPageToken != nil)"
                         )
-                        mergeIntoFirstGroup(group)
+                        mergeIntoFirstGroup(page)
                     }
                 }
             case .subscriptions:
@@ -838,6 +857,7 @@ public final class BrowseViewModel {
             if !Task.isCancelled {
                 browseLog.error("fetchNextPage failed: section=\(section.title) error=\(String(describing: error))")
                 self.error = error
+                didFailLoadingMore = true
             }
         }
     }
