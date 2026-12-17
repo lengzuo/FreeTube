@@ -8,16 +8,16 @@
 
 ```mermaid
 graph TD
-    subgraph Apps["App targets (SmartTubeApp/)"]
+    subgraph Apps["App targets (NonstopApp/)"]
         iOS["iOS + Catalyst app<br/>(iPhone/iPad/Mac)"]
         TV["tvOS app"]
         Share["Share Extension"]
         Safari["Safari Web Extension"]
         Widget["Download Widget"]
     end
-    subgraph Pkg["SmartTubeIOS/ (Swift Package)"]
-        UI["SmartTubeIOS<br/>Views, ViewModels, Services"]
-        Core["SmartTubeIOSCore<br/>Models, InnerTube API, Stores, Decision engines"]
+    subgraph Pkg["NonstopIOS/ (Swift Package)"]
+        UI["NonstopIOS<br/>Views, ViewModels, Services"]
+        Core["NonstopIOSCore<br/>Models, InnerTube API, Stores, Decision engines"]
     end
     subgraph Ext["External systems"]
         InnerTube["InnerTube endpoints<br/>(youtubei.googleapis.com, www.youtube.com)"]
@@ -41,20 +41,20 @@ graph TD
     WebPlayer --> InnerTube
 ```
 
-Dependency direction: `SmartTubeIOSCore` must never import `SmartTubeIOS`, SwiftUI, UIKit, AVFoundation, or WebKit (declared in `Package.swift`, **not currently enforced** — see `docs/modernization/AUDIT.md` §2.1). App targets depend on the package; the package never depends on an app target.
+Dependency direction: `NonstopIOSCore` must never import `NonstopIOS`, SwiftUI, UIKit, AVFoundation, or WebKit (declared in `Package.swift`, **not currently enforced** — see `docs/modernization/AUDIT.md` §2.1). App targets depend on the package; the package never depends on an app target.
 
 ## Modules
 
 | Module / area | Directory | Owner workstream | Notes |
 |---|---|---|---|
-| `SmartTubeIOSCore` | `SmartTubeIOS/Sources/SmartTubeIOSCore/` | WS6 (core hardening), WS3 (tests) | Should be Foundation-only; currently imports SwiftUI/AVFoundation/JavaScriptCore/ActivityKit/Network too |
-| `SmartTubeIOS` (views/view models/services) | `SmartTubeIOS/Sources/SmartTubeIOS/` | WS7 (UI/composition), WS4/WS5 (player) | |
-| Playback (`PlaybackViewModel` + AVPlayer path) | `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel*.swift` | WS4 (seams/pipeline), WS5 (session) | The critical path — see below |
-| TOS player (WKWebView embed) | `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/TOSPlayer*.swift` | WS5 | Default player on iOS (ADR pending, WS2-T2.3) |
-| Shorts embed player | `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/ShortsEmbed*.swift` | WS5 | |
-| Stream resolution (JS extractors, descramblers) | `SmartTubeIOS/Sources/SmartTubeIOS/Services/YouTube*.swift`, `BotGuardWebViewRunner.swift` | WS4 | New `StreamResolver` target planned (WS8) |
-| App targets, composition roots | `SmartTubeApp/Sources/`, `SmartTubeApp/Smart Tube/` | WS7, WS1 | |
-| Tests | `SmartTubeIOS/Tests/`, `SmartTubeApp/UITests/` | WS3 | |
+| `NonstopIOSCore` | `NonstopIOS/Sources/NonstopIOSCore/` | WS6 (core hardening), WS3 (tests) | Should be Foundation-only; currently imports SwiftUI/AVFoundation/JavaScriptCore/ActivityKit/Network too |
+| `NonstopIOS` (views/view models/services) | `NonstopIOS/Sources/NonstopIOS/` | WS7 (UI/composition), WS4/WS5 (player) | |
+| Playback (`PlaybackViewModel` + AVPlayer path) | `NonstopIOS/Sources/NonstopIOS/ViewModels/PlaybackViewModel*.swift` | WS4 (seams/pipeline), WS5 (session) | The critical path — see below |
+| TOS player (WKWebView embed) | `NonstopIOS/Sources/NonstopIOS/Views/Player/TOSPlayer*.swift` | WS5 | Default player on iOS (ADR pending, WS2-T2.3) |
+| Shorts embed player | `NonstopIOS/Sources/NonstopIOS/Views/Player/ShortsEmbed*.swift` | WS5 | |
+| Stream resolution (JS extractors, descramblers) | `NonstopIOS/Sources/NonstopIOS/Services/YouTube*.swift`, `BotGuardWebViewRunner.swift` | WS4 | New `StreamResolver` target planned (WS8) |
+| App targets, composition roots | `NonstopApp/Sources/`, `NonstopApp/Nonstop TV/` | WS7, WS1 | |
+| Tests | `NonstopIOS/Tests/`, `NonstopApp/UITests/` | WS3 | |
 | Tooling / CI | repo root, `.github/`, `scripts/`, `justfile` | WS1 | |
 | Docs / tasks | `docs/**`, `tasks/**` | WS2 | |
 

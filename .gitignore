@@ -1,6 +1,5 @@
 # Claude Code local overrides
 .claude/settings.local.json
-CLAUDE.local.md
 
 # macOS
 .DS_Store
@@ -34,7 +33,7 @@ Pods/
 !*.xcworkspace/xcshareddata/*
 !*.xcworkspace/xcshareddata/swiftpm
 !*.xcworkspace/xcshareddata/swiftpm/Package.resolved
-SmartTube.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+Nonstop.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
 
 # Fastlane
 fastlane/report.xml
@@ -49,10 +48,10 @@ fastlane/test_output
 *.mobileprovision
 AuthKey_*.p8
 
-# Private signing config (copy from SmartTubeIOSPrivate via setup.sh)
+# Private signing config (copy from NonstopIOSPrivate via setup.sh)
 **/Secrets.xcconfig
 !**/Secrets.xcconfig.example
-# Firebase config (copy from SmartTubeIOSPrivate via setup.sh)
+# Firebase config (copy from NonstopIOSPrivate via setup.sh)
 **/GoogleService-Info.plist
 !**/GoogleService-Info.plist.example
 

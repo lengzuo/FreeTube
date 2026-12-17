@@ -64,7 +64,7 @@ let isShort: Bool = {
 ```
 
 ### 2. Add Regression Tests
-Create a test case in SmartTubeIOSTests.swift that:
+Create a test case in NonstopIOSTests.swift that:
 - Builds a videoRenderer with overlay style == "SHORTS" but duration > 180s
 - Confirms it's tagged isShort = false
 - Tests the boundary case: exactly 180s should be isShort = true
@@ -79,8 +79,8 @@ if isShort {
 ```
 
 ## Files to Modify
-1. [InnerTubeAPI+VideoRenderers.swift](../../SmartTubeIOS/Sources/SmartTubeIOSCore/InnerTubeAPI+VideoRenderers.swift) — parseVideoRenderer function
-2. [SmartTubeIOSTests.swift](../../SmartTubeIOS/Tests/SmartTubeIOSTests/SmartTubeIOSTests.swift) — add regression test case
+1. [InnerTubeAPI+VideoRenderers.swift](../../NonstopIOS/Sources/NonstopIOSCore/InnerTubeAPI+VideoRenderers.swift) — parseVideoRenderer function
+2. [NonstopIOSTests.swift](../../NonstopIOS/Tests/NonstopIOSTests/NonstopIOSTests.swift) — add regression test case
 
 ## Why This Works
 - Shorts have a hard max-length of 180s (YouTube's official limit)

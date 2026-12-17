@@ -1,0 +1,58 @@
+import SwiftUI
+
+// MARK: - ToastModifier
+//
+// A lightweight, self-dismissing message pill that floats near the bottom of
+// any view.  Designed to be applied once at an appropriate ancestor — the
+// modifier owns the show/hide lifecycle so callers only need to write a value.
+//
+// Usage:
+//   .toast(message: $someStringBinding)
+//
+// The binding is set to nil automatically after 2 seconds so callers never
+// have to schedule their own dismissal.
+
+private struct ToastModifier: ViewModifier {
+    @Binding var message: String?
+    @State private var dismissTask: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                toastPill
+            }
+            .onChange(of: message) { _, newValue in
+                dismissTask?.cancel()
+                guard newValue != nil else { return }
+                dismissTask = Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled else { return }
+                    message = nil
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var toastPill: some View {
+        if let text = message {
+            Text(text)
+                .font(AppTheme.Typography.smallStrong)
+                .foregroundStyle(AppTheme.Palette.text)
+                .padding(.horizontal, AppTheme.Space.s4)
+                .padding(.vertical, AppTheme.Space.s3)
+                .background(AppTheme.Palette.raised, in: Capsule())
+                .overlay(Capsule().stroke(AppTheme.Palette.border, lineWidth: AppTheme.Layout.hairline))
+                .padding(.bottom, AppTheme.Space.s6)
+                .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
+                .accessibilityIdentifier("player.toast")
+        }
+    }
+}
+
+extension View {
+    /// Displays a self-dismissing toast pill when `message` is non-nil.
+    /// The binding is automatically cleared after 2 seconds.
+    func toast(message: Binding<String?>) -> some View {
+        modifier(ToastModifier(message: message))
+    }
+}

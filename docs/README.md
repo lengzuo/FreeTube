@@ -7,7 +7,6 @@ undiscoverable until it is. Keep this under 100 lines; anything that doesn't fit
 | Doc | What it is | Status | Last verified |
 |---|---|---|---|
 | [../AGENTS.md](../AGENTS.md) | Agent entry point: commands, rules, gotchas | current | 2026-09-10 |
-| [../CLAUDE.md](../CLAUDE.md) | Claude Code specifics, imports AGENTS.md | current | 2026-09-10 |
 | [../CONTEXT.md](../CONTEXT.md) | Domain glossary + architecture vocabulary | current | 2026-09-11 |
 | [architecture.md](architecture.md) | C4 container diagram, module map, playback pipeline, deep links | current | 2026-09-10 |
 | [design/tos-player.md](design/tos-player.md) | TOS player (macOS) development worklog | current | 2026-06 |
