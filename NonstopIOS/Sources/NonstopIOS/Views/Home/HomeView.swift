@@ -77,9 +77,6 @@ public struct HomeView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            #if os(iOS)
-            HomeTitleBar(isRefreshing: isRefreshingSelectedSection, onRefresh: refreshSelectedSection)
-            #endif
             chipBar
             #if !os(tvOS)
             Rectangle()
@@ -329,20 +326,6 @@ public struct HomeView: View {
         #endif
     }
 
-    // MARK: - Refresh
-
-    private var isRefreshingSelectedSection: Bool {
-        selectedSection.type == .home ? homeVM.isRefreshing : sectionVM.isLoading
-    }
-
-    private func refreshSelectedSection() {
-        if selectedSection.type == .home {
-            homeVM.load()
-        } else {
-            sectionVM.loadContent(refresh: true, source: "refreshButton")
-        }
-    }
-
     // MARK: - Shorts rows
 
     @ViewBuilder
@@ -370,16 +353,8 @@ public struct HomeView: View {
                     ? "recommended.shortsRow"
                     : "browse.shortsRow",
                 loadMore: {
-                    // Reaching the end of the shorts row means the user wants more
-                    // content of ALL types — set both flags so onChange keeps
-                    // retrying until both shorts AND non-shorts have grown (or pages
-                    // are exhausted). Without setting needsMoreNonShorts here, pages
-                    // that arrive with only non-shorts would not re-trigger the loop.
-                    let allVideos = sectionVM.videoGroups.flatMap(\.videos)
-                    shortsCountAtTrigger = allVideos.filter(\.isShort).count
-                    nonShortsCountAtTrigger = allVideos.filter { !$0.isShort }.count
+                    shortsCountAtTrigger = sectionVM.videoGroups.flatMap(\.videos).filter(\.isShort).count
                     needsMoreShorts = true
-                    needsMoreNonShorts = true
                     if let last = paginationTrigger {
                         sectionVM.loadMoreIfNeeded(lastVideo: last)
                     }
@@ -421,10 +396,11 @@ public struct HomeView: View {
                             #if os(iOS)
                             .simultaneousGesture(sectionSwipe)
                             #endif
-                            let isLoadingMore = homeVM.sections.contains { $0.isLoadingMore }
-                            if isLoadingMore {
-                                ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
-                            }
+                            FeedEndFooter(
+                                state: FeedEndState(
+                                    hasVideos: !regularVideos.isEmpty,
+                                    isLoadingMore: homeVM.isLoadingMoreMerged,
+                                    hasMorePages: homeVM.hasMorePages))
                         }
                     }
                     .refreshable { homeVM.load() }
@@ -630,19 +606,9 @@ public struct HomeView: View {
                                 videos: gridVideos,
                                 onSelect: { selectVideo($0, from: gridVideos) },
                                 loadMore: {
-                                    // Reaching the end of the grid means the user wants
-                                    // more content of ALL types — set both flags so
-                                    // onChange keeps retrying until both non-shorts AND
-                                    // shorts have grown (or pages are exhausted). Without
-                                    // setting needsMoreShorts here, pages that contain
-                                    // only shorts (no new grid videos) would stall the
-                                    // retry — and the pinned shorts row would never grow
-                                    // unless the user also manually scrolls it to the end.
-                                    let allVideos = sectionVM.videoGroups.flatMap(\.videos)
-                                    nonShortsCountAtTrigger = allVideos.filter { !$0.isShort }.count
-                                    shortsCountAtTrigger = allVideos.filter(\.isShort).count
+                                    nonShortsCountAtTrigger =
+                                        sectionVM.videoGroups.flatMap(\.videos).filter { !$0.isShort }.count
                                     needsMoreNonShorts = true
-                                    needsMoreShorts = true
                                     if let last = paginationTrigger {
                                         sectionVM.loadMoreIfNeeded(lastVideo: last)
                                     }
@@ -652,9 +618,11 @@ public struct HomeView: View {
                             .simultaneousGesture(sectionSwipe)
                             #endif
                         }
-                        if sectionVM.isLoading {
-                            ProgressView().frame(maxWidth: .infinity).padding(AppTheme.Space.s4)
-                        }
+                        FeedEndFooter(
+                            state: FeedEndState(
+                                hasVideos: !gridVideos.isEmpty,
+                                isLoadingMore: sectionVM.isLoading || sectionVM.isLoadingNextPage,
+                                hasMorePages: sectionVM.hasMorePages))
                     }
                 }
                 .accessibilityIdentifier("home.sectionFeed")

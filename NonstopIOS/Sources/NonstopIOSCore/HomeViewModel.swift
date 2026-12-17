@@ -311,6 +311,10 @@ public final class HomeViewModel {
     // MARK: - Pagination
 
     /// The view asks again only when its last card changes, so one call must add a card if it can.
+    public var isLoadingMoreMerged: Bool { loadMoreMergedTask != nil }
+
+    public var hasMorePages: Bool { sections.contains { $0.nextPageToken != nil } }
+
     public func loadMoreMerged() {
         guard loadMoreMergedTask == nil else { return }
         loadMoreMergedTask = Task {

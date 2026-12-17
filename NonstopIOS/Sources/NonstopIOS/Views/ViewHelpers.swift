@@ -163,7 +163,6 @@ enum AppSymbol {
     static let playFill = "play.fill"
     static let pauseFill = "pause.fill"
     static let more = "ellipsis"
-    static let refresh = "arrow.clockwise"
     static let airPlay = "airplayvideo"
     static let fullScreen = "arrow.up.left.and.arrow.down.right"
     static let speed = "speedometer"

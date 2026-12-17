@@ -1,9 +1,9 @@
 import Foundation
 
 enum AccessibilityID {
-    enum Home {
-        static let titleBar = "home.titleBar"
-        static let refreshButton = "home.refreshButton"
+    enum Feed {
+        static let loadingMore = "feed.loadingMore"
+        static let noMoreVideos = "feed.noMoreVideos"
     }
 
     enum WatchPage {
