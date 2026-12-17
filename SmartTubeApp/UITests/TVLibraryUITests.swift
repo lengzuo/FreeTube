@@ -7,8 +7,8 @@ import XCTest
 // D-pad, each section shows content or empty state, and back-navigation restores
 // the Home feed.
 //
-// Run against the "FreeTube TV" tvOS scheme:
-//   xcodebuild test -workspace FreeTube.xcworkspace -scheme "FreeTube TV"
+// Run against the "Nonstop TV" tvOS scheme:
+//   xcodebuild test -workspace Nonstop.xcworkspace -scheme "Nonstop TV"
 //     -destination "id=30E83929-0C67-4572-82C4-FE0F228EA835"
 //     -only-testing:SmartTubeTVUITests/TVLibraryUITests
 

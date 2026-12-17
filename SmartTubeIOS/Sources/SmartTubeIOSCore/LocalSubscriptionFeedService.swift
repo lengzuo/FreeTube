@@ -3,7 +3,7 @@ import Foundation
 // MARK: - LocalSubscriptionFeedService
 //
 // Builds a subscription feed from locally followed channels, with no authentication.
-// Mirrors FreeTube's SubscriptionsVideos fetch strategy:
+// Mirrors Nonstop's SubscriptionsVideos fetch strategy:
 //   Primary:  YouTube public Atom/RSS feed (no auth, returns last ~15 videos per channel)
 //   Fallback: InnerTube fetchChannelVideos (no auth, richer metadata, more rate-limit risk)
 //
@@ -45,7 +45,7 @@ public struct LocalSubscriptionFeedService: Sendable {
         guard !channels.isEmpty else { return [] }
 
         // Force RSS-only when following many channels to avoid InnerTube rate limiting.
-        // Matches FreeTube's 125-channel threshold.
+        // Matches Nonstop's 125-channel threshold.
         let forceRSS = channels.count >= 125
 
         var allVideos: [Video] = []

@@ -2,7 +2,7 @@ import OSLog
 import SmartTubeIOSCore
 import SwiftUI
 
-private let rootLog = Logger(subsystem: "com.pehban.freetube", category: "RootView")
+private let rootLog = Logger(subsystem: "com.pehban.nonstop", category: "RootView")
 
 // MARK: - RootView
 //
@@ -244,14 +244,14 @@ struct MainTabView: View {
         }
         #if os(iOS)
         // App Intents / Spotlight (see AppEntry.handleOpenURL).
-        .onReceive(NotificationCenter.default.publisher(for: .freeTubeOpenSearch)) { note in
+        .onReceive(NotificationCenter.default.publisher(for: .nonstopOpenSearch)) { note in
             guard let query = note.userInfo?["query"] as? String else { return }
             selectedTab = .search
             searchVM.query = query
             searchVM.search()
         }
         // HomeView picks the section itself (it owns the chip selection).
-        .onReceive(NotificationCenter.default.publisher(for: .freeTubeOpenSection)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .nonstopOpenSection)) { _ in
             selectedTab = .home
         }
         // Reserve vertical space so scrollable tab content is not hidden under the
@@ -431,7 +431,7 @@ struct MainSidebarView: View {
                     Label(section.rawValue, systemImage: section.icon)
                         .tag(section)
                 }
-                .navigationTitle("FreeTube")
+                .navigationTitle("Nonstop")
                 if auth.isSignedIn {
                     Divider()
                     HStack {

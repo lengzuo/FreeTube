@@ -2888,7 +2888,7 @@ extension PlaybackViewModel {
 
 #if targetEnvironment(simulator)
 /// Minimal `AVAssetResourceLoaderDelegate` that serves a pre-rewritten HLS variant playlist
-/// via a custom `freetubehls://` URL scheme. Simulator-only.
+/// via a custom `nonstophls://` URL scheme. Simulator-only.
 ///
 /// Background: `AVURLAsset(url: file://)` + `AVURLAssetHTTPHeaderFieldsKey` hangs indefinitely
 /// in `.unknown` status — AVFoundation never transitions to `.readyToPlay` on the Simulator.
@@ -2901,10 +2901,10 @@ private final class HLSVariantProxy: NSObject, AVAssetResourceLoaderDelegate, @u
         self.playlistData = playlistContent.data(using: .utf8) ?? Data()
     }
 
-    /// Returns a unique `freetubehls://` URL. Each call produces a new value to prevent caching.
+    /// Returns a unique `nonstophls://` URL. Each call produces a new value to prevent caching.
     static func makeProxyURL() -> URL {
         let ts = UInt64(Date().timeIntervalSince1970 * 1_000)
-        return URL(string: "freetubehls://variant/\(ts).m3u8")!
+        return URL(string: "nonstophls://variant/\(ts).m3u8")!
     }
 
     // MARK: - AVAssetResourceLoaderDelegate

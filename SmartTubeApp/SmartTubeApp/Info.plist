@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>FreeTube</string>
+	<string>Nonstop</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,10 +24,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.pehban.freetube.oauth</string>
+			<string>com.pehban.nonstop.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>freetube</string>
+				<string>nonstop</string>
 			</array>
 		</dict>
 	</array>
@@ -38,11 +38,11 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.entertainment</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>FreeTube uses your local network to find AirPlay-compatible devices for casting videos to your TV.</string>
+	<string>Nonstop uses your local network to find AirPlay-compatible devices for casting videos to your TV.</string>
 	<!-- Downloading is compiled out (App Store guideline 5.2.3). When building with
 	     ENABLE_DOWNLOADS, restore these keys:
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>FreeTube needs access to save downloaded videos to your Photos library.</string>
+	<string>Nonstop needs access to save downloaded videos to your Photos library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>

@@ -102,8 +102,8 @@ Video IDs in the probe matrix:
 # Run the full probe matrix (iOS simulator) — MUST use -parallel-testing-enabled NO
 # Parallel workers cause simulator clone crashes and 90s timeouts.
 xcodebuild test \
-  -workspace FreeTube.xcworkspace \
-  -scheme "FreeTube" \
+  -workspace Nonstop.xcworkspace \
+  -scheme "Nonstop" \
   -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
   -only-testing:SmartTubeUITests/StreamMethodProbeUITests \
   -parallel-testing-enabled NO \
@@ -112,8 +112,8 @@ xcodebuild test \
 
 # Run a single (method, video) probe
 xcodebuild test \
-  -workspace FreeTube.xcworkspace \
-  -scheme "FreeTube" \
+  -workspace Nonstop.xcworkspace \
+  -scheme "Nonstop" \
   -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
   -only-testing:SmartTubeUITests/StreamMethodProbeUITests/testProbe_tvembedded__Wu8xNx4njoM \
   -parallel-testing-enabled NO \
@@ -175,7 +175,7 @@ Cell format: `✅ PASS (resolution)` / `❌ FAIL` / `⏱ TIMEOUT`
 To re-run and extract resolutions with the timing fix applied:
 ```bash
 # Run
-xcodebuild test -workspace FreeTube.xcworkspace -scheme "FreeTube" \
+xcodebuild test -workspace Nonstop.xcworkspace -scheme "Nonstop" \
   -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
   -only-testing:SmartTubeUITests/StreamMethodProbeUITests \
   -parallel-testing-enabled NO -resultBundlePath /tmp/probe-full.xcresult

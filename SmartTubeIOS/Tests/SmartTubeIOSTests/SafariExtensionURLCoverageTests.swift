@@ -10,7 +10,7 @@ import Testing
 // YouTubeLinkHandler.videoID(from:).
 //
 // Every URL pattern that content.js intercepts must yield a non-nil video ID
-// from YouTubeLinkHandler so that the freetube://video/<id> deep link the
+// from YouTubeLinkHandler so that the nonstop://video/<id> deep link the
 // extension produces can always be round-tripped back to a video ID on the
 // app side.
 //

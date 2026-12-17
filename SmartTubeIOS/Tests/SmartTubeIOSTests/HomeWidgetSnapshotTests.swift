@@ -113,11 +113,11 @@ struct HomeWidgetSnapshotTests {
         #expect(store.load()?.items.map(\.id) == ["a"])
     }
 
-    @Test("the tap URL opens the same video through FreeTubeURLScheme")
+    @Test("the tap URL opens the same video through NonstopURLScheme")
     func watchURLRoundTrips() {
         let item = HomeWidgetSnapshot.Item(
             id: "dQw4w9WgXcQ", title: "t", channelTitle: "c", duration: nil, isLive: false)
-        #expect(item.watchURL.absoluteString == "freetube://watch?v=dQw4w9WgXcQ")
-        #expect(FreeTubeURLScheme.videoID(from: item.watchURL) == "dQw4w9WgXcQ")
+        #expect(item.watchURL.absoluteString == "nonstop://watch?v=dQw4w9WgXcQ")
+        #expect(NonstopURLScheme.videoID(from: item.watchURL) == "dQw4w9WgXcQ")
     }
 }

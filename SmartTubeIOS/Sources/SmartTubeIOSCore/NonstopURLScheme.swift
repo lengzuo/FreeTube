@@ -1,18 +1,18 @@
 import Foundation
 
-// MARK: - FreeTubeURLScheme (#84)
+// MARK: - NonstopURLScheme (#84)
 //
-// Parses the app's own `freetube://` URL scheme, used by the Share Extension
-// (`freetube://video/VIDEO_ID`) and by hand-built links from Shortcuts/browser address
-// bars using YouTube's own watch-URL query param shape (`freetube://watch?v=VIDEO_ID`).
+// Parses the app's own `nonstop://` URL scheme, used by the Share Extension
+// (`nonstop://video/VIDEO_ID`) and by hand-built links from Shortcuts/browser address
+// bars using YouTube's own watch-URL query param shape (`nonstop://watch?v=VIDEO_ID`).
 // Pulled out of AppEntry.swift's handleOpenURL (a different module, not covered by
 // `swift test`) so this parsing has real unit coverage.
 
-public enum FreeTubeURLScheme {
+public enum NonstopURLScheme {
     /// Returns the video ID encoded in `url`, or `nil` if `url` isn't a recognized
-    /// `freetube://` video link.
+    /// `nonstop://` video link.
     public static func videoID(from url: URL) -> String? {
-        guard url.scheme?.lowercased() == "freetube" else { return nil }
+        guard url.scheme?.lowercased() == "nonstop" else { return nil }
         let videoID: String?
         switch url.host?.lowercased() {
         case "video":
@@ -30,16 +30,16 @@ public enum FreeTubeURLScheme {
 
 // MARK: - Routes (App Intents, Spotlight)
 //
-// Everything Siri / Shortcuts / Spotlight can ask the app to do, as `freetube://` URLs so
+// Everything Siri / Shortcuts / Spotlight can ask the app to do, as `nonstop://` URLs so
 // the app has a single entry point (AppEntry.handleOpenURL) for all of them:
-//   freetube://video/ID, freetube://watch?v=ID   play a video
-//   freetube://search?q=TEXT                      search
-//   freetube://section/TYPE                       open a Home section (BrowseSection.SectionType)
-//   freetube://play/watchlater                    play the first Watch Later video
-//   freetube://play/continue                      resume the last watched video
-//   freetube://channel/ID                         open a channel
+//   nonstop://video/ID, nonstop://watch?v=ID   play a video
+//   nonstop://search?q=TEXT                      search
+//   nonstop://section/TYPE                       open a Home section (BrowseSection.SectionType)
+//   nonstop://play/watchlater                    play the first Watch Later video
+//   nonstop://play/continue                      resume the last watched video
+//   nonstop://channel/ID                         open a channel
 
-public enum FreeTubeRoute: Equatable, Sendable {
+public enum NonstopRoute: Equatable, Sendable {
     case video(id: String)
     case search(query: String)
     case section(BrowseSection.SectionType)
@@ -48,11 +48,11 @@ public enum FreeTubeRoute: Equatable, Sendable {
     case channel(id: String)
 
     public init?(url: URL) {
-        if let id = FreeTubeURLScheme.videoID(from: url) {
+        if let id = NonstopURLScheme.videoID(from: url) {
             self = .video(id: id)
             return
         }
-        guard url.scheme?.lowercased() == "freetube" else { return nil }
+        guard url.scheme?.lowercased() == "nonstop" else { return nil }
         let first = url.pathComponents.first { $0 != "/" }
         switch url.host?.lowercased() {
         case "search":
@@ -80,7 +80,7 @@ public enum FreeTubeRoute: Equatable, Sendable {
 
     public var url: URL {
         var components = URLComponents()
-        components.scheme = "freetube"
+        components.scheme = "nonstop"
         switch self {
         case .video(let id):
             components.host = "video"

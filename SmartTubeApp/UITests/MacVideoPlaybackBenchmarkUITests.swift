@@ -20,7 +20,7 @@ import XCTest
 //
 // Run via:
 //   xcodebuild test \
-//     -workspace FreeTube.xcworkspace -scheme FreeTube \
+//     -workspace Nonstop.xcworkspace -scheme Nonstop \
 //     -destination "platform=macOS" \
 //     -only-testing:SmartTubeUITests/MacVideoPlaybackBenchmarkUITests \
 //     -parallel-testing-enabled NO \
@@ -64,7 +64,7 @@ final class MacVideoPlaybackBenchmarkUITests: XCTestCase {
         // pass the NSUserDefaults key as a launch arg so SwiftUI skips restoration.
         #if os(macOS)
         let savedState = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Saved Application State/com.pehban.freetube.savedState")
+            .appendingPathComponent("Library/Saved Application State/com.pehban.nonstop.savedState")
         try? FileManager.default.removeItem(at: savedState)
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         #endif

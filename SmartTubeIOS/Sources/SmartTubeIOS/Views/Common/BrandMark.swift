@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Outlines of the FreeTube logo kit (`design/brand/freetube-logo-kit/svg`). Do not edit the path data by hand.
+/// Outlines of the Nonstop logo kit (`design/brand/nonstop-logo-kit/svg`). Do not edit the path data by hand.
 enum BrandMark {
     static let symbolStrokeRatio: CGFloat = 36.0 / 256.0
 

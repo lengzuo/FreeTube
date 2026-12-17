@@ -6,20 +6,20 @@ import SmartTubeIOSCore
 
 // MARK: - OpenYouTubeVideoIntent
 
-/// Opens a YouTube video directly in FreeTube from Siri or the Shortcuts app.
+/// Opens a YouTube video directly in Nonstop from Siri or the Shortcuts app.
 ///
-/// Siri phrases (registered via ``FreeTubeShortcuts``):
-///   - "Watch on FreeTube"
-///   - "Open YouTube video in FreeTube"
-///   - "Play in FreeTube"
+/// Siri phrases (registered via ``NonstopShortcuts``):
+///   - "Watch on Nonstop"
+///   - "Open YouTube video in Nonstop"
+///   - "Play in Nonstop"
 ///
 /// The intent extracts the video ID using ``YouTubeLinkHandler`` and fires the
-/// existing `freetube://video/<id>` deep link, which ``AppEntry.handleOpenURL``
+/// existing `nonstop://video/<id>` deep link, which ``AppEntry.handleOpenURL``
 /// already handles — no new playback wiring required.
 struct OpenYouTubeVideoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open YouTube Video in FreeTube"
+    static let title: LocalizedStringResource = "Open YouTube Video in Nonstop"
     static let description = IntentDescription(
-        "Opens a YouTube video or Short URL directly in FreeTube."
+        "Opens a YouTube video or Short URL directly in Nonstop."
     )
     static let openAppWhenRun: Bool = true
 
@@ -29,10 +29,10 @@ struct OpenYouTubeVideoIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard let videoID = YouTubeLinkHandler.videoID(from: url) else {
-            throw FreeTubeIntentError.notYouTubeURL
+            throw NonstopIntentError.notYouTubeURL
         }
-        guard let deepLink = URL(string: "freetube://video/\(videoID)") else {
-            throw FreeTubeIntentError.invalidURL
+        guard let deepLink = URL(string: "nonstop://video/\(videoID)") else {
+            throw NonstopIntentError.invalidURL
         }
         await UIApplication.shared.open(deepLink)
         return .result()
@@ -41,31 +41,31 @@ struct OpenYouTubeVideoIntent: AppIntent {
 
 // MARK: - Opening the app at a route
 
-/// Intents that open the app hand it a `freetube://` route, so AppEntry.handleOpenURL is
+/// Intents that open the app hand it a `nonstop://` route, so AppEntry.handleOpenURL is
 /// the single place that turns requests into navigation (same as the Share Extension).
 @MainActor
-private func open(_ route: FreeTubeRoute) async {
+private func open(_ route: NonstopRoute) async {
     await UIApplication.shared.open(route.url)
 }
 
 // MARK: - SearchYouTubeIntent
 
 struct SearchYouTubeIntent: AppIntent {
-    static let title: LocalizedStringResource = "Search YouTube in FreeTube"
-    static let description = IntentDescription("Searches YouTube in FreeTube.")
+    static let title: LocalizedStringResource = "Search YouTube in Nonstop"
+    static let description = IntentDescription("Searches YouTube in Nonstop.")
     static let openAppWhenRun: Bool = true
 
     @Parameter(title: "Search for", requestValueDialog: "What do you want to search for?")
     var query: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Search FreeTube for \(\.$query)")
+        Summary("Search Nonstop for \(\.$query)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw FreeTubeIntentError.emptySearch }
+        guard !trimmed.isEmpty else { throw NonstopIntentError.emptySearch }
         await open(.search(query: trimmed))
         return .result()
     }
@@ -73,12 +73,12 @@ struct SearchYouTubeIntent: AppIntent {
 
 // MARK: - OpenSectionIntent
 
-enum FreeTubeSection: String, AppEnum {
+enum NonstopSection: String, AppEnum {
     case home, recommended, subscriptions, history, watchLater, playlists, channels
     case shorts, music, news, gaming, live, sports
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
-    static let caseDisplayRepresentations: [FreeTubeSection: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [NonstopSection: DisplayRepresentation] = [
         .home: "Home", .recommended: "Recommended", .subscriptions: "Subscriptions",
         .history: "History", .watchLater: "Watch Later", .playlists: "Playlists",
         .channels: "Channels", .shorts: "Shorts", .music: "Music", .news: "News",
@@ -89,20 +89,20 @@ enum FreeTubeSection: String, AppEnum {
 }
 
 struct OpenSectionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open FreeTube Section"
+    static let title: LocalizedStringResource = "Open Nonstop Section"
     static let description = IntentDescription("Opens a Home page section such as Subscriptions or Watch Later.")
     static let openAppWhenRun: Bool = true
 
     @Parameter(title: "Section")
-    var section: FreeTubeSection
+    var section: NonstopSection
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Open \(\.$section) in FreeTube")
+        Summary("Open \(\.$section) in Nonstop")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let type = section.sectionType else { throw FreeTubeIntentError.invalidURL }
+        guard let type = section.sectionType else { throw NonstopIntentError.invalidURL }
         await open(.section(type))
         return .result()
     }
@@ -124,7 +124,7 @@ struct PlayWatchLaterIntent: AppIntent {
 
 struct ContinueWatchingIntent: AppIntent {
     static let title: LocalizedStringResource = "Continue Watching"
-    static let description = IntentDescription("Resumes the video you watched last in FreeTube.")
+    static let description = IntentDescription("Resumes the video you watched last in Nonstop.")
     static let openAppWhenRun: Bool = true
 
     @MainActor
@@ -137,61 +137,61 @@ struct ContinueWatchingIntent: AppIntent {
 // MARK: - Player controls (run without opening the app)
 
 struct PlayPauseVideoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Play or Pause FreeTube"
-    static let description = IntentDescription("Plays or pauses the video playing in FreeTube.")
+    static let title: LocalizedStringResource = "Play or Pause Nonstop"
+    static let description = IntentDescription("Plays or pauses the video playing in Nonstop.")
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.togglePlayPause() else { throw FreeTubeIntentError.nothingPlaying }
+        guard PlayerRemote.togglePlayPause() else { throw NonstopIntentError.nothingPlaying }
         return .result()
     }
 }
 
 struct SkipForwardIntent: AppIntent {
-    static let title: LocalizedStringResource = "Skip Forward in FreeTube"
-    static let description = IntentDescription("Skips forward in the video playing in FreeTube.")
+    static let title: LocalizedStringResource = "Skip Forward in Nonstop"
+    static let description = IntentDescription("Skips forward in the video playing in Nonstop.")
 
     @Parameter(title: "Seconds", default: 10, inclusiveRange: (1, 600))
     var seconds: Int
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.skip(by: TimeInterval(seconds)) else { throw FreeTubeIntentError.nothingPlaying }
+        guard PlayerRemote.skip(by: TimeInterval(seconds)) else { throw NonstopIntentError.nothingPlaying }
         return .result()
     }
 }
 
 struct SkipBackwardIntent: AppIntent {
-    static let title: LocalizedStringResource = "Skip Back in FreeTube"
-    static let description = IntentDescription("Skips back in the video playing in FreeTube.")
+    static let title: LocalizedStringResource = "Skip Back in Nonstop"
+    static let description = IntentDescription("Skips back in the video playing in Nonstop.")
 
     @Parameter(title: "Seconds", default: 10, inclusiveRange: (1, 600))
     var seconds: Int
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.skip(by: -TimeInterval(seconds)) else { throw FreeTubeIntentError.nothingPlaying }
+        guard PlayerRemote.skip(by: -TimeInterval(seconds)) else { throw NonstopIntentError.nothingPlaying }
         return .result()
     }
 }
 
 struct NextVideoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Next Video in FreeTube"
-    static let description = IntentDescription("Plays the next video in FreeTube.")
+    static let title: LocalizedStringResource = "Next Video in Nonstop"
+    static let description = IntentDescription("Plays the next video in Nonstop.")
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.playNext() else { throw FreeTubeIntentError.nothingPlaying }
+        guard PlayerRemote.playNext() else { throw NonstopIntentError.nothingPlaying }
         return .result()
     }
 }
 
-// MARK: - FreeTubeShortcuts
+// MARK: - NonstopShortcuts
 
 /// Registers app shortcuts so they surface in Spotlight, Siri and the Shortcuts app
 /// automatically — no user setup required. Apple allows at most 10; skip back/forward stay
 /// available as Shortcuts actions.
-struct FreeTubeShortcuts: AppShortcutsProvider {
+struct NonstopShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: OpenYouTubeVideoIntent(),
@@ -200,7 +200,7 @@ struct FreeTubeShortcuts: AppShortcutsProvider {
                 "Watch on \(.applicationName)",
                 "Play in \(.applicationName)",
             ],
-            shortTitle: "Open in FreeTube",
+            shortTitle: "Open in Nonstop",
             systemImageName: "play.rectangle"
         )
         AppShortcut(
@@ -242,9 +242,9 @@ struct FreeTubeShortcuts: AppShortcutsProvider {
     }
 }
 
-// MARK: - FreeTubeIntentError
+// MARK: - NonstopIntentError
 
-enum FreeTubeIntentError: LocalizedError {
+enum NonstopIntentError: LocalizedError {
     case invalidURL
     case notYouTubeURL
     case emptySearch
@@ -252,10 +252,10 @@ enum FreeTubeIntentError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: "Could not build a FreeTube deep link."
+        case .invalidURL: "Could not build a Nonstop deep link."
         case .notYouTubeURL: "The URL doesn't appear to be a YouTube video link."
         case .emptySearch: "Say or type what to search for."
-        case .nothingPlaying: "Nothing is playing in FreeTube."
+        case .nothingPlaying: "Nothing is playing in Nonstop."
         }
     }
 }

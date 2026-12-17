@@ -147,7 +147,7 @@ public struct SignInView: View {
                         .font(.system(size: 56))
                         .foregroundStyle(.red)
 
-                    Text("Sign in to FreeTube")
+                    Text("Sign in to Nonstop")
                         .font(.largeTitle).fontWeight(.bold)
 
                     Text("On any device, open the link below and enter the code.")
@@ -256,7 +256,7 @@ public struct SignInView: View {
                     .foregroundStyle(AppTheme.Palette.accent)
 
                 VStack(spacing: AppTheme.Space.s2) {
-                    Text("Activate FreeTube")
+                    Text("Activate Nonstop")
                         .font(AppTheme.Typography.h3)
                         .foregroundStyle(AppTheme.Palette.text)
                     Text(

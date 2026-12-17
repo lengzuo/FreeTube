@@ -7,11 +7,11 @@
 # Sets CURRENT_PROJECT_VERSION (app + extensions; App Store Connect warns when they differ),
 # archives Release for generic iOS, then exports with method app-store-connect /
 # destination upload and automatic signing, through the Apple account signed in to Xcode
-# (Settings > Accounts). Output under ~/DevTemp/freetube. Commit the project file after.
+# (Settings > Accounts). Output under ~/DevTemp/nonstop. Commit the project file after.
 set -uo pipefail
 BUILD="${1:?usage: scripts/testflight_upload.sh <build number>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-D="$HOME/DevTemp/freetube"
+D="$HOME/DevTemp/nonstop"
 OUT="$D/scratch/testflight"
 PBX="$ROOT/SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj"
 mkdir -p "$OUT" "$D/logs"
@@ -19,10 +19,10 @@ mkdir -p "$OUT" "$D/logs"
 sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $BUILD;/" "$PBX"
 VERSION=$(grep -m1 -oE 'MARKETING_VERSION = [0-9.]+' "$PBX" | awk '{print $3}')
 
-ARCHIVE="$OUT/FreeTube-$VERSION-$BUILD.xcarchive"
+ARCHIVE="$OUT/Nonstop-$VERSION-$BUILD.xcarchive"
 rm -rf "$ARCHIVE" "$OUT/export-$BUILD"
 echo "archiving $VERSION ($BUILD)..."
-/usr/bin/xcodebuild -workspace "$ROOT/FreeTube.xcworkspace" -scheme FreeTube -configuration Release \
+/usr/bin/xcodebuild -workspace "$ROOT/Nonstop.xcworkspace" -scheme Nonstop -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath "$D/derived-data/archive" \
     -archivePath "$ARCHIVE" -allowProvisioningUpdates archive >"$D/logs/archive-$BUILD.log" 2>&1 \
     || { grep -E 'error:' "$D/logs/archive-$BUILD.log" | head -8; echo "archive failed: $D/logs/archive-$BUILD.log" >&2; exit 1; }

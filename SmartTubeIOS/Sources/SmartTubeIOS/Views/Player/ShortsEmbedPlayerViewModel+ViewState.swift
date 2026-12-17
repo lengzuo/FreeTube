@@ -3,7 +3,7 @@ import Foundation
 import os
 import SmartTubeIOSCore
 
-private let shortsLog = Logger(subsystem: "com.pehban.freetube", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.pehban.nonstop", category: "ShortsPlayer")
 
 // MARK: - View State
 //

@@ -892,12 +892,12 @@ extension PlayerView {
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("OK")))
         }
         #endif
-        // Intercept freetube://seek/<seconds> links emitted by timestamp spans in
+        // Intercept nonstop://seek/<seconds> links emitted by timestamp spans in
         // descriptions and comments, and forward them to the player seek function.
         .environment(
             \.openURL,
             OpenURLAction { url in
-                if url.scheme == "freetube", url.host == "seek",
+                if url.scheme == "nonstop", url.host == "seek",
                     let seconds = TimeInterval(url.lastPathComponent)
                 {
                     vm.seek(to: seconds)

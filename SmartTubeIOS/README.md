@@ -1,4 +1,4 @@
-# FreeTube
+# Nonstop
 
 A native Swift/SwiftUI YouTube client for **iPhone**, **iPad**, **macOS**, and **Apple TV**.
 
@@ -92,10 +92,10 @@ SmartTubeIOS/
 ```bash
 git clone https://github.com/milika/SmartTubeIOS
 cd SmartTubeIOS
-open FreeTube.xcworkspace
+open Nonstop.xcworkspace
 ```
 
-Select the **FreeTube** scheme and run on a simulator or device.
+Select the **Nonstop** scheme and run on a simulator or device.
 
 ### 2. Authentication
 

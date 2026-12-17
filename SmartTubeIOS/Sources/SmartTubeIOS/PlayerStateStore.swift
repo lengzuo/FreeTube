@@ -5,7 +5,7 @@ import Observation
 import SmartTubeIOSCore
 import OSLog
 
-private let storeLog = Logger(subsystem: "com.pehban.freetube", category: "PlayerStateStore")
+private let storeLog = Logger(subsystem: "com.pehban.nonstop", category: "PlayerStateStore")
 
 // MARK: - PersistentPlayerHostView
 

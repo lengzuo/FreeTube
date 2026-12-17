@@ -29,10 +29,10 @@ public struct HomeWidgetSnapshot: Codable, Equatable, Sendable {
             self.isLive = isLive
         }
 
-        /// What tapping the item opens: handled by the app's `onOpenURL` (FreeTubeURLScheme).
+        /// What tapping the item opens: handled by the app's `onOpenURL` (NonstopURLScheme).
         public var watchURL: URL {
             var components = URLComponents()
-            components.scheme = "freetube"
+            components.scheme = "nonstop"
             components.host = "watch"
             components.queryItems = [URLQueryItem(name: "v", value: id)]
             return components.url!
@@ -49,9 +49,9 @@ public struct HomeWidgetSnapshot: Codable, Equatable, Sendable {
 }
 
 public struct HomeWidgetStore: Sendable {
-    public static let appGroup = "group.com.pehban.freetube"
+    public static let appGroup = "group.com.pehban.nonstop"
     /// The widget's `kind`, used by the app to ask WidgetKit for a reload.
-    public static let widgetKind = "FreeTubeHomeWidget"
+    public static let widgetKind = "NonstopHomeWidget"
     /// Large widget shows a 2×3 grid.
     public static let maxItems = 6
     static let thumbnailWidth: CGFloat = 400

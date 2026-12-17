@@ -2132,80 +2132,80 @@
         }
       }
     },
-    "Activate FreeTube" : {
+    "Activate Nonstop" : {
       "comment" : "Sign-in activation screen heading (iOS)",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تفعيل FreeTube"
+            "value" : "تفعيل Nonstop"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube aktivieren"
+            "value" : "Nonstop aktivieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activar FreeTube"
+            "value" : "Activar Nonstop"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activer FreeTube"
+            "value" : "Activer Nonstop"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube सक्रिय करें"
+            "value" : "Nonstop सक्रिय करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktivirajte FreeTube"
+            "value" : "Aktivirajte Nonstop"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktifkan FreeTube"
+            "value" : "Aktifkan Nonstop"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva FreeTube"
+            "value" : "Attiva Nonstop"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTubeを有効化"
+            "value" : "Nonstopを有効化"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube 활성화"
+            "value" : "Nonstop 활성화"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativar FreeTube"
+            "value" : "Ativar Nonstop"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Активировать FreeTube"
+            "value" : "Активировать Nonstop"
           }
         },
         "sr" : {
@@ -2217,13 +2217,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube'yu Etkinleştir"
+            "value" : "Nonstop'yu Etkinleştir"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "激活 FreeTube"
+            "value" : "激活 Nonstop"
           }
         }
       }
@@ -24317,80 +24317,80 @@
         }
       }
     },
-    "Sign in to FreeTube" : {
+    "Sign in to Nonstop" : {
       "comment" : "tvOS activation screen heading",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تسجيل الدخول إلى FreeTube"
+            "value" : "تسجيل الدخول إلى Nonstop"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bei FreeTube anmelden"
+            "value" : "Bei Nonstop anmelden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciar sesión en FreeTube"
+            "value" : "Iniciar sesión en Nonstop"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter à FreeTube"
+            "value" : "Se connecter à Nonstop"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube में साइन इन करें"
+            "value" : "Nonstop में साइन इन करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prijavite se na FreeTube"
+            "value" : "Prijavite se na Nonstop"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masuk ke FreeTube"
+            "value" : "Masuk ke Nonstop"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accedi a FreeTube"
+            "value" : "Accedi a Nonstop"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTubeにサインイン"
+            "value" : "Nonstopにサインイン"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube에 로그인"
+            "value" : "Nonstop에 로그인"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entrar no FreeTube"
+            "value" : "Entrar no Nonstop"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вход в FreeTube"
+            "value" : "Вход в Nonstop"
           }
         },
         "sr" : {
@@ -24402,13 +24402,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube'ya Oturum Aç"
+            "value" : "Nonstop'ya Oturum Aç"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登录 FreeTube"
+            "value" : "登录 Nonstop"
           }
         }
       }
@@ -25469,80 +25469,80 @@
         }
       }
     },
-    "FreeTube" : {
+    "Nonstop" : {
       "comment" : "App name shown in macOS sidebar navigation title — do not translate",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "sr" : {
@@ -25554,91 +25554,91 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube"
+            "value" : "Nonstop"
           }
         }
       }
     },
-    "FreeTube on GitHub" : {
+    "Nonstop on GitHub" : {
       "comment" : "tvOS GitHub QR sheet title",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube على GitHub"
+            "value" : "Nonstop على GitHub"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube auf GitHub"
+            "value" : "Nonstop auf GitHub"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube en GitHub"
+            "value" : "Nonstop en GitHub"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube sur GitHub"
+            "value" : "Nonstop sur GitHub"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub पर FreeTube"
+            "value" : "GitHub पर Nonstop"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube na GitHubu"
+            "value" : "Nonstop na GitHubu"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube di GitHub"
+            "value" : "Nonstop di GitHub"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube su GitHub"
+            "value" : "Nonstop su GitHub"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHubのFreeTube"
+            "value" : "GitHubのNonstop"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub의 FreeTube"
+            "value" : "GitHub의 Nonstop"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube no GitHub"
+            "value" : "Nonstop no GitHub"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube на GitHub"
+            "value" : "Nonstop на GitHub"
           }
         },
         "sr" : {
@@ -25650,13 +25650,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub'da FreeTube"
+            "value" : "GitHub'da Nonstop"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube on GitHub"
+            "value" : "Nonstop on GitHub"
           }
         }
       }
@@ -26615,80 +26615,80 @@
         }
       }
     },
-    "Support FreeTube on Ko-fi" : {
+    "Support Nonstop on Ko-fi" : {
       "comment" : "tvOS Ko-fi QR sheet title",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "دعم FreeTube على Ko-fi"
+            "value" : "دعم Nonstop على Ko-fi"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeTube auf Ko-fi unterstützen"
+            "value" : "Nonstop auf Ko-fi unterstützen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apoyar FreeTube en Ko-fi"
+            "value" : "Apoyar Nonstop en Ko-fi"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soutenir FreeTube sur Ko-fi"
+            "value" : "Soutenir Nonstop sur Ko-fi"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fi पर FreeTube का समर्थन करें"
+            "value" : "Ko-fi पर Nonstop का समर्थन करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Podržite FreeTube na Ko-fi"
+            "value" : "Podržite Nonstop na Ko-fi"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dukung FreeTube di Ko-fi"
+            "value" : "Dukung Nonstop di Ko-fi"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supporta FreeTube su Ko-fi"
+            "value" : "Supporta Nonstop su Ko-fi"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fiでFreeTubeをサポート"
+            "value" : "Ko-fiでNonstopをサポート"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fi에서 FreeTube 후원"
+            "value" : "Ko-fi에서 Nonstop 후원"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apoiar FreeTube no Ko-fi"
+            "value" : "Apoiar Nonstop no Ko-fi"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поддержите FreeTube на Ko-fi"
+            "value" : "Поддержите Nonstop на Ko-fi"
           }
         },
         "sr" : {
@@ -26700,13 +26700,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fi'de FreeTube'yu Destekle"
+            "value" : "Ko-fi'de Nonstop'yu Destekle"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Ko-fi 上支持 FreeTube"
+            "value" : "在 Ko-fi 上支持 Nonstop"
           }
         }
       }
@@ -29877,7 +29877,7 @@
         }
       }
     },
-    "Watch history is saved on this device. FreeTube also tries to report watches to your YouTube account, but YouTube may not always record them." : {
+    "Watch history is saved on this device. Nonstop also tries to report watches to your YouTube account, but YouTube may not always record them." : {
 
     },
     "Watched threshold: %lld%%" : {

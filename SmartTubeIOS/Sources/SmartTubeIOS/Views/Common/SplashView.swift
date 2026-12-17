@@ -56,7 +56,7 @@ struct SplashView: View {
         }
         .opacity(phase == .gone ? 0 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "FreeTube"))  // verbatim: brand name
+        .accessibilityLabel(Text(verbatim: "Nonstop"))  // verbatim: brand name
         .onAppear(perform: play)
     }
 

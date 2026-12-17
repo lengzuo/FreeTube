@@ -6,7 +6,7 @@ import WebKit
 import os
 import SmartTubeIOSCore
 
-private let shortsLog = Logger(subsystem: "com.pehban.freetube", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.pehban.nonstop", category: "ShortsPlayer")
 
 /// State owner for the iOS Shorts TOS-embed player — replaces the AVPlayer-based
 /// `PlaybackViewModel` for the Shorts pipeline (see
@@ -276,7 +276,7 @@ final class ShortsEmbedPlayerViewModel: NSObject {
 
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.pehban.freetube.shortsplayer.loadstarted" as CFString),
+            CFNotificationName("com.pehban.nonstop.shortsplayer.loadstarted" as CFString),
             nil, nil, true
         )
 
@@ -336,7 +336,7 @@ final class ShortsEmbedPlayerViewModel: NSObject {
         play()
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.pehban.freetube.shortsplayer.ready" as CFString),
+            CFNotificationName("com.pehban.nonstop.shortsplayer.ready" as CFString),
             nil, nil, true
         )
     }
@@ -469,7 +469,7 @@ final class ShortsEmbedPlayerViewModel: NSObject {
             await self.webView.pauseAllMediaPlayback()
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.shortsplayer.pausedAllMedia" as CFString),
+                CFNotificationName("com.pehban.nonstop.shortsplayer.pausedAllMedia" as CFString),
                 nil, nil, true
             )
         }

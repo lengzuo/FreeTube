@@ -261,7 +261,7 @@ public struct SettingsView: View {
             NightShiftSectionHeader(title: "General")
         } footer: {
             Text(
-                "Watch history is saved on this device. FreeTube also tries to report watches to your YouTube account, but YouTube may not always record them."
+                "Watch history is saved on this device. Nonstop also tries to report watches to your YouTube account, but YouTube may not always record them."
             )
         }
         .nightShiftRow()
@@ -514,7 +514,7 @@ private struct GitHubQRView: View {
                         .font(.system(size: 56))
                         .foregroundStyle(.white)
 
-                    Text("FreeTube on GitHub")
+                    Text("Nonstop on GitHub")
                         .font(.largeTitle).fontWeight(.bold)
 
                     Text("Scan the QR code with your phone to view the project on GitHub.")

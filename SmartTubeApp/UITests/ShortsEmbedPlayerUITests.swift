@@ -48,7 +48,7 @@ import XCTest
 //
 // Swipes through 3 Shorts in the production UI and confirms that EACH Short's
 // iframe-src swap produces a fresh "ready"/"tick"/"stateChange" via the
-// com.pehban.freetube.shortsplayer.* Darwin notifications — the same mechanism
+// com.pehban.nonstop.shortsplayer.* Darwin notifications — the same mechanism
 // validated in isolation by Task 1's ShortsEmbedSrcSwapSpikeUITests, now exercised
 // through real Shorts feed data and real swipe gestures.
 //
@@ -155,9 +155,9 @@ final class ShortsEmbedPlayerUITests: XCTestCase {
         // CRITICAL: "ready"/"tickstarted"/"playing" can fire during the cover-present
         // animation that precedes shorts.indexLabel appearing — create before tap,
         // same pattern as TOSPlayerIOSUITests.
-        let ready0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.ready")
-        let tick0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.tickstarted")
-        let playing0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.playing")
+        let ready0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.ready")
+        let tick0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.tickstarted")
+        let playing0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.playing")
 
         let opening = try openFirstShort()
         print("[shorts-embed] opened player at '\(opening)'")
@@ -185,10 +185,10 @@ final class ShortsEmbedPlayerUITests: XCTestCase {
         for shortNum in 1...2 {
             let before = currentIndex(from: lastLabel) ?? 0
 
-            let ready = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.ready")
+            let ready = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.ready")
             let tick = XCTDarwinNotificationExpectation(
-                notificationName: "com.pehban.freetube.shortsplayer.tickstarted")
-            let playing = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.playing")
+                notificationName: "com.pehban.nonstop.shortsplayer.tickstarted")
+            let playing = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.playing")
 
             swipePlayerUp()
             let after = waitForIndexAdvance(past: before)
@@ -243,8 +243,8 @@ final class ShortsEmbedPlayerUITests: XCTestCase {
     /// direction registers; a retry filters that noise without masking a real
     /// regression (which would fail on the retry too).
     func testSwipingBackwardAlsoRefiresJSBridge() throws {
-        let ready0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.ready")
-        let tick0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.tickstarted")
+        let ready0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.ready")
+        let tick0 = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.tickstarted")
 
         let opening = try openFirstShort()
         print("[shorts-embed-back] opened player at '\(opening)'")
@@ -287,10 +287,10 @@ final class ShortsEmbedPlayerUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
 
         // Now swipe back — should re-fire ready/tick/playing for the cached previous Short.
-        let readyBack = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.ready")
+        let readyBack = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.ready")
         let tickBack = XCTDarwinNotificationExpectation(
-            notificationName: "com.pehban.freetube.shortsplayer.tickstarted")
-        let playingBack = XCTDarwinNotificationExpectation(notificationName: "com.pehban.freetube.shortsplayer.playing")
+            notificationName: "com.pehban.nonstop.shortsplayer.tickstarted")
+        let playingBack = XCTDarwinNotificationExpectation(notificationName: "com.pehban.nonstop.shortsplayer.playing")
 
         swipePlayerDown()
         var afterBack = waitForIndexRetreat(below: after)

@@ -3,11 +3,11 @@ import UniformTypeIdentifiers
 import SmartTubeIOSCore
 import os
 
-private let shareLog = Logger(subsystem: "com.pehban.freetube.shareextension", category: "Share")
+private let shareLog = Logger(subsystem: "com.pehban.nonstop.shareextension", category: "Share")
 
 // MARK: - ShareViewController
 //
-// Presents a compact sheet with an "Open in FreeTube" button. The button tap
+// Presents a compact sheet with an "Open in Nonstop" button. The button tap
 // is user-initiated, which is required for `extensionContext?.open(_:)` to
 // reliably launch the containing app from a Share Extension in modern iOS —
 // programmatic (non-user-initiated) calls are not honoured when the host is a
@@ -18,7 +18,7 @@ private let shareLog = Logger(subsystem: "com.pehban.freetube.shareextension", c
 
 final class ShareViewController: UIViewController {
 
-    private static let appGroup             = "group.com.pehban.freetube"
+    private static let appGroup             = "group.com.pehban.nonstop"
     private static let pendingKey           = "pendingVideoID"
     private static let pendingWatchLaterKey = "pendingWatchLaterVideoID"
     private static let pendingQueueKey      = "pendingQueueVideoID"
@@ -38,7 +38,7 @@ final class ShareViewController: UIViewController {
 
     private let openButton: UIButton = {
         var config = UIButton.Configuration.filled()
-        config.title = "Open in FreeTube"
+        config.title = "Open in Nonstop"
         config.cornerStyle = .large
         config.baseBackgroundColor = UIColor(red: 0.40, green: 0.20, blue: 0.80, alpha: 1)
         let b = UIButton(configuration: config)
@@ -113,7 +113,7 @@ final class ShareViewController: UIViewController {
 
     private let titleLabel: UILabel = {
         let l = UILabel()
-        l.text = "FreeTube"
+        l.text = "Nonstop"
         l.font = .systemFont(ofSize: 17, weight: .semibold)
         l.textColor = .label
         l.translatesAutoresizingMaskIntoConstraints = false
@@ -355,7 +355,7 @@ final class ShareViewController: UIViewController {
         }
 
         logEntry("❌ No UIApplication in chain (depth \(depth))")
-        logEntry("App Group written — open FreeTube manually")
+        logEntry("App Group written — open Nonstop manually")
         shareLog.error("no UIApplication found after \(depth) hops — App Group fallback")
         extensionContext?.completeRequest(returningItems: nil)
     }
@@ -399,7 +399,7 @@ final class ShareViewController: UIViewController {
             shareLog.error("FAILED to open App Group \(Self.appGroup, privacy: .public)")
         }
 
-        guard let link = URL(string: "freetube://video/\(videoID)") else {
+        guard let link = URL(string: "nonstop://video/\(videoID)") else {
             shareLog.error("failed to build deeplink — cancelling")
             cancel(); return
         }
@@ -490,7 +490,7 @@ final class ShareViewController: UIViewController {
                     Task { @MainActor [weak self] in self?.logEntry(message) }
                 }
                 if let id = await resolver.resolve(url: url, onProgress: progress) {
-                    guard let link = URL(string: "freetube://video/\(id)") else { continue }
+                    guard let link = URL(string: "nonstop://video/\(id)") else { continue }
                     return (id, link)
                 }
             }
@@ -522,7 +522,7 @@ final class ShareViewController: UIViewController {
     private func cancel() {
         shareLog.notice("cancel() called")
         extensionContext?.cancelRequest(
-            withError: NSError(domain: "com.pehban.freetube.share", code: 0, userInfo: nil)
+            withError: NSError(domain: "com.pehban.nonstop.share", code: 0, userInfo: nil)
         )
     }
 }

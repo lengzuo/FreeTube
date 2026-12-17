@@ -4,7 +4,7 @@ import SwiftUI
 import SmartTubeIOSCore
 import os
 
-private let tosStoreLog = Logger(subsystem: "com.pehban.freetube", category: "TOSPlayerStateStore")
+private let tosStoreLog = Logger(subsystem: "com.pehban.nonstop", category: "TOSPlayerStateStore")
 
 // MARK: - TOSPlayerStateStore
 //
@@ -94,8 +94,8 @@ public final class TOSPlayerStateStore {
         // so `XCUIScreen.main.screenshot()` returns a black image.
         // `webView.takeSnapshot` bypasses view visibility — it captures
         // the actual rendered web content. The test posts
-        // `com.pehban.freetube.tosplayer.takesnapshot`, waits for
-        // `com.pehban.freetube.tosplayer.snapshot.taken` (posted by
+        // `com.pehban.nonstop.tosplayer.takesnapshot`, waits for
+        // `com.pehban.nonstop.tosplayer.snapshot.taken` (posted by
         // `TOSPlayerViewModel.takeSnapshot`), then reads the file.
         Self.installSnapshotListener()
     }
@@ -115,7 +115,7 @@ public final class TOSPlayerStateStore {
             center,
             observer,
             { (_, _, name, _, _) in
-                let path = "/tmp/freetube-logs/tos_snapshot.png"
+                let path = "/tmp/nonstop-logs/tos_snapshot.png"
                 if let vm = TOSPlayerStateStore.activeStore?.vm {
                     tosStoreLog.notice("[snapshot] takesnapshot received — capturing to \(path, privacy: .public)")
                     vm.takeSnapshot(to: path)
@@ -124,12 +124,12 @@ public final class TOSPlayerStateStore {
                         "[snapshot] takesnapshot received but no active vm — posting snapshot.taken anyway")
                     CFNotificationCenterPostNotification(
                         CFNotificationCenterGetDarwinNotifyCenter(),
-                        CFNotificationName("com.pehban.freetube.tosplayer.snapshot.taken" as CFString),
+                        CFNotificationName("com.pehban.nonstop.tosplayer.snapshot.taken" as CFString),
                         nil, nil, true
                     )
                 }
             },
-            "com.pehban.freetube.tosplayer.takesnapshot" as CFString,
+            "com.pehban.nonstop.tosplayer.takesnapshot" as CFString,
             nil,
             .deliverImmediately
         )

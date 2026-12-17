@@ -125,9 +125,9 @@ public struct HomeView: View {
             channelDestination = ChannelDestination(channelId: channelId)
         }
         #if os(iOS)
-        // App Intents ("Open Subscriptions in FreeTube"): RootView switches to this tab.
+        // App Intents ("Open Subscriptions in Nonstop"): RootView switches to this tab.
         // A section hidden in Settings still opens, just without a chip.
-        .onReceive(NotificationCenter.default.publisher(for: .freeTubeOpenSection)) { note in
+        .onReceive(NotificationCenter.default.publisher(for: .nonstopOpenSection)) { note in
             guard let raw = note.userInfo?["section"] as? String,
                 let type = BrowseSection.SectionType(rawValue: raw)
             else { return }

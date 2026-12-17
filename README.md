@@ -1,4 +1,4 @@
-# FreeTube
+# Nonstop
 
 A native Swift/SwiftUI YouTube client for **iPhone**, **iPad**, **macOS**, and **Apple TV**.  
 Zero ads. SponsorBlock auto-skip. DeArrow community titles. Google sign-in. Up to 8K.
@@ -56,8 +56,8 @@ Inspired by the original [SmartTube Android app](https://github.com/yuliskov/Sma
 
 ### Integrations
 - Google OAuth sign-in (YouTube TV device-code flow)
-- Safari Web Extension — auto-redirects YouTube, Shorts, and Music links to FreeTube
-- Share Extension — share YouTube links from any app directly into FreeTube
+- Safari Web Extension — auto-redirects YouTube, Shorts, and Music links to Nonstop
+- Share Extension — share YouTube links from any app directly into Nonstop
 - Video downloads with live-activity progress; Downloads screen in Library
 - WatchTime reporting and Like / Dislike support
 - VPN / IP-block detection with a clear, non-retrying error banner
@@ -75,7 +75,7 @@ Inspired by the original [SmartTube Android app](https://github.com/yuliskov/Sma
 ```
 SmartTubeIOS/          Swift Package — core library (models, InnerTube API, SponsorBlock, views)
 SmartTubeApp/          Xcode project — app targets (iOS/iPadOS/macOS + Apple TV)
-FreeTube.xcworkspace/ Xcode workspace (references both above)
+Nonstop.xcworkspace/ Xcode workspace (references both above)
 ```
 
 ---
@@ -97,7 +97,7 @@ FreeTube.xcworkspace/ Xcode workspace (references both above)
 ```bash
 git clone https://github.com/milika/SmartTubeIOS
 cd SmartTubeIOS
-open FreeTube.xcworkspace
+open Nonstop.xcworkspace
 ```
 
 ### Signing
@@ -107,7 +107,7 @@ Copy `SmartTubeApp/Config/Secrets.xcconfig.example` to `SmartTubeApp/Config/Secr
 
 ```
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
-FREETUBE_TV_TEAM = YOUR_TEAM_ID
+NONSTOP_TV_TEAM = YOUR_TEAM_ID
 ```
 
 Add your own `GoogleService-Info.plist` to both `SmartTubeApp/SmartTubeApp/` (iOS) and `SmartTubeApp/Smart Tube/` (tvOS) (create a free Firebase project at [console.firebase.google.com](https://console.firebase.google.com) — only Analytics and Crashlytics are used).  
@@ -130,7 +130,7 @@ See [CHANGELOG.md](CHANGELOG.md) for a full version history.
 
 ## Support
 
-If FreeTube is useful to you and you'd like to support its development, there's a [Ko-fi](https://ko-fi.com/milikadelic).
+If Nonstop is useful to you and you'd like to support its development, there's a [Ko-fi](https://ko-fi.com/milikadelic).
 
 ---
 

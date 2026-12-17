@@ -12,8 +12,8 @@ import XCTest
 // Player controls (playPauseButton, nextBtn) are rendered in the ZStack below the more
 // menu and remain in the accessibility tree even while the menu is visible.
 //
-// Run against the "FreeTube TV" tvOS scheme:
-//   xcodebuild test -workspace FreeTube.xcworkspace -scheme "FreeTube TV"
+// Run against the "Nonstop TV" tvOS scheme:
+//   xcodebuild test -workspace Nonstop.xcworkspace -scheme "Nonstop TV"
 //     -destination "id=30E83929-0C67-4572-82C4-FE0F228EA835"
 //     -only-testing:SmartTubeTVUITests/TVPlayerControlsUITests
 

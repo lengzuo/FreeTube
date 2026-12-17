@@ -4,7 +4,7 @@ import CoreFoundation
 import os
 import SmartTubeIOSCore
 
-private let shortsLog = Logger(subsystem: "com.pehban.freetube", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.pehban.nonstop", category: "ShortsPlayer")
 
 // MARK: - SponsorBlock
 //
@@ -148,7 +148,7 @@ extension ShortsEmbedPlayerViewModel {
             // deterministically instead of guessing a sleep duration.
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.shortsplayer.sponsorskip" as CFString),
+                CFNotificationName("com.pehban.nonstop.shortsplayer.sponsorskip" as CFString),
                 nil, nil, true
             )
 

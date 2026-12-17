@@ -9,7 +9,7 @@ import XCTest
 //   tab-bar  →(↓1)→  chip-bar  →(↓2)→  shorts-row  →(↓3)→  video-grid
 //
 // Run:
-//   xcodebuild test -workspace FreeTube.xcworkspace -scheme "FreeTube TV" \
+//   xcodebuild test -workspace Nonstop.xcworkspace -scheme "Nonstop TV" \
 //     -destination "id=<simulator-udid>" \
 //     -only-testing:SmartTubeTVUITests/TVShortsDownNavigationUITests
 

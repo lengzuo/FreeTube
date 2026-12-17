@@ -46,7 +46,7 @@ struct AppEntry: App {
     }
     #endif
 
-    private static let appGroup = "group.com.pehban.freetube"
+    private static let appGroup = "group.com.pehban.nonstop"
     private static let pendingKey = "pendingVideoID"
     private static let pendingWatchLaterKey = "pendingWatchLaterVideoID"
     private static let pendingQueueKey = "pendingQueueVideoID"
@@ -275,11 +275,11 @@ struct AppEntry: App {
 
     @MainActor
     private func handleOpenURL(_ url: URL) {
-        // freetube://video/ID and freetube://watch?v=ID come from the Share Extension, the
+        // nonstop://video/ID and nonstop://watch?v=ID come from the Share Extension, the
         // widget and hand-built links (#84); the other routes from App Intents and Spotlight.
-        // See FreeTubeRoute for the full list.
-        guard let route = FreeTubeRoute(url: url) else { return }
-        os.Logger(subsystem: "com.pehban.freetube", category: "DeepLink")
+        // See NonstopRoute for the full list.
+        guard let route = NonstopRoute(url: url) else { return }
+        os.Logger(subsystem: "com.pehban.nonstop", category: "DeepLink")
             .notice("handleOpenURL \(url.absoluteString, privacy: .public)")
         switch route {
         case .video(let videoID):
@@ -291,21 +291,21 @@ struct AppEntry: App {
         case .channel(let channelID):
             leaveFullScreenPlayer()
             NotificationCenter.default.post(
-                name: Notification.Name("com.freetube.openChannel"), object: nil,
+                name: Notification.Name("com.nonstop.openChannel"), object: nil,
                 userInfo: ["channelId": channelID, "channelTitle": ""])
         case .search(let query):
             leaveFullScreenPlayer()
-            NotificationCenter.default.post(name: .freeTubeOpenSearch, object: nil, userInfo: ["query": query])
+            NotificationCenter.default.post(name: .nonstopOpenSearch, object: nil, userInfo: ["query": query])
         case .section(let type):
             leaveFullScreenPlayer()
             NotificationCenter.default.post(
-                name: .freeTubeOpenSection, object: nil, userInfo: ["section": type.rawValue])
+                name: .nonstopOpenSection, object: nil, userInfo: ["section": type.rawValue])
         case .playWatchLater:
             Task { @MainActor in
                 // Needs a signed-in account; otherwise show the Watch Later section, which
                 // explains that.
                 guard let first = try? await api.fetchPlaylistVideos(playlistId: "WL").videos.first else {
-                    handleOpenURL(FreeTubeRoute.section(.watchLater).url)
+                    handleOpenURL(NonstopRoute.section(.watchLater).url)
                     return
                 }
                 var video = first
@@ -318,7 +318,7 @@ struct AppEntry: App {
             if let last = LocalWatchHistoryStore.shared.videos.first {
                 openVideo(last)
             } else {
-                handleOpenURL(FreeTubeRoute.section(.history).url)
+                handleOpenURL(NonstopRoute.section(.history).url)
             }
         }
     }
@@ -457,7 +457,7 @@ struct AppEntry: App {
 
     /// Handles `--uitesting-deeplink-video=<id>` launch argument.
     ///
-    /// Simulates `OpenYouTubeVideoIntent.perform()` firing `freetube://video/<id>`
+    /// Simulates `OpenYouTubeVideoIntent.perform()` firing `nonstop://video/<id>`
     /// by re-opening the URL through `UIApplication.shared.open(_:)`. This goes through
     /// the registered `onOpenURL` handler, which fires after the view hierarchy is
     /// fully set up — avoiding the timing issue of setting `deepLinkedVideo` directly
@@ -468,7 +468,7 @@ struct AppEntry: App {
         let args = ProcessInfo.processInfo.arguments
         guard let arg = args.first(where: { $0.hasPrefix("--uitesting-deeplink-video=") }) else { return }
         let videoID = String(arg.dropFirst("--uitesting-deeplink-video=".count))
-        guard !videoID.isEmpty, let deepLink = URL(string: "freetube://video/\(videoID)") else { return }
+        guard !videoID.isEmpty, let deepLink = URL(string: "nonstop://video/\(videoID)") else { return }
         deepLinkLaunchArgConsumed = true
         #if os(iOS)
         Task { @MainActor in
@@ -568,7 +568,7 @@ struct AppEntry: App {
         // onReceive(.openChannel) handler is registered before the notification fires.
         Task { @MainActor in
             NotificationCenter.default.post(
-                name: Notification.Name("com.freetube.openChannel"),
+                name: Notification.Name("com.nonstop.openChannel"),
                 object: nil,
                 userInfo: ["channelId": channelID, "channelTitle": ""]
             )
@@ -593,7 +593,7 @@ struct AppEntry: App {
         let videoID = String(arg.dropFirst("--uitesting-botguard-probe=".count))
         guard !videoID.isEmpty else { return }
         // Use fully-qualified os.Logger to avoid type ambiguity with SmartTubeIOS imports.
-        let probeLog = os.Logger(subsystem: "com.pehban.freetube", category: "BotGuardProbe")
+        let probeLog = os.Logger(subsystem: "com.pehban.nonstop", category: "BotGuardProbe")
         probeLog.notice("[BotGuardProbe] 🔵 starting probe for videoId=\(videoID)")
         Task.detached {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first

@@ -5,7 +5,7 @@ import WebKit
 import os
 import SmartTubeIOSCore
 
-private let tosLog = Logger(subsystem: "com.pehban.freetube", category: "TOSPlayer")
+private let tosLog = Logger(subsystem: "com.pehban.nonstop", category: "TOSPlayer")
 
 // MARK: - JS Message Handling
 //
@@ -41,7 +41,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] JS<->Swift bridge ping received")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.bridge" as CFString),
+                CFNotificationName("com.pehban.nonstop.tosplayer.bridge" as CFString),
                 nil, nil, true
             )
 
@@ -74,7 +74,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] ready — duration=\(self.duration, format: .fixed(precision: 1))s")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.ready" as CFString),
+                CFNotificationName("com.pehban.nonstop.tosplayer.ready" as CFString),
                 nil, nil, true
             )
             // play() is intentionally NOT called here. "ready" fires only after
@@ -113,7 +113,7 @@ extension TOSPlayerViewModel {
             if playerState == .playing {
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.playing" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.playing" as CFString),
                     nil, nil, true
                 )
             } else if playerState == .ended {
@@ -147,7 +147,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] 📴 page hidden (app backgrounded)")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.pagehidden" as CFString),
+                CFNotificationName("com.pehban.nonstop.tosplayer.pagehidden" as CFString),
                 nil, nil, true
             )
 
@@ -156,7 +156,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] 📲 page visible (wasHidden=\(wasHidden, privacy: .public))")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.pagevisible" as CFString),
+                CFNotificationName("com.pehban.nonstop.tosplayer.pagevisible" as CFString),
                 nil, nil, true
             )
 
@@ -202,7 +202,7 @@ extension TOSPlayerViewModel {
                 tosLog.notice("[ytCallback] first tick — state=\(s) t=\(t, format: .fixed(precision: 2))s")
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.tickstarted" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.tickstarted" as CFString),
                     nil, nil, true
                 )
             }
@@ -212,7 +212,7 @@ extension TOSPlayerViewModel {
                 tosLog.notice("[ytCallback] tick detected active playback (state=\(s)) — firing playing notification")
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.playing" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.playing" as CFString),
                     nil, nil, true
                 )
             }
@@ -222,7 +222,7 @@ extension TOSPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.state.\(s)" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.state.\(s)" as CFString),
                     nil, nil, true
                 )
             }
@@ -245,7 +245,7 @@ extension TOSPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.timeadvanced" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.timeadvanced" as CFString),
                     nil, nil, true
                 )
             }
@@ -288,7 +288,7 @@ extension TOSPlayerViewModel {
             )
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.error.\(code)" as CFString),
+                CFNotificationName("com.pehban.nonstop.tosplayer.error.\(code)" as CFString),
                 nil, nil, true
             )
 
@@ -308,7 +308,7 @@ extension TOSPlayerViewModel {
         guard !wasKnown else { return }
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.pehban.freetube.tosplayer.durationknown" as CFString),
+            CFNotificationName("com.pehban.nonstop.tosplayer.durationknown" as CFString),
             nil, nil, true
         )
     }
@@ -324,13 +324,13 @@ extension TOSPlayerViewModel {
     /// resulting PNG shows the actual video frame.
     ///
     /// Posted as a Darwin notification response so the test can `wait(for:)`
-    /// the file to land: `com.pehban.freetube.tosplayer.snapshot.taken`.
+    /// the file to land: `com.pehban.nonstop.tosplayer.snapshot.taken`.
     /// `success=false` in the completion closure is also signalled by the
     /// notification firing (the test should treat both outcomes as "snapshot
     /// ready" and just check whether the file exists / has nonzero size).
     func takeSnapshot(to path: String, completion: ((Bool) -> Void)? = nil) {
         let url = URL(fileURLWithPath: path)
-        // Ensure the parent directory exists (XCUITest's /tmp/freetube-logs
+        // Ensure the parent directory exists (XCUITest's /tmp/nonstop-logs
         // is created by the test, but a manual launch might not have it).
         let parentDir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
@@ -340,7 +340,7 @@ extension TOSPlayerViewModel {
                 completion?(false)
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.snapshot.taken" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.snapshot.taken" as CFString),
                     nil, nil, true
                 )
                 return
@@ -350,7 +350,7 @@ extension TOSPlayerViewModel {
                 completion?(false)
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.snapshot.taken" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.snapshot.taken" as CFString),
                     nil, nil, true
                 )
                 return
@@ -360,7 +360,7 @@ extension TOSPlayerViewModel {
                 completion?(false)
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.pehban.freetube.tosplayer.snapshot.taken" as CFString),
+                    CFNotificationName("com.pehban.nonstop.tosplayer.snapshot.taken" as CFString),
                     nil, nil, true
                 )
                 return
@@ -375,7 +375,7 @@ extension TOSPlayerViewModel {
             }
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.pehban.freetube.tosplayer.snapshot.taken" as CFString),
+                CFNotificationName("com.pehban.nonstop.tosplayer.snapshot.taken" as CFString),
                 nil, nil, true
             )
         }

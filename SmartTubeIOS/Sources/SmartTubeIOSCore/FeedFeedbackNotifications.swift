@@ -10,15 +10,15 @@ import Foundation
 public extension Notification.Name {
     /// Posted when a specific video should be removed from the current feed.
     /// userInfo key: "videoId" (String)
-    static let hideVideoFromFeed = Notification.Name("com.freetube.hideVideoFromFeed")
+    static let hideVideoFromFeed = Notification.Name("com.nonstop.hideVideoFromFeed")
     /// Posted when all videos from a channel should be removed from the current feed.
     /// userInfo key: "channelId" (String)
-    static let hideChannelFromFeed = Notification.Name("com.freetube.hideChannelFromFeed")
+    static let hideChannelFromFeed = Notification.Name("com.nonstop.hideChannelFromFeed")
     /// Posted by WatchLaterMembershipStore when this app adds or removes a Watch Later video,
     /// so an open Watch Later list updates without a refresh (#157).
     /// userInfo keys: "videoId" (String), "added" (Bool)
-    static let watchLaterDidChange = Notification.Name("com.freetube.watchLaterDidChange")
+    static let watchLaterDidChange = Notification.Name("com.nonstop.watchLaterDidChange")
     /// Posted by AuthService when the user switches to another channel (Brand Account),
     /// so signed-in feeds reload under the new identity.
-    static let activeChannelDidChange = Notification.Name("com.freetube.activeChannelDidChange")
+    static let activeChannelDidChange = Notification.Name("com.nonstop.activeChannelDidChange")
 }

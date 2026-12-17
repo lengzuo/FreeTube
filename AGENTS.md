@@ -1,4 +1,4 @@
-# FreeTube — agent guide
+# Nonstop — agent guide
 
 Native Swift/SwiftUI YouTube client for iOS/iPadOS (17+), macOS Catalyst (14+) and tvOS (17+).
 Package `SmartTubeIOS/` (targets `SmartTubeIOSCore` = Foundation-only models/API/stores,
@@ -14,7 +14,7 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 - `just test-unit` / `just test-unit-filter <Name>` — Swift Testing package tests (no simulator).
 - `just test-ui-legacy` — all UI tests (needs signed-in simulator; 3 workers max, see docs/how-to/run-tests.md).
 - `just test-ui-one SmartTubeUITests/<Suite>/<testMethod>` — one UI test. Override the simulator with `just sim="<name>" <recipe>`.
-- `just test-smoke` / `just test-ui` need the `Smoke` / `Live` test plans, which do not exist yet (only `FreeTube.xctestplan`).
+- `just test-smoke` / `just test-ui` need the `Smoke` / `Live` test plans, which do not exist yet (only `Nonstop.xctestplan`).
 - Do not run tests with `mcp_xcode_*` tools.
 - `just format` — swift-format in place. `just lint` — SwiftLint against the committed baseline.
 
@@ -55,4 +55,4 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 - `.claude/rules/swift.md` copies the rules of this file for Swift files. Update both together.
 - If the skills are installed: use `superpowers:brainstorming` before new features and `superpowers:writing-plans` before multi-step work; plans go to docs/superpowers/plans/.
 - If installed: for concurrency questions load the `swift-concurrency` skill; for architecture work load `improve-codebase-architecture`.
-- Machine-specific settings go in environment variables, not in this file: `FREETUBE_SIM`, `FREETUBE_TV_SIM`, `FREETUBE_DERIVED_DATA` (see the `justfile`).
+- Machine-specific settings go in environment variables, not in this file: `NONSTOP_SIM`, `NONSTOP_TV_SIM`, `NONSTOP_DERIVED_DATA` (see the `justfile`).

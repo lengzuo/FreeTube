@@ -59,7 +59,7 @@ import XCTest
 // -------
 //   # Full matrix (parallel, iOS simulator):
 //   xcodebuild test \
-//     -workspace FreeTube.xcworkspace -scheme "FreeTube TV" \
+//     -workspace Nonstop.xcworkspace -scheme "Nonstop TV" \
 //     -destination 'platform=iOS Simulator,name=iPhone 16' \
 //     -only-testing:SmartTubeUITests/StreamMethodProbeUITests \
 //     -parallel-testing-enabled YES -maximum-parallel-testing-workers 4 \

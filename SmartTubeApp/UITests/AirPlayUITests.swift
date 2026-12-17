@@ -2,7 +2,7 @@ import XCTest
 
 // MARK: - AirPlayUITests
 //
-// UI tests for AirPlay support in the FreeTube player.
+// UI tests for AirPlay support in the Nonstop player.
 //
 // What's tested:
 //   • The AirPlay row (player.airPlayButton) is in the more menu.

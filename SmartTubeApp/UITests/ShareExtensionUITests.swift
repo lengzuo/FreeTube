@@ -10,7 +10,7 @@ import XCTest
 //
 //   --uitesting-deeplink-video=<id>
 //       Simulates the URL-scheme path: the Share Extension fires
-//       `freetube://video/<id>` via the responder chain, which AppEntry handles
+//       `nonstop://video/<id>` via the responder chain, which AppEntry handles
 //       in `handleOpenURL(_:)`. The launch arg exercises the same code path by
 //       calling `UIApplication.shared.open(deepLink)` on first `.active`.
 //
