@@ -35,7 +35,7 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 - Commits: Conventional Commits with the task ID, e.g. `fix(player): … (#312)`. Install the check: `ln -s ../../scripts/hooks/commit-msg.sh .git/hooks/commit-msg`.
 
 ## Gotchas
-- Fresh clone: copy `SmartTubeApp/Config/Secrets.xcconfig.example` to `Secrets.xcconfig` before `just build` (CI does the same). Both it and `GoogleService-Info.plist` are gitignored.
+- Fresh clone: copy `SmartTubeApp/Config/Secrets.xcconfig.example` to `Secrets.xcconfig` before `just build`. Both it and `GoogleService-Info.plist` are gitignored.
 - An app from `just build` has no entitlements, so each Keychain write fails with `-34018` and the sign-in is lost at restart. Use `just run-sim`.
 - `SmartTubeIOSCore` is not Foundation-only yet: a few files import SwiftUI, AVFoundation, JavaScriptCore, ActivityKit and Network. Do not add more.
 - The Simulator cannot decode VP9/AV1 and cannot run PiP; assert stream *selection* in tests, not decoding.
@@ -50,7 +50,7 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 - Release: docs/how-to/release.md · Localization: docs/how-to/localization.md
 
 ## Claude Code specifics
-- This file must stay at 200 lines or less. `.github/workflows/pr.yml` checks it.
+- This file must stay at 200 lines or less.
 - Hooks in `.claude/settings.json` block edits to `project.pbxproj` and format Swift files after each edit.
 - `.claude/rules/swift.md` copies the rules of this file for Swift files. Update both together.
 - If the skills are installed: use `superpowers:brainstorming` before new features and `superpowers:writing-plans` before multi-step work; plans go to docs/superpowers/plans/.
