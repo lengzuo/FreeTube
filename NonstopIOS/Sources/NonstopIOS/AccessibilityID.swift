@@ -1,6 +1,11 @@
 import Foundation
 
 enum AccessibilityID {
+    enum Home {
+        static let titleBar = "home.titleBar"
+        static let refreshButton = "home.refreshButton"
+    }
+
     enum WatchPage {
         static let list = "watchPage.list"
         static let noRelatedLabel = "watchPage.noRelatedLabel"

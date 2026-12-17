@@ -77,6 +77,9 @@ public struct HomeView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            #if os(iOS)
+            HomeTitleBar(isRefreshing: isRefreshingSelectedSection, onRefresh: refreshSelectedSection)
+            #endif
             chipBar
             #if !os(tvOS)
             Rectangle()
@@ -326,6 +329,68 @@ public struct HomeView: View {
         #endif
     }
 
+    // MARK: - Refresh
+
+    private var isRefreshingSelectedSection: Bool {
+        selectedSection.type == .home ? homeVM.isRefreshing : sectionVM.isLoading
+    }
+
+    private func refreshSelectedSection() {
+        if selectedSection.type == .home {
+            homeVM.load()
+        } else {
+            sectionVM.loadContent(refresh: true, source: "refreshButton")
+        }
+    }
+
+    // MARK: - Shorts rows
+
+    @ViewBuilder
+    private func homeShortsRow(_ shortsVideos: [Video]) -> some View {
+        if !shortsVideos.isEmpty {
+            ShortsRowSection(
+                videos: shortsVideos,
+                onSelect: { selectVideo($0, from: shortsVideos) },
+                accessibilityID: "home.shortsRow",
+                loadMore: { homeVM.loadNextShortsPage() }
+            )
+            #if os(tvOS)
+            .focusSection()
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private func sectionShortsRow(_ pinnedShorts: [Video], paginationTrigger: Video?) -> some View {
+        if !pinnedShorts.isEmpty {
+            ShortsRowSection(
+                videos: pinnedShorts,
+                onSelect: { selectVideo($0, from: pinnedShorts) },
+                accessibilityID: selectedSection.type == .recommended
+                    ? "recommended.shortsRow"
+                    : "browse.shortsRow",
+                loadMore: {
+                    // Reaching the end of the shorts row means the user wants more
+                    // content of ALL types — set both flags so onChange keeps
+                    // retrying until both shorts AND non-shorts have grown (or pages
+                    // are exhausted). Without setting needsMoreNonShorts here, pages
+                    // that arrive with only non-shorts would not re-trigger the loop.
+                    let allVideos = sectionVM.videoGroups.flatMap(\.videos)
+                    shortsCountAtTrigger = allVideos.filter(\.isShort).count
+                    nonShortsCountAtTrigger = allVideos.filter { !$0.isShort }.count
+                    needsMoreShorts = true
+                    needsMoreNonShorts = true
+                    if let last = paginationTrigger {
+                        sectionVM.loadMoreIfNeeded(lastVideo: last)
+                    }
+                }
+            )
+            #if os(tvOS)
+            .focusSection()
+            #endif
+        }
+    }
+
     // MARK: - Home shelves  (unified interleaved feed)
 
     private var homeShelves: some View {
@@ -339,22 +404,15 @@ public struct HomeView: View {
                     !store.settings.hideMostRelevantSection || !$0.isMostRelevant
                 }
                 let shortsVideos = hideShorts ? [] : homeVM.homeShortsVideos
-                // ShortsRowSection is placed OUTSIDE the ScrollView so it stays
-                // pinned at the top while the video grid scrolls beneath it.
                 VStack(spacing: 0) {
-                    if !shortsVideos.isEmpty {
-                        ShortsRowSection(
-                            videos: shortsVideos,
-                            onSelect: { selectVideo($0, from: shortsVideos) },
-                            accessibilityID: "home.shortsRow",
-                            loadMore: { homeVM.loadNextShortsPage() }
-                        )
-                        #if os(tvOS)
-                        .focusSection()
-                        #endif
-                    }
+                    #if os(tvOS)
+                    homeShortsRow(shortsVideos)
+                    #endif
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
+                            #if !os(tvOS)
+                            homeShortsRow(shortsVideos)
+                            #endif
                             VideoGridSection(
                                 videos: regularVideos,
                                 onSelect: { selectVideo($0, from: regularVideos) },
@@ -519,35 +577,9 @@ public struct HomeView: View {
                 }
                 .padding(.horizontal, AppTheme.Layout.pageMargin)
             }
-            // Pinned ShortsRowSection — outside the ScrollView so it stays fixed
-            // at the top while the video content below scrolls.
-            if !pinnedShorts.isEmpty {
-                ShortsRowSection(
-                    videos: pinnedShorts,
-                    onSelect: { selectVideo($0, from: pinnedShorts) },
-                    accessibilityID: selectedSection.type == .recommended
-                        ? "recommended.shortsRow"
-                        : "browse.shortsRow",
-                    loadMore: {
-                        // Reaching the end of the shorts row means the user wants more
-                        // content of ALL types — set both flags so onChange keeps
-                        // retrying until both shorts AND non-shorts have grown (or pages
-                        // are exhausted). Without setting needsMoreNonShorts here, pages
-                        // that arrive with only non-shorts would not re-trigger the loop.
-                        let allVideos = sectionVM.videoGroups.flatMap(\.videos)
-                        shortsCountAtTrigger = allVideos.filter(\.isShort).count
-                        nonShortsCountAtTrigger = allVideos.filter { !$0.isShort }.count
-                        needsMoreShorts = true
-                        needsMoreNonShorts = true
-                        if let last = paginationTrigger {
-                            sectionVM.loadMoreIfNeeded(lastVideo: last)
-                        }
-                    }
-                )
-                #if os(tvOS)
-                .focusSection()
-                #endif
-            }
+            #if os(tvOS)
+            sectionShortsRow(pinnedShorts, paginationTrigger: paginationTrigger)
+            #endif
             if isShorts {
                 // Shorts chip: vertical portrait card list driven by ShortsRowSection's
                 // internal ScrollView. frame(maxHeight: .infinity) ensures the internal
@@ -576,6 +608,9 @@ public struct HomeView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        #if !os(tvOS)
+                        sectionShortsRow(pinnedShorts, paginationTrigger: paginationTrigger)
+                        #endif
                         if selectedSection.type == .playlists, queueVideosCount > 0 {
                             currentQueueRow
                         }
