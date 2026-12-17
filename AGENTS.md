@@ -55,4 +55,4 @@ Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: doc
 - `.claude/rules/swift.md` copies the rules of this file for Swift files. Update both together.
 - If the skills are installed: use `superpowers:brainstorming` before new features and `superpowers:writing-plans` before multi-step work; plans go to docs/superpowers/plans/.
 - If installed: for concurrency questions load the `swift-concurrency` skill; for architecture work load `improve-codebase-architecture`.
-- Machine-specific paths and simulator names live in CLAUDE.local.md (gitignored), not in this file.
+- Machine-specific settings go in environment variables, not in this file: `FREETUBE_SIM`, `FREETUBE_TV_SIM`, `FREETUBE_DERIVED_DATA` (see the `justfile`).
