@@ -16,7 +16,7 @@ RESULT=/tmp/nonstop-test-$(date +%s).xcresult
 xcodebuild test \
   -workspace Nonstop.xcworkspace -scheme Nonstop \
   -destination "id=<SIMULATOR_UDID>" \  # see docs/how-to/run-tests.md#target-simulator
-  -only-testing:SmartTubeUITests/<SuiteClass>/<testMethod> \
+  -only-testing:NonstopUITests/<SuiteClass>/<testMethod> \
   -resultBundlePath "$RESULT" 2>&1 | tee /tmp/nonstop-test-xcodebuild.log
 
 LOG_DIR=/tmp/nonstop-diag-$(date +%s)

@@ -9,7 +9,7 @@ deciders: maintainer
 
 Documentation and conventions were split across two repos in a way that didn't match who reads
 them: the public `Nonstop/` repo (code, what cloud agents like Copilot/Codex can see) had
-sparse, sometimes-wrong instruction files, while the private `SmartTubeIOSPrivate/` repo held the
+sparse, sometimes-wrong instruction files, while the private `NonstopIOSPrivate/` repo held the
 bulk of conventions, architecture notes, and the modernization plan itself — invisible to any
 agent that only has the public checkout. `docs/modernization/PLAN.md` DEC-2 asks whether to move
 non-secret docs into the public repo.

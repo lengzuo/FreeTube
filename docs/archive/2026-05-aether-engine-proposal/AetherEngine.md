@@ -151,7 +151,7 @@ www.youtube.com + SAPISID (yt-dlp):     WEB_CREATOR returns rqh=0 ✓  ← but w
 
 | Problem | What's still needed |
 |---|---|
-| `rqh=1` CDN enforcement | Still needs `pot=` Proof-of-Origin tokens. `BotGuardClient.swift` exists in `SmartTubeIOSCore` — it needs to be wired to add `pot=` to adaptive stream URLs before passing to AetherEngine. AetherEngine doesn't bypass CDN bot detection, it just sends the right headers. |
+| `rqh=1` CDN enforcement | Still needs `pot=` Proof-of-Origin tokens. `BotGuardClient.swift` exists in `NonstopIOSCore` — it needs to be wired to add `pot=` to adaptive stream URLs before passing to AetherEngine. AetherEngine doesn't bypass CDN bot detection, it just sends the right headers. |
 | n-parameter scrambling | AetherEngine's AVIO sends the URL as-is to the CDN. A scrambled n will still get 403. We need to pre-descramble n **before** handing the URL to AetherEngine. **However:** with the correct User-Agent attached to all requests, the most likely reason descrambled-n URLs got 403 from iOS Simulator (wrong headers on segment fetches) is eliminated. The Deno approach should be reconsidered: `JavaScriptCore` can run the player.js n-descrambler synchronously without a subprocess dependency. |
 | InnerTube authentication / login flow | Unchanged |
 
@@ -164,14 +164,14 @@ www.youtube.com + SAPISID (yt-dlp):     WEB_CREATOR returns rqh=0 ✓  ← but w
 - `YouTubeNDescrambler.swift` — the posix_spawn + Deno path replaced with JavaScriptCore (see Phase 2 note below); the `spawnAndRead` helper removed
 
 ### Files added
-- `SmartTubeIOS/Sources/SmartTubeIOS/Playback/AetherPlayer.swift` — thin wrapper around `AetherEngine.AetherPlayerView` + `AetherEngine` instance; exposes the published state (`$state`, `$currentTime`, `$duration`, `$currentAVPlayer`) in terms the existing `PlaybackViewModel` observer chain already understands
+- `NonstopIOS/Sources/NonstopIOS/Playback/AetherPlayer.swift` — thin wrapper around `AetherEngine.AetherPlayerView` + `AetherEngine` instance; exposes the published state (`$state`, `$currentTime`, `$duration`, `$currentAVPlayer`) in terms the existing `PlaybackViewModel` observer chain already understands
 
 ### Files modified
-- `SmartTubeIOS/Package.swift` — add AetherEngine SPM dependency
+- `NonstopIOS/Package.swift` — add AetherEngine SPM dependency
 - `PlaybackViewModel+Fallback.swift` — `attemptURL` uses `AetherPlayer.load(url:options:)` instead of `AVURLAsset`; quality hints removed (AetherEngine uses its own quality selection or we pass a specific variant URL)
 - `PlaybackQualityManager.swift` — `reloadHLSItem` / `reloadDASHItem` delegate to `AetherPlayer.reloadAtCurrentPosition()` or `AetherPlayer.load(url:startPosition:)`
 - `PlaybackViewModel+Loading.swift` — `AVPlayer` reference replaced by `AetherEngine.$currentAVPlayer` where used for `MPNowPlayingSession`, AirPlay, PiP hooks
-- `SmartTubeIOS/Package.swift` — new dependency block
+- `NonstopIOS/Package.swift` — new dependency block
 
 ---
 
@@ -182,13 +182,13 @@ www.youtube.com + SAPISID (yt-dlp):     WEB_CREATOR returns rqh=0 ✓  ← but w
 **Goal:** Verify empirically that AetherEngine's `AVIOReader` with YouTube UA headers gets 200 on `manifest.googlevideo.com` segment URLs where iOS Simulator URLSession currently gets 403. If this works, the entire architectural case is confirmed.
 
 **Steps:**
-1. Add to `SmartTubeIOS/Package.swift`:
+1. Add to `NonstopIOS/Package.swift`:
    ```swift
    .package(url: "https://github.com/superuser404notfound/AetherEngine", branch: "main")
    ```
-   and add `"AetherEngine"` to the `SmartTubeIOS` target dependencies.
+   and add `"AetherEngine"` to the `NonstopIOS` target dependencies.
 
-2. Write a minimal test in `SmartTubeIOSTests` or a debug screen:
+2. Write a minimal test in `NonstopIOSTests` or a debug screen:
    - Call `fetchPlayerInfoWebSafari(videoId: "Wu8xNx4njoM")` to get a fresh `hlsManifestUrl`
    - Pre-descramble n (from terminal, one-shot, paste the result) OR pass the scrambled URL directly
    - Create `let engine = try AetherEngine()` and call:
@@ -296,7 +296,7 @@ www.youtube.com + SAPISID (yt-dlp):     WEB_CREATOR returns rqh=0 ✓  ← but w
    `FFmpegBuild` (LGPL FFmpeg 8.1: avcodec + avformat + avutil + swresample + swscale) adds ~35–55 MB to the archive. Confirm this is acceptable before merging Phase 2. Use `otool -l` on the binary to measure.
 
 4. **LGPL compliance.**  
-   The App Store / DRM Exception in AetherEngine's license grants permission to distribute through the App Store without fulfilling LGPL §4–6 (object file distribution). However, modifications to AetherEngine itself must be released under LGPL. Wrapper code in `SmartTubeIOS` is not a modification and is not subject to LGPL.  
+   The App Store / DRM Exception in AetherEngine's license grants permission to distribute through the App Store without fulfilling LGPL §4–6 (object file distribution). However, modifications to AetherEngine itself must be released under LGPL. Wrapper code in `NonstopIOS` is not a modification and is not subject to LGPL.  
    **Decision:** If we need to modify AetherEngine internals (e.g., add `avformat_set_options` for headers), we must publish that diff. A PR upstream is the cleanest path.
 
 5. **`MPNowPlayingSession`, AirPlay, Picture-in-Picture hooks.**  
@@ -702,7 +702,7 @@ X-Goog-AuthUser: 0
 **Expected result:** Multilogin now returns HTTP 200 with a JSON cookie list → SAPISID extracted → WEB_CREATOR SAPISIDHASH auth enabled → rqh=0 adaptive → ≥720p.
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService+YouTubeCookies.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService+YouTubeCookies.swift`
 
 **Build:** Clean (4.80s), no errors.
 
@@ -809,7 +809,7 @@ var scope = "http://gdata.youtube.com https://www.googleapis.com/auth/youtube-pa
 **Build:** Clean (3.53s, 0 errors).
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService.swift`
 
 ---
 
@@ -843,8 +843,8 @@ let token = try await validAccessToken()  // refreshes token if expired
 **Result:** `fetchYouTubeWebCookies` now fires on every app launch when signed in and SAPISID is nil, regardless of token expiry. The token refresh and Multilogin call happen atomically in sequence.
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService+Keychain.swift`
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService+YouTubeCookies.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService+Keychain.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService+YouTubeCookies.swift`
 
 ---
 
@@ -990,8 +990,8 @@ POST /player [WebCreator] auth=SAPISIDHASH
 ```
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService.swift`
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService+YouTubeCookies.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService+YouTubeCookies.swift`
 
 ---
 
@@ -1052,8 +1052,8 @@ New scope: `"openid https://www.googleapis.com/auth/accounts.reauth http://gdata
 **⚠️ Required user action:** Sign out + sign in AGAIN. The `accounts.reauth` scope was just added. Current token will NOT have it. A new sign-in will tell us if Google grants it.
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel+Fallback.swift`
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService.swift`
+- `NonstopIOS/Sources/NonstopIOS/ViewModels/PlaybackViewModel+Fallback.swift`
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService.swift`
 
 ---
 
@@ -1092,7 +1092,7 @@ With SAPISID:
 **Next action required:** User must sign out + sign in to get a new token with `accounts.reauth` scope (added in Decision 15). If Google grants this scope for the YouTube TV client, Multilogin will succeed → SAPISID obtained → WebCreator authenticated → rqh=0 streams → test passes.
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel+Fallback.swift` — rqh detection bug fix
+- `NonstopIOS/Sources/NonstopIOS/ViewModels/PlaybackViewModel+Fallback.swift` — rqh detection bug fix
 
 ---
 
@@ -1107,7 +1107,7 @@ With SAPISID:
 **Consequence:** Multilogin path is permanently blocked for the YouTube TV OAuth client. SAPISID cannot be obtained via any Google account cookie establishment endpoint with this token.
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/Services/AuthService.swift` — accounts.reauth scope removed
+- `NonstopIOS/Sources/NonstopIOS/Services/AuthService.swift` — accounts.reauth scope removed
 
 ---
 
@@ -1138,4 +1138,4 @@ With SAPISID:
 **Build:** Clean (1.67s)
 
 **Files changed:**
-- `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel+Fallback.swift`
+- `NonstopIOS/Sources/NonstopIOS/ViewModels/PlaybackViewModel+Fallback.swift`

@@ -1,12 +1,12 @@
 > status: unverified — moved from private repo agent-notes, not re-audited (2026-09-11)
 
-# SmartTubeIOS Home Feed & Shorts Architecture
+# NonstopIOS Home Feed & Shorts Architecture
 
 ## Key Files
-- **Core**: [SmartTubeIOSCore/InnerTubeAPI.swift](../../SmartTubeIOS/Sources/SmartTubeIOSCore/InnerTubeAPI.swift) - API layer & parsing
-- **Core Models**: [SmartTubeIOSCore/VideoGroup.swift](../../SmartTubeIOS/Sources/SmartTubeIOSCore/VideoGroup.swift), [SmartTubeIOSCore/Video.swift](../../SmartTubeIOS/Sources/SmartTubeIOSCore/Video.swift)
-- **ViewModels**: [HomeViewModel.swift](../../SmartTubeIOS/Sources/SmartTubeIOSCore/HomeViewModel.swift), [BrowseViewModel.swift](../../SmartTubeIOS/Sources/SmartTubeIOSCore/BrowseViewModel.swift)
-- **Views**: [HomeView.swift](../../SmartTubeIOS/Sources/SmartTubeIOS/Views/Home/HomeView.swift), [BrowseView.swift](../../SmartTubeIOS/Sources/SmartTubeIOS/Views/Browse/BrowseView.swift), [VideoCardView.swift](../../SmartTubeIOS/Sources/SmartTubeIOS/Views/Browse/VideoCardView.swift)
+- **Core**: [NonstopIOSCore/InnerTubeAPI.swift](../../NonstopIOS/Sources/NonstopIOSCore/InnerTubeAPI.swift) - API layer & parsing
+- **Core Models**: [NonstopIOSCore/VideoGroup.swift](../../NonstopIOS/Sources/NonstopIOSCore/VideoGroup.swift), [NonstopIOSCore/Video.swift](../../NonstopIOS/Sources/NonstopIOSCore/Video.swift)
+- **ViewModels**: [HomeViewModel.swift](../../NonstopIOS/Sources/NonstopIOSCore/HomeViewModel.swift), [BrowseViewModel.swift](../../NonstopIOS/Sources/NonstopIOSCore/BrowseViewModel.swift)
+- **Views**: [HomeView.swift](../../NonstopIOS/Sources/NonstopIOS/Views/Home/HomeView.swift), [BrowseView.swift](../../NonstopIOS/Sources/NonstopIOS/Views/Browse/BrowseView.swift), [VideoCardView.swift](../../NonstopIOS/Sources/NonstopIOS/Views/Browse/VideoCardView.swift)
 
 ## Data Models
 
@@ -85,7 +85,7 @@ tubeLog.notice("parseVideoGroup '...' → N videos (M regular, K shorts), nextPa
 
 ## Home Feed Architecture
 
-### HomeViewModel (`Sources/SmartTubeIOS/ViewModels/HomeViewModel.swift`)
+### HomeViewModel (`Sources/NonstopIOS/ViewModels/HomeViewModel.swift`)
 Fetches **two shelves in parallel**:
 ```swift
 public static let shelfSections: [BrowseSection] = [
@@ -112,7 +112,7 @@ public struct SectionState {
 }
 ```
 
-### BrowseViewModel (`Sources/SmartTubeIOS/ViewModels/BrowseViewModel.swift`)
+### BrowseViewModel (`Sources/NonstopIOS/ViewModels/BrowseViewModel.swift`)
 Full-page feed driver (mirrors Android BrowseFragment).
 
 **Load Flow for .home**:
@@ -131,7 +131,7 @@ case .subscriptions:
 
 ## Video Rendering (UI Layer)
 
-### HomeView (`Sources/SmartTubeIOS/Views/Home/HomeView.swift`)
+### HomeView (`Sources/NonstopIOS/Views/Home/HomeView.swift`)
 - Shows chip bar at top (Home, Subscriptions, History, Playlists, Channels, optional: Shorts, Music, Gaming, News, Live, Sports)
 - When `.home` section selected: displays `homeShelves` (multi-section layout)
 - When other section selected: displays `sectionFeed` (full grid)
@@ -162,7 +162,7 @@ ScrollView(.horizontal) {
 }
 ```
 
-### BrowseView (`Sources/SmartTubeIOS/Views/Browse/BrowseView.swift`)
+### BrowseView (`Sources/NonstopIOS/Views/Browse/BrowseView.swift`)
 Renders content in two layouts:
 
 **Compact layout** (list):
@@ -188,7 +188,7 @@ let gridVideos = vm.videoGroups
     .filter { !hideShorts || !$0.isShort }
 ```
 
-### VideoCardView (`Sources/SmartTubeIOS/Views/Browse/VideoCardView.swift`)
+### VideoCardView (`Sources/NonstopIOS/Views/Browse/VideoCardView.swift`)
 - Does **NOT** visually differentiate shorts from regular videos in rendering
 - Both are rendered with same layout (compact or grid)
 - Shorts are distinguished only by `video.isShort` flag during filtering

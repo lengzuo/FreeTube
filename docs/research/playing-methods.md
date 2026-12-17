@@ -2,7 +2,7 @@
 
 # Video Stream Playing Methods
 
-> SmartTubeIOS — all known paths from video ID to AVPlayer playback.
+> NonstopIOS — all known paths from video ID to AVPlayer playback.
 > Last updated: 2026-06-05
 
 ## Overview
@@ -105,7 +105,7 @@ xcodebuild test \
   -workspace Nonstop.xcworkspace \
   -scheme "Nonstop" \
   -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
-  -only-testing:SmartTubeUITests/StreamMethodProbeUITests \
+  -only-testing:NonstopUITests/StreamMethodProbeUITests \
   -parallel-testing-enabled NO \
   -resultBundlePath /tmp/probe-full.xcresult \
   2>&1 | tee /tmp/probe-full.log
@@ -115,7 +115,7 @@ xcodebuild test \
   -workspace Nonstop.xcworkspace \
   -scheme "Nonstop" \
   -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
-  -only-testing:SmartTubeUITests/StreamMethodProbeUITests/testProbe_tvembedded__Wu8xNx4njoM \
+  -only-testing:NonstopUITests/StreamMethodProbeUITests/testProbe_tvembedded__Wu8xNx4njoM \
   -parallel-testing-enabled NO \
   -resultBundlePath /tmp/probe-single.xcresult
 ```
@@ -177,9 +177,9 @@ To re-run and extract resolutions with the timing fix applied:
 # Run
 xcodebuild test -workspace Nonstop.xcworkspace -scheme "Nonstop" \
   -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
-  -only-testing:SmartTubeUITests/StreamMethodProbeUITests \
+  -only-testing:NonstopUITests/StreamMethodProbeUITests \
   -parallel-testing-enabled NO -resultBundlePath /tmp/probe-full.xcresult
 
 # Extract resolutions via Python script
-python3 SmartTubeIOSPrivate/.github/scripts/extract_probe_resolutions.py /tmp/probe-full.xcresult
+python3 NonstopIOSPrivate/.github/scripts/extract_probe_resolutions.py /tmp/probe-full.xcresult
 ```

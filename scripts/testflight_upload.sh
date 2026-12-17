@@ -13,7 +13,7 @@ BUILD="${1:?usage: scripts/testflight_upload.sh <build number>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 D="$HOME/DevTemp/nonstop"
 OUT="$D/scratch/testflight"
-PBX="$ROOT/SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj"
+PBX="$ROOT/NonstopApp/NonstopApp.xcodeproj/project.pbxproj"
 mkdir -p "$OUT" "$D/logs"
 
 sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $BUILD;/" "$PBX"

@@ -28,7 +28,7 @@
 
 The strings file lives at:
 ```
-Nonstop/SmartTubeIOS/Sources/SmartTubeIOS/Localizable.xcstrings
+Nonstop/NonstopIOS/Sources/NonstopIOS/Localizable.xcstrings
 ```
 
 ---
@@ -37,7 +37,7 @@ Nonstop/SmartTubeIOS/Sources/SmartTubeIOS/Localizable.xcstrings
 
 The automation script lives alongside the strings file:
 ```
-Nonstop/SmartTubeIOS/Sources/SmartTubeIOS/translate_strings.py
+Nonstop/NonstopIOS/Sources/NonstopIOS/translate_strings.py
 ```
 
 It uses Google Translate (via `deep-translator`, no API key required) and correctly protects `%@`, `%lld`, `%d`, `%.2g` format specifiers from being translated or transliterated.
@@ -56,7 +56,7 @@ The venv lives in `/tmp/` so it is wiped on reboot. Re-run the two commands abov
 ### Dry run — preview what would be translated without writing anything
 
 ```bash
-cd Nonstop/SmartTubeIOS/Sources/SmartTubeIOS
+cd Nonstop/NonstopIOS/Sources/NonstopIOS
 /tmp/loctranslate_venv/bin/python3 translate_strings.py --dry-run
 ```
 
@@ -67,7 +67,7 @@ cd Nonstop/SmartTubeIOS/Sources/SmartTubeIOS
 Run with no flags. The script is **additive only** — it skips any key/language pair that already has a translation.
 
 ```bash
-cd Nonstop/SmartTubeIOS/Sources/SmartTubeIOS
+cd Nonstop/NonstopIOS/Sources/NonstopIOS
 /tmp/loctranslate_venv/bin/python3 translate_strings.py
 ```
 
@@ -97,7 +97,7 @@ Overwrites every entry for that language, even ones that already exist.
 
 2. Add the language to `knownRegions` in the Xcode project file:
    ```
-   Nonstop/SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj
+   Nonstop/NonstopApp/NonstopApp.xcodeproj/project.pbxproj
    ```
    Find the `knownRegions` block and add the new code:
    ```
@@ -112,7 +112,7 @@ Overwrites every entry for that language, even ones that already exist.
 
 3. Run the script:
    ```bash
-   cd Nonstop/SmartTubeIOS/Sources/SmartTubeIOS
+   cd Nonstop/NonstopIOS/Sources/NonstopIOS
    /tmp/loctranslate_venv/bin/python3 translate_strings.py
    ```
 
@@ -139,7 +139,7 @@ Xcode will extract it into `Localizable.xcstrings` with an empty `localizations`
 ## Checking coverage
 
 ```bash
-cd Nonstop/SmartTubeIOS/Sources/SmartTubeIOS
+cd Nonstop/NonstopIOS/Sources/NonstopIOS
 python3 - <<'EOF'
 import json
 with open('Localizable.xcstrings') as f:

@@ -34,7 +34,7 @@ Design canvases (private to the owner):
 
 ## 3. Night shift tokens
 
-Source of truth in code: `SmartTubeIOS/Sources/SmartTubeIOS/AppTheme.swift`.
+Source of truth in code: `NonstopIOS/Sources/NonstopIOS/AppTheme.swift`.
 
 | Token | Value |
 |---|---|
@@ -74,13 +74,13 @@ All text colors pass WCAG AA (4.5:1) on background, surface and raised. A script
 
 ### Files
 
-New: `AppTheme.swift`, `AccessibilityID.swift`, `PlayerFeatures/RelatedVideosPager.swift`, `ViewModels/PlaybackViewModel+RelatedPaging.swift`, `Views/Player/WatchPageView.swift`, `Views/Player/TOSWatchPage.swift`, `Views/Player/StandardWatchPage.swift`, `SmartTubeIOSCore/WatchPageContent.swift`, `SmartTubeIOSCore/RelatedVideosPaging.swift`, `Tests/SmartTubeIOSTests/WatchPageContentTests.swift`.
+New: `AppTheme.swift`, `AccessibilityID.swift`, `PlayerFeatures/RelatedVideosPager.swift`, `ViewModels/PlaybackViewModel+RelatedPaging.swift`, `Views/Player/WatchPageView.swift`, `Views/Player/TOSWatchPage.swift`, `Views/Player/StandardWatchPage.swift`, `NonstopIOSCore/WatchPageContent.swift`, `NonstopIOSCore/RelatedVideosPaging.swift`, `Tests/NonstopIOSTests/WatchPageContentTests.swift`.
 
-Changed: `Views/RootView.swift`, `Views/ViewHelpers.swift`, `Views/Player/TOSPlayerView.swift`, `Views/Player/TOSPlayerViewModel.swift`, `Views/Player/TOSPlayerViewModel+Navigation.swift`, `Views/Player/TOSSwipeNavigationOverlay.swift`, `ViewModels/PlaybackViewModel.swift`, `ViewModels/PlaybackViewModel+Loading.swift`, `SmartTubeIOSCore/InnerTubeAPI+Social.swift`, `SmartTubeIOSCore/InnerTubeAPI+VideoRenderers.swift`, `SmartTubeIOSCore/InnerTubeModels.swift`.
+Changed: `Views/RootView.swift`, `Views/ViewHelpers.swift`, `Views/Player/TOSPlayerView.swift`, `Views/Player/TOSPlayerViewModel.swift`, `Views/Player/TOSPlayerViewModel+Navigation.swift`, `Views/Player/TOSSwipeNavigationOverlay.swift`, `ViewModels/PlaybackViewModel.swift`, `ViewModels/PlaybackViewModel+Loading.swift`, `NonstopIOSCore/InnerTubeAPI+Social.swift`, `NonstopIOSCore/InnerTubeAPI+VideoRenderers.swift`, `NonstopIOSCore/InnerTubeModels.swift`.
 
 ### The owner's own uncommitted work: do not change, do not commit
 
-`AGENTS.md`, `CLAUDE.md`, `SmartTubeApp/Smart Tube/NonstopTVApp.swift`, `SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj`, `SmartTubeApp/Sources/AppEntry.swift`, the deleted `SmartTubeIOS/Sources/SmartTubeIOS/SmartTubeApp.swift`, `AppServicesModifier.swift`. Check `PlayerRouter.swift` with `git diff` before you touch it: its origin is not known.
+`AGENTS.md`, `CLAUDE.md`, `NonstopApp/Nonstop TV/NonstopTVApp.swift`, `NonstopApp/NonstopApp.xcodeproj/project.pbxproj`, `NonstopApp/Sources/AppEntry.swift`, the deleted `NonstopIOS/Sources/NonstopIOS/NonstopApp.swift`, `AppServicesModifier.swift`. Check `PlayerRouter.swift` with `git diff` before you touch it: its origin is not known.
 
 ### Known problems of the environment
 
@@ -187,7 +187,7 @@ flowchart TD
 The builder reads `AGENTS.md` and `.claude/rules/swift.md` first. The main rules:
 
 - Swift 6 strict concurrency. View models are `@MainActor @Observable`. No `ObservableObject`, `@Published`, Combine, `DispatchQueue` or completion handlers in new code.
-- `SmartTubeIOSCore` stays Foundation-only.
+- `NonstopIOSCore` stays Foundation-only.
 - One definition per constant. Colors, spacing, radius and text styles come from `AppTheme`. Accessibility identifiers come from `AccessibilityID`. SF Symbols come from `AppSymbol`.
 - Wrap UIKit-only API in `#if os(iOS)`. Never nest `NavigationStack`s.
 - Never edit `project.pbxproj`. Do not add branches to `PlaybackViewModel+Fallback.swift`.
@@ -226,20 +226,20 @@ Nothing is committed. All work is in the tree on `feat/watch-page`.
 | W7, W11 | Parked | Gate G3 |
 | W10 | Parked | Gate G4 |
 
-Checks at the end: iOS build and tvOS build (generic simulator) pass; `swift-format lint --strict` clean on 83 changed Swift files except 2 lines in `AppSettings.swift` that are the same at `HEAD`; SwiftLint 1111 violations against 1156 at `HEAD`; 83 unit tests in 13 suites pass through `xcodebuild test -scheme SmartTubeIOS-Package`.
+Checks at the end: iOS build and tvOS build (generic simulator) pass; `swift-format lint --strict` clean on 83 changed Swift files except 2 lines in `AppSettings.swift` that are the same at `HEAD`; SwiftLint 1111 violations against 1156 at `HEAD`; 83 unit tests in 13 suites pass through `xcodebuild test -scheme NonstopIOS-Package`.
 
 Not verified: UI tests (no signed-in simulator; `build-for-testing` stops on `import UITestHelpers` in `HomeShortsUITests.swift`, a committed file), AVPlayer playback in strip mode, taps (Skip, sheets, load more), large Dynamic Type, small phone, iPad, rotation, Catalyst, tvOS screens, signed-in states, VoiceOver.
 
 New rows found outside the items:
 
-- The app shows English in every language: no `Info.plist` under `SmartTubeApp/` has `CFBundleLocalizations` and the app bundle has no `.lproj` folder. Same at `HEAD`. The correction turns on 15 languages, one right-to-left, that nobody has seen on screen.
+- The app shows English in every language: no `Info.plist` under `NonstopApp/` has `CFBundleLocalizations` and the app bundle has no `.lproj` folder. Same at `HEAD`. The correction turns on 15 languages, one right-to-left, that nobody has seen on screen.
 - Sponsor green `#00D400` against accent `#3DDC84` is 1.13:1. The played part of a sponsor segment differs only by the fill height.
 - `AppEntry.swift:497` builds a deep-link video with the ID as title (owner file). The watch page hides it until the metadata loads.
 - `AppEntry.swift:178` still tints the macOS Settings scene with the stored accent color; its picker is gone.
 - About 10 UI tests tap the screen centre to show the AVPlayer controls; in strip mode they must tap `player.videoSurface`. `TOSPlayerIOSUITests.swift:523` expects the landscape lock on the overlay in portrait.
 - The channel name on video cards is a tap target of about 20 pt with no VoiceOver action.
 - tvOS-only blocks in `SignInView`, `SettingsView`, `LibraryView` still use the old style.
-- `CurrentQueueStore.swift:75` keeps SwiftUI in `SmartTubeIOSCore`.
+- `CurrentQueueStore.swift:75` keeps SwiftUI in `NonstopIOSCore`.
 - `PlayerView+StripSheets.swift` uses `UIScreen.main` and has a `Task.sleep` hook for one UI-test launch argument.
 - SponsorBlock fetch logic exists three times, once for each player.
 - The SponsorBlock database licence was not read (both pages returned 404). A credit line is in Settings.
